@@ -22,6 +22,8 @@ const C = 10;
 const g = (v: number) => Math.sign(v) * Math.log10(1 + Math.abs(v) / C);
 const TICKS = [10, 30, 100, 300, 1000, 3000, 10000];
 const M = { top: 12, right: 14, bottom: 58, left: 62 };
+/** Consecutive fills further apart than this get an axis break mark between their slots. */
+export const GAP_BREAK_SECONDS = 3600;
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -92,6 +94,11 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
       xTicks.push({ x: xi(i), label: day !== lastDay ? day : hhmm(ts) });
       lastDay = day;
     }
+    // Slots are evenly spaced whatever the clock did, so mark every jump of more than an hour on the axis.
+    const breaks: number[] = [];
+    for (let i = 1; i < n; i++) {
+      if (order[i]!.ts - order[i - 1]!.ts > GAP_BREAK_SECONDS) breaks.push(M.left + (i / n) * iw);
+    }
     const t0 = order[0]!.ts;
     const t1 = order[n - 1]!.ts;
 
@@ -127,7 +134,7 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
       }
     }
     for (const l of labels) if (l.ly < y0px + 6) l.ly = l.m.y + l.m.r + 12;
-    return { x, y, y0px, y1px, yTicks, xTicks, marks, labels, t0, t1 };
+    return { x, y, y0px, y1px, yTicks, xTicks, breaks, marks, labels, t0, t1 };
   }, [width, H, report, priced, worstRank]);
 
 
@@ -226,6 +233,15 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
               ← Paid less
             </text>
 
+            {/* time axis, cut by a break mark wherever consecutive fills are more than an hour apart */}
+            <line x1={M.left} x2={width - M.right} y1={geo.y1px} y2={geo.y1px} className="axis" />
+            {geo.breaks.map((bx) => (
+              <g key={bx} className="brk" transform={`translate(${bx} ${geo.y1px})`}>
+                <rect x={-2.5} y={-5} width={5} height={10} />
+                <line x1={-4.5} y1={4} x2={-0.5} y2={-4} />
+                <line x1={0.5} y1={4} x2={4.5} y2={-4} />
+              </g>
+            ))}
             {geo.xTicks.map((tk) => (
               <g key={tk.x}>
                 <line x1={tk.x} x2={tk.x} y1={geo.y1px} y2={geo.y1px + 4} className="zero" />
@@ -284,7 +300,9 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
       <Legend>
         <div className="caption">
           <span>
-            Slippage in bps (log scale) · fills in time order, UTC{geo ? `, ${stamp(geo.t0)} to ${stamp(geo.t1)}` : ""}
+            Slippage in bps (log scale) · fills evenly spaced in time order, UTC
+            {geo ? `, ${stamp(geo.t0)} to ${stamp(geo.t1)}` : ""} ·{" "}
+            <i className="k-brk" aria-hidden /> a gap of more than 1 h between fills
           </span>
           <Attribution />
         </div>
@@ -396,9 +414,17 @@ const Plot = styled.div`
     stroke: var(--line);
     stroke-width: 1;
   }
-  .zero {
+  .zero,
+  .axis {
     stroke: var(--muted);
     stroke-width: 1;
+  }
+  .brk rect {
+    fill: var(--bg);
+  }
+  .brk line {
+    stroke: var(--ink-2);
+    stroke-width: 1.5;
   }
   .tick {
     font-size: 13px;
@@ -472,6 +498,15 @@ const Legend = styled.div`
     color: var(--muted);
     padding-bottom: 14px;
     border-bottom: 1px solid var(--line);
+  }
+  .k-brk {
+    display: inline-block;
+    width: 11px;
+    height: 10px;
+    vertical-align: -1px;
+    background:
+      linear-gradient(117deg, transparent 0 34%, var(--ink-2) 34% 46%, transparent 46% 56%, var(--ink-2) 56% 68%, transparent 68%),
+      linear-gradient(var(--muted), var(--muted)) 0 50% / 100% 1px no-repeat;
   }
   .mixhead {
     margin: 14px 0 8px;

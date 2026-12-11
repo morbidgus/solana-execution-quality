@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import styled from "styled-components";
 import { bps, price, time, usd } from "@/lib/format";
 import type { Bucket, MeasuredFill, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
@@ -6,10 +7,41 @@ import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
 import { HATCH, TIER_COLOR, TIER_LABEL } from "./theme";
 import { Chip, REASON, Swatch, referenceDetail, sideLabel, unreliableWhy } from "./shared";
 
-const TxLink = ({ hash, ts }: { hash: string; ts: number }) => (
-  <a href={`https://solscan.io/tx/${hash}`} target="_blank" rel="noreferrer" className="num">
-    {time(ts)}
-  </a>
+const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
+  // "MM-DD HH:MM:SS": the date and the clock may wrap onto two lines when the column is squeezed.
+  const [d, c] = time(ts).split(" ");
+  return (
+    <a href={`https://solscan.io/tx/${hash}`} target="_blank" rel="noreferrer" className="num tx">
+      <span>{d}</span> <span>{c}</span>
+    </a>
+  );
+};
+
+/** Pool name with its DEX underneath: one column instead of two. */
+const PoolCell = ({ pool }: { pool: { name: string; dexName: string } }) => (
+  <td data-label="Pool · DEX" className="txt">
+    {pool.name}
+    <span className="sub">{pool.dexName}</span>
+  </td>
+);
+
+/** Your price over the benchmark, right-aligned so the digits line up. */
+const PriceCell = ({ mine, market, label }: { mine: number; market: number; label: string }) => (
+  <td className="n num" data-label={label}>
+    {price(mine)}
+    <span className="sub">{price(market)}</span>
+  </td>
+);
+
+/** Tier on the first line, the sample ("17 trades ±60s") on the second. */
+const RefLabel = ({ r, hatched }: { r: MeasuredFill["reference"]; hatched?: boolean }) => (
+  <span className="ref">
+    <Swatch $bg={hatched ? HATCH : TIER_COLOR[r.method]} />
+    <span>
+      <span className={hatched ? "muted" : undefined}>{TIER_LABEL[r.method]}</span>
+      <span className="sub">{referenceDetail(r)}</span>
+    </span>
+  </span>
 );
 
 const signed = (x: number) => (x > 0.005 ? "pos" : x < -0.005 ? "neg" : "");
@@ -22,12 +54,16 @@ export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; out
           <tr>
             <th className="n">#</th>
             <th>Time (UTC)</th>
-            <th>Pool</th>
-            <th>DEX</th>
+            <th>
+              Pool
+              <span className="sub">DEX</span>
+            </th>
             <th>Side</th>
             <th className="n">Size</th>
-            <th className="n">Your price</th>
-            <th className="n">Market</th>
+            <th className="n">
+              Your price
+              <span className="sub">Market</span>
+            </th>
             <th className="n">Slippage</th>
             <th className="n">Cost</th>
             <th>Reference</th>
@@ -43,19 +79,14 @@ export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; out
                 <span className={`mrank num${i < outlierRanks ? " hot" : ""}`}>#{i + 1} </span>
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
-              <td data-label="Pool">{f.pool.name}</td>
-              <td data-label="DEX">{f.pool.dexName}</td>
-              <td data-label="Side">{sideLabel(f.side, f.pool.base.symbol)}</td>
+              <PoolCell pool={f.pool} />
+              <td data-label="Side" className="txt">{sideLabel(f.side, f.pool.base.symbol)}</td>
               <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
-              <td className="n num" data-label="Your price">{price(f.execPrice)}</td>
-              <td className="n num" data-label="Market">{price(f.reference.price)}</td>
+              <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · market" />
               <td className={`n num ${signed(f.slippageBps)}`} data-label="Slippage">{bps(f.slippageBps)}</td>
               <td className={`n num ${signed(f.costUsd)}`} data-label="Cost">{usd(f.costUsd)}</td>
-              <td data-label="Reference" className="wide">
-                <span className="ref">
-                  <Swatch $bg={TIER_COLOR[f.reference.method]} />
-                  {TIER_LABEL[f.reference.method]} <span className="muted">{referenceDetail(f.reference)}</span>
-                </span>
+              <td data-label="Reference" className="wide txt">
+                <RefLabel r={f.reference} />
                 {f.worseThanAllPeers && (
                   <Chip
                     $alert
@@ -73,42 +104,72 @@ export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; out
   );
 }
 
-export function BucketTable({ buckets, showFast, name }: { buckets: Bucket[]; showFast: boolean; name: string }) {
+/** A bucket whose every priced fill was set aside: nothing in it counts toward the total. */
+const setAsideOnly = (b: Bucket) => b.measured === 0 && b.unreliable > 0;
+
+export function BucketTable({
+  buckets,
+  showFast,
+  name,
+  plural,
+}: {
+  buckets: Bucket[];
+  showFast: boolean;
+  name: string;
+  plural: string;
+}) {
+  const [open, setOpen] = useState(false);
+  // Buckets with counted fills first (in the engine's order), then the rest; fully set-aside ones fold away.
+  const counted = buckets.filter((b) => b.measured > 0);
+  const other = buckets.filter((b) => b.measured === 0 && !setAsideOnly(b));
+  const folded = buckets.filter(setAsideOnly);
+  const rows = [...counted, ...other, ...(open ? folded : [])];
+  const noun = folded.length === 1 ? name.toLowerCase() : plural;
   return (
-    <Table>
-      <table>
-        <thead>
-          <tr>
-            <th>{name}</th>
-            <th className="n">Fills</th>
-            <th className="n">Unmeasured</th>
-            {showFast && (
-              <th className="n" title="Set-aside fills (fast market or beat every peer): measured, not counted">
-                Set aside
+    <>
+      <Table>
+        <table>
+          <thead>
+            <tr>
+              <th>{name}</th>
+              <th className="n">Fills</th>
+              <th className="n">
+                <abbr title="Unmeasured: no honest reference price">Unmeas.</abbr>
               </th>
-            )}
-            <th className="n">Volume</th>
-            <th className="n">Avg</th>
-            <th className="n">Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          {buckets.map((b) => (
-            <tr key={b.key}>
-              <td className="lead wide" data-label={name}>{b.label}</td>
-              <td className="n num" data-label="Fills">{b.fills}</td>
-              <td className="n num" data-label="Unmeasured">{b.unmeasured || "–"}</td>
-              {showFast && <td className="n num" data-label="Set aside">{b.unreliable || "–"}</td>}
-              <td className="n num" data-label="Volume">{usd(b.notionalUsd)}</td>
-              <td className={`n num ${b.avgBps !== null ? signed(b.avgBps) : ""}`} data-label="Avg">{bps(b.avgBps)}</td>
-              <td className={`n num ${b.measured === 0 ? "muted" : signed(b.costUsd)}`} data-label="Cost">
-                {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "set aside only" : "not measurable"}
-              </td>
+              {showFast && (
+                <th className="n" title="Set-aside fills (fast market or beat every peer): measured, not counted">
+                  Set aside
+                </th>
+              )}
+              <th className="n">Volume</th>
+              <th className="n">Avg</th>
+              <th className="n">Cost</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </Table>
+          </thead>
+          <tbody>
+            {rows.map((b) => (
+              <tr key={b.key} className={setAsideOnly(b) ? "dim" : undefined}>
+                <td className="lead wide txt" data-label={name}>{b.label}</td>
+                <td className="n num" data-label="Fills">{b.fills}</td>
+                <td className="n num" data-label="Unmeasured">{b.unmeasured || "–"}</td>
+                {showFast && <td className="n num" data-label="Set aside">{b.unreliable || "–"}</td>}
+                <td className="n num" data-label="Volume">{usd(b.notionalUsd)}</td>
+                <td className={`n num ${b.avgBps !== null ? signed(b.avgBps) : ""}`} data-label="Avg">{bps(b.avgBps)}</td>
+                <td className={`n ${b.measured === 0 ? "muted txt" : `num ${signed(b.costUsd)}`}`} data-label="Cost">
+                  {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "set aside" : "not measurable"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Table>
+      {folded.length > 0 && (
+        <Fold type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? `Hide set-aside ${noun}` : `+ ${folded.length} set-aside ${noun}`}
+          <span className="muted"> · every fill set aside, none counted</span>
+        </Fold>
+      )}
+    </>
   );
 }
 
@@ -119,13 +180,20 @@ export function SetAsideFills({ fills }: { fills: UnreliableFill[] }) {
         <thead>
           <tr>
             <th>Time (UTC)</th>
-            <th>Pool</th>
-            <th>DEX</th>
+            <th>
+              Pool
+              <span className="sub">DEX</span>
+            </th>
             <th>Side</th>
             <th className="n">Size</th>
-            <th className="n">Your price</th>
-            <th className="n">Median</th>
-            <th className="n">Gap (not counted)</th>
+            <th className="n">
+              Your price
+              <span className="sub">Median</span>
+            </th>
+            <th className="n">
+              Gap
+              <span className="sub">not counted</span>
+            </th>
             <th>Why</th>
             <th>Reference</th>
           </tr>
@@ -136,23 +204,19 @@ export function SetAsideFills({ fills }: { fills: UnreliableFill[] }) {
               <td data-label="Time (UTC)" className="lead">
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
-              <td data-label="Pool">{f.pool.name}</td>
-              <td data-label="DEX">{f.pool.dexName}</td>
-              <td data-label="Side">{sideLabel(f.side, f.pool.base.symbol)}</td>
+              <PoolCell pool={f.pool} />
+              <td data-label="Side" className="txt">{sideLabel(f.side, f.pool.base.symbol)}</td>
               <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
-              <td className="n num" data-label="Your price">{price(f.execPrice)}</td>
-              <td className="n num" data-label="Median">{price(f.reference.price)}</td>
-              <td className="n num muted span2" data-label="Gap (not counted)">
-                {bps(f.slippageBps)} · {usd(f.costUsd)}
+              <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · median" />
+              <td className="n num muted" data-label="Gap (not counted)">
+                {bps(f.slippageBps)}
+                <span className="sub">{usd(f.costUsd)}</span>
               </td>
-              <td data-label="Why" className={`wide${f.reason === "beats-all-peers" ? " hot" : ""}`}>{unreliableWhy(f)}</td>
-              <td data-label="Reference" className="wide">
-                <span className="ref">
-                  <Swatch $bg={HATCH} />
-                  <span className="muted">
-                    {TIER_LABEL[f.reference.method]}, {referenceDetail(f.reference)}
-                  </span>
-                </span>
+              <td data-label="Why" className={`wide txt why${f.reason === "beats-all-peers" ? " hot" : ""}`}>
+                {unreliableWhy(f)}
+              </td>
+              <td data-label="Reference" className="wide txt">
+                <RefLabel r={f.reference} hatched />
               </td>
             </tr>
           ))}
@@ -181,10 +245,10 @@ export function UnmeasuredFills({ fills }: { fills: UnmeasuredFill[] }) {
               <td data-label="Time (UTC)" className="lead">
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
-              <td data-label="Pool">{f.pool.name}</td>
-              <td data-label="DEX">{f.pool.dexName}</td>
+              <td data-label="Pool" className="txt">{f.pool.name}</td>
+              <td data-label="DEX" className="txt">{f.pool.dexName}</td>
               <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
-              <td data-label="Why" className="wide">
+              <td data-label="Why" className="wide txt">
                 <span className="ref">
                   <Swatch $bg={TIER_COLOR.unmeasured} />
                   <span className="muted">{REASON[f.reason]}</span>
@@ -214,15 +278,46 @@ const Table = styled.div`
     font-weight: 500;
     font-size: 13px;
     color: var(--muted);
-    padding: 12px 10px 8px;
+    padding: 12px 8px 8px;
     white-space: nowrap;
     border-bottom: 1px solid var(--line);
   }
+  th {
+    vertical-align: bottom;
+  }
   td {
-    padding: 9px 10px;
+    padding: 9px 8px;
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
-    vertical-align: baseline;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+  /* Text cells may wrap to two lines when the table is squeezed; numbers never do. */
+  td.txt,
+  .tx {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .tx span {
+    white-space: nowrap;
+  }
+  td.why {
+    min-width: 16ch;
+    max-width: 28ch;
+  }
+  .sub {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  th .sub {
+    font-size: 12px;
+  }
+  abbr {
+    text-decoration: none;
+  }
+  tr.dim td {
+    color: var(--muted);
   }
   th:first-child,
   td:first-child {
@@ -268,9 +363,16 @@ const Table = styled.div`
   }
   .ref {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 7px;
     margin-right: 8px;
+  }
+  .ref > i {
+    align-self: flex-start;
+    margin-top: 5px;
+  }
+  .ref span {
+    white-space: nowrap;
   }
 
   @media (max-width: 719px) {
@@ -345,5 +447,35 @@ const Table = styled.div`
       margin-right: 0;
       margin-bottom: 6px;
     }
+    td.why {
+      max-width: none;
+    }
+    th .sub {
+      display: none;
+    }
+  }
+`;
+
+const Fold = styled.button`
+  display: block;
+  margin-top: 10px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  .muted {
+    color: var(--muted);
+  }
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 `;

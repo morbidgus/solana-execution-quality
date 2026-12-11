@@ -79,13 +79,15 @@ export function Methodology({ notes }: { notes: string[] }) {
           line says there isn&apos;t enough measured volume to rank.
         </li>
         <li>
-          <b>Reading the plot</b>: one mark per priced swap leg, placed by time (UTC) and by slippage against its market
+          <b>Reading the plot</b>: one mark per priced swap leg, placed in time order (UTC) and by slippage against its market
           price in bps on a symmetric log scale, so a launch-stage fill thousands of bps out and a 5 bps fill on a
           liquid pool fit on one chart. Mark area is trade size; colour is the reference tier; hatched, dashed marks
           are set aside (unreliable benchmark, not counted). Unmeasured fills have no bps, so they sit as ticks on the
           &ldquo;n/a&rdquo; row under the time axis. The alert colour is reserved for outliers: the 5
           costliest measured fills (numbered as in the Worst fills table), fills worse than all peers, and fills
-          that beat every peer.
+          that beat every peer. The time axis gives each fill an equal slot, so bursts of trading stay readable;
+          equal spacing is not equal time. Where two consecutive fills are more than an hour apart, a small break
+          mark (//) cuts the axis between their slots.
         </li>
         <li>
           The API&apos;s per-trade USD prices are worked out from each trade itself, so we compare in the pool&apos;s

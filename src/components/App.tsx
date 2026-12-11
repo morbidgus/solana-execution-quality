@@ -230,7 +230,7 @@ function ReportView({ report }: { report: Report }) {
           <header>
             <h2 id="token-title">By token</h2>
           </header>
-          <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" />
+          <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" plural="tokens" />
           <SectionFoot>
             <Attribution />
           </SectionFoot>
@@ -239,7 +239,7 @@ function ReportView({ report }: { report: Report }) {
           <header>
             <h2 id="dex-title">By DEX</h2>
           </header>
-          <BucketTable buckets={report.byDex} showFast={showSetAside} name="DEX" />
+          <BucketTable buckets={report.byDex} showFast={showSetAside} name="DEX" plural="DEXes" />
           <SectionFoot>
             <Attribution />
           </SectionFoot>
@@ -532,7 +532,8 @@ const Split = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: clamp(24px, 3.5vw, 48px);
-  @media (max-width: 959px) {
+  /* Side by side only when each half can hold a 7-column bucket table without scrolling. */
+  @media (max-width: 1199px) {
     grid-template-columns: minmax(0, 1fr);
   }
 `;

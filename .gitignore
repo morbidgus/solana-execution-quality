@@ -26,3 +26,7 @@ next-env.d.ts
 coverage/
 .claude/settings.local.json
 .playwright-mcp/
+
+# local only
+AGENTS.md
+docs/screenshots/

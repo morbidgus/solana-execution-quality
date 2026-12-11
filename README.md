@@ -6,6 +6,15 @@ All market data comes from the CoinGecko onchain (GeckoTerminal) API.
 
 Built for the CoinGecko "Long Tail" hackathon, Trading & Financial Markets track.
 
+![Liquid wallet, 1440px: the execution statement next to the per-fill plot](docs/images/liquid-1440.jpg)
+
+| Launch-stage wallet (most fills set aside) | Phone, 390px |
+|---|---|
+| ![Launch-stage wallet, 1440px](docs/images/launch-stage-1440.jpg) | ![Liquid wallet, 390px](docs/images/liquid-390.jpg) |
+
+Screens from the offline demo (`/?demo=1`). In the plot each fill gets an equal slot in time order; a `//` break
+on the time axis marks two consecutive fills more than an hour apart.
+
 ## Methodology
 
 Each swap leg of the wallet (last 7 days, from `GET /onchain/networks/solana/wallets/{w}/trades`) is a **fill**.
