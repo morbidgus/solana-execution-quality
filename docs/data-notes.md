@@ -71,6 +71,9 @@ as zero by construction. Instead the engine:
 - `currency=token` (default `token=base`) → price of base **in quote units**: the same units as our fill ratio.
   `token=quote` flips it (meta.base/quote also swap). `currency=usd` gives USD and **differs** from the token-unit
   series times the quote price (it uses CG's own quote/USD), so we use `currency=token`.
+- **Candle `volume` is in QUOTE-token units when `currency=token`**, not USD. Verified on STONK/SOL (Orca):
+  the 03:05 candle's volume was 117.62, and the demo wallet's five sells in that minute were ~$6,777 = ~117.7 SOL
+  at ~$57.6. On SOL/USDC the token and USD volumes are nearly equal only because the quote is USDC.
 - Minutes with no trades seem to have no candle (not fully confirmed); we treat a missing candle as "no data".
 
 ## Pool metadata: `/pools/multi/{addrs}?include=base_token,quote_token,dex`

@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { byDex, byToken, overTime, totals } from "./aggregate";
+import { median, MIN_REFERENCE_TRADES, ownQuoteVolume, pickReference } from "./reference";
+import { measure, slippage } from "./slippage";
+import type { Candle, Fill, FillResult, MarketTrade, PoolInfo } from "./types";
+
+const POOL: PoolInfo = {
+  address: "PooL1111111111111111111111111111111111111111",
+  name: "MEME / USDC",
+  dexId: "orca",
+  dexName: "Orca",
+  base: { address: "Meme111111111111111111111111111111111111111", symbol: "MEME", name: "Meme" },
+  quote: { address: "Usdc111111111111111111111111111111111111111", symbol: "USDC", name: "USD Coin" },
+};
+const POOL2: PoolInfo = { ...POOL, address: "PooL2222222222222222222222222222222222222222", dexId: "raydium", dexName: "Raydium" };
+
+const T0 = 1_800_000_000; // a minute boundary (1_800_000_000 % 60 === 0)
+const WALLET = "WaLLet11111111111111111111111111111111111111";
+
+function fill(p: Partial<Fill> & { side: Fill["side"]; baseAmount: number; quoteAmount: number }): Fill {
+  const quoteUsd = p.quoteUsd ?? 1;
+  return {
+    id: p.id ?? `f-${Math.random()}`,
+    txHash: p.txHash ?? `tx-${Math.random()}`,
+    ts: p.ts ?? T0 + 30,
+    wallet: WALLET,
+    pool: p.pool ?? POOL,
+    side: p.side,
+    baseAmount: p.baseAmount,
+    quoteAmount: p.quoteAmount,
+    execPrice: p.quoteAmount / p.baseAmount,
+    notionalUsd: p.notionalUsd ?? p.quoteAmount * quoteUsd,
+    quoteUsd,
+  };
+}
+
+const mkt = (price: number, dt = 0, extra: Partial<MarketTrade> = {}): MarketTrade => ({
+  ts: T0 + 30 + dt,
+  txHash: `m-${price}-${dt}-${Math.random()}`,
+  trader: "Other1111111111111111111111111111111111111",
+  price,
+  anomalous: false,
+  ...extra,
+});
+
+describe("slippage sign", () => {
+  it("buy above the reference is a cost", () => {
+    // paid 101 USDC for 100 MEME (1.01) vs reference 1.00 -> 100 bps, $1 cost
+    const r = slippage(fill({ side: "buy", baseAmount: 100, quoteAmount: 101 }), 1.0);
+    expect(r.slippageBps).toBeCloseTo(100, 9);
+    expect(r.costUsd).toBeCloseTo(1, 9);
+  });
+
+  it("buy below the reference is price improvement (negative)", () => {
+    const r = slippage(fill({ side: "buy", baseAmount: 100, quoteAmount: 99 }), 1.0);
+    expect(r.slippageBps).toBeCloseTo(-100, 9);
+    expect(r.costUsd).toBeCloseTo(-1, 9);
+  });
+
+  it("sell below the reference is a cost", () => {
+    // sold 100 MEME for 99 USDC (0.99) vs reference 1.00 -> 100 bps, $1 cost
+    const r = slippage(fill({ side: "sell", baseAmount: 100, quoteAmount: 99 }), 1.0);
+    expect(r.slippageBps).toBeCloseTo(100, 9);
+    expect(r.costUsd).toBeCloseTo(1, 9);
+  });
+
+  it("sell above the reference is price improvement (negative)", () => {
+    const r = slippage(fill({ side: "sell", baseAmount: 100, quoteAmount: 101 }), 1.0);
+    expect(r.slippageBps).toBeCloseTo(-100, 9);
+    expect(r.costUsd).toBeCloseTo(-1, 9);
+  });
+
+  it("converts quote-token cost to USD with the quote's USD price", () => {
+    // SOL-quoted pool, SOL = $150: overpaid 0.01 SOL -> $1.50
+    const r = slippage(fill({ side: "buy", baseAmount: 1000, quoteAmount: 1.01, quoteUsd: 150 }), 0.001);
+    expect(r.slippageBps).toBeCloseTo(100, 6);
+    expect(r.costUsd).toBeCloseTo(1.5, 9);
+  });
+
+  it("fill exactly at the reference is zero", () => {
+    const r = slippage(fill({ side: "sell", baseAmount: 5, quoteAmount: 10 }), 2);
+    expect(r.slippageBps).toBe(0);
+    expect(r.costUsd).toBe(0);
+  });
+});
+
+describe("reference price", () => {
+  it("median handles odd and even lengths", () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(() => median([])).toThrow();
+  });
+
+  it("uses the median of other trades within ±60s", () => {
+    const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102 });
+    const trades = [mkt(1.0, -50), mkt(1.0, 10), mkt(1.02, 20), mkt(5.0, 61), mkt(0.1, -61)];
+    const r = pickReference(f, trades, undefined);
+    expect(r).toEqual({ ok: true, reference: { method: "trades-median", price: 1.0, sampleSize: 3 } });
+  });
+
+  it("leaves out the fill's own tx, the same wallet's other trades and anomalous trades", () => {
+    const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102, txHash: "own-tx" });
+    const trades = [
+      mkt(1.0, -5),
+      mkt(1.0, 5),
+      mkt(1.0, 6),
+      mkt(9.0, 0, { txHash: "own-tx" }), // own tx (e.g. the other leg / the fill itself)
+      mkt(9.0, 1, { trader: WALLET }), // same wallet, different tx
+      mkt(9.0, 2, { anomalous: true }),
+    ];
+    const r = pickReference(f, trades, undefined);
+    expect(r.ok && r.reference.price).toBe(1.0);
+    expect(r.ok && r.reference.sampleSize).toBe(3);
+  });
+
+  it(`falls back to the minute candle's close with fewer than ${MIN_REFERENCE_TRADES} other trades`, () => {
+    const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102, ts: T0 + 30 });
+    const candles: Candle[] = [
+      { t: T0 - 60, close: 0.5, volume: 10_000 },
+      { t: T0, close: 1.0, volume: 10_000 }, // fill's minute
+    ];
+    const r = pickReference(f, [mkt(0.9, 0), mkt(0.9, 1)], candles);
+    expect(r).toEqual({ ok: true, reference: { method: "ohlcv-close", price: 1.0, sampleSize: 1 } });
+  });
+
+  it("does not use a candle from another minute", () => {
+    const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102, ts: T0 + 30 });
+    const r = pickReference(f, [], [{ t: T0 - 60, close: 1.0, volume: 10_000 }]);
+    expect(r).toEqual({ ok: false, reason: "no-market-data" });
+  });
+
+  it("rejects a candle that is mostly the wallet's own trades (quote-unit volume)", () => {
+    const a = fill({ side: "sell", baseAmount: 100, quoteAmount: 40, ts: T0 + 5 });
+    const b = fill({ side: "sell", baseAmount: 100, quoteAmount: 40, ts: T0 + 50 });
+    const other = fill({ side: "sell", baseAmount: 100, quoteAmount: 999, ts: T0 + 20, pool: POOL2 });
+    // candle volume 100 quote; own volume in this pool+minute = 80 -> 80%
+    const candles = [{ t: T0, close: 0.4, volume: 100 }];
+    expect(ownQuoteVolume(a, [a, b, other])).toBe(80);
+    expect(pickReference(a, [], candles, [a, b, other])).toEqual({ ok: false, reason: "candle-is-own-trade" });
+    // with only this fill (40%) the candle is usable
+    expect(pickReference(a, [], candles, [a]).ok).toBe(true);
+  });
+});
+
+describe("no data never means zero slippage", () => {
+  it("a fill with no trades and no candle is unmeasured and carries no cost", () => {
+    const r = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 150 }), [], []);
+    expect(r.status).toBe("unmeasured");
+    expect(r.status === "unmeasured" && r.reason).toBe("no-market-data");
+    expect("costUsd" in r).toBe(false);
+    expect("slippageBps" in r).toBe(false);
+  });
+
+  it("undefined market data is also unmeasured", () => {
+    expect(measure(fill({ side: "sell", baseAmount: 1, quoteAmount: 1 }), undefined, undefined).status).toBe("unmeasured");
+  });
+
+  it("a fill with a zero amount is unmeasured as bad data", () => {
+    const f = { ...fill({ side: "buy", baseAmount: 1, quoteAmount: 1 }), execPrice: 0 };
+    const r = measure(f, [mkt(1), mkt(1), mkt(1)], undefined);
+    expect(r.status === "unmeasured" && r.reason).toBe("bad-fill-data");
+  });
+});
+
+describe("aggregates", () => {
+  const trades = [mkt(1.0, -1), mkt(1.0, 0), mkt(1.0, 1)];
+  const results: FillResult[] = [
+    measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 101, ts: T0 + 30 }), trades, undefined), // +$1, 100bps
+    measure(fill({ side: "sell", baseAmount: 100, quoteAmount: 98, ts: T0 + 30 }), trades, undefined), // +$2, 200bps
+    measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 99.5, ts: T0 + 30 }), trades, undefined), // -$0.5 improvement
+    measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 300, ts: T0 + 3 * 3600, pool: POOL2 }), [], []), // unmeasured
+  ];
+
+  it("totals count unmeasured fills separately and leave them out of cost", () => {
+    const t = totals(results);
+    expect(t.fills).toBe(4);
+    expect(t.measured).toBe(3);
+    expect(t.unmeasured).toBe(1);
+    expect(t.costUsd).toBeCloseTo(2.5, 9);
+    expect(t.grossCostUsd).toBeCloseTo(3, 9);
+    expect(t.improvementUsd).toBeCloseTo(0.5, 9);
+    expect(t.notionalUsd).toBeCloseTo(101 + 98 + 99.5 + 300, 9);
+    expect(t.unmeasuredNotionalUsd).toBeCloseTo(300, 9);
+    expect(t.avgBps).toBeCloseTo((2.5 / 298.5) * 1e4, 6);
+  });
+
+  it("per DEX and per token buckets add up to the totals", () => {
+    const d = byDex(results);
+    expect(d.map((b) => b.key)).toEqual(["orca", "raydium"]); // measured first, by cost
+    expect(d[1]!.avgBps).toBeNull();
+    expect(d[1]!.unmeasured).toBe(1);
+    const sum = (bs: { costUsd: number }[]) => bs.reduce((s, b) => s + b.costUsd, 0);
+    expect(sum(d)).toBeCloseTo(totals(results).costUsd, 9);
+    expect(sum(byToken(results))).toBeCloseTo(totals(results).costUsd, 9);
+  });
+
+  it("over time: hourly buckets with gaps filled and a running total", () => {
+    const o = overTime(results);
+    expect(o.granularity).toBe("hour");
+    expect(o.buckets).toHaveLength(4); // T0 hour .. T0+3h, the two empty hours included
+    expect(o.buckets[1]!.fills).toBe(0);
+    expect(o.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(2.5, 9);
+    expect(o.buckets.at(-1)!.unmeasured).toBe(1);
+  });
+});

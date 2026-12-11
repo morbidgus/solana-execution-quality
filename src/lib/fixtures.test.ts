@@ -1,0 +1,150 @@
+// Tests against real Coingecko responses saved in fixtures/ (no network).
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { analyzeWallet, mergeWindows, parsePools } from "./analyze";
+import type { CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
+import { ttlSeconds } from "./cg/client";
+import { toFill, toMarketTrade, toUnix } from "./engine/normalize";
+import { pickReference } from "./engine/reference";
+import { measure } from "./engine/slippage";
+import type { Fill, PoolInfo } from "./engine/types";
+import { loadRecording } from "./testing/replay";
+
+const json = <T>(p: string): T => JSON.parse(readFileSync(new URL(`../../fixtures/${p}`, import.meta.url), "utf8")) as T;
+
+const SOL = "So11111111111111111111111111111111111111112";
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const pools = parsePools(json<CgPoolsMulti>("phase0/pools-multi.include-tokens-dex.json"));
+const solUsdc = pools.find((p) => p.name === "SOL / USDC")!;
+
+describe("pool metadata", () => {
+  it("reads base, quote and dex from pools/multi", () => {
+    expect(solUsdc).toMatchObject({
+      dexId: "orca",
+      dexName: "Orca",
+      base: { address: SOL, symbol: "SOL" },
+      quote: { address: USDC, symbol: "USDC" },
+    });
+  });
+});
+
+describe("real SOL/USDC fills (hand-computed in Python, see MORNING.md)", () => {
+  const range = json<CgPage<CgTrade>>("phase0/pool-trades-range.sol-usdc-orca.120s.json");
+  const market = range.data.map((t) => toMarketTrade(t.attributes, SOL)!);
+
+  /** Treat one of the pool's trades as "the wallet's fill". */
+  function asFill(id: string): Fill {
+    const t = range.data.find((x) => x.id === id)!;
+    const wt: CgWalletTrade = {
+      ...t,
+      attributes: { ...t.attributes, pool_address: solUsdc.address, pool_dex: "orca" },
+    };
+    return toFill(wt, solUsdc as PoolInfo)!;
+  }
+
+  it("Coingecko's kind matches our base-token side for every trade", () => {
+    for (const t of range.data) {
+      const side = t.attributes.to_token_address === SOL ? "buy" : "sell";
+      expect(t.attributes.kind).toBe(side);
+    }
+  });
+
+  it("the USD prices are worked out from each trade itself (why we can't use them as the market price)", () => {
+    for (const { attributes: a } of range.data) {
+      const fromUsd = Number(a.from_token_amount) * Number(a.price_from_in_usd);
+      const toUsd = Number(a.to_token_amount) * Number(a.price_to_in_usd);
+      expect(Math.abs(fromUsd - toUsd) / Number(a.volume_in_usd)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("buy: execution price, reference and price improvement", () => {
+    const f = asFill(
+      "solana_480033416_5PzTUPNCzNbyfWFf7nTRc4W5xf1SzssTYWq2sRgfp88qLLCDLraYbrjjmKqC8kU8bBGTYhWG3T6V8BLug4ACXEuh_40_1796955932",
+    );
+    expect(f.side).toBe("buy");
+    expect(f.execPrice).toBeCloseTo(58.157546443678676, 9);
+    const r = measure(f, market, undefined);
+    if (r.status !== "measured") throw new Error("expected measured");
+    expect(r.reference.method).toBe("trades-median");
+    expect(r.reference.sampleSize).toBe(97);
+    expect(r.reference.price).toBeCloseTo(58.18005398845851, 9);
+    expect(r.slippageBps).toBeCloseTo(-3.8686015630545088, 6);
+    expect(r.costUsd).toBeCloseTo(-1.356362422975611, 6);
+  });
+
+  it("sell: execution price, reference and cost", () => {
+    const f = asFill(
+      "solana_480033561_5ccaStn8HscRFXYknf5GKxCn5gKLp5HmHGFMp9cpmYuQtFEunqPKAoy5w2TToDecgsw9Z8K3Q8G6m9Jh6uJNjcY_94_1796955928",
+    );
+    expect(f.side).toBe("sell");
+    const r = measure(f, market, undefined);
+    if (r.status !== "measured") throw new Error("expected measured");
+    expect(r.reference.sampleSize).toBe(83);
+    expect(r.reference.price).toBeCloseTo(58.18368557159279, 9);
+    expect(r.slippageBps).toBeCloseTo(11.80318339908251, 6);
+    expect(r.costUsd).toBeCloseTo(0.481319765040394, 6);
+  });
+
+  it("a fill an hour away from any market data is unmeasured", () => {
+    const f = { ...asFill(range.data[0]!.id), ts: toUnix(range.data[0]!.attributes.block_timestamp) + 3600 };
+    expect(pickReference(f, market, []).ok).toBe(false);
+  });
+});
+
+describe("request planning", () => {
+  it("merges overlapping ±60s windows and never asks for the future", () => {
+    expect(mergeWindows([1000, 1050, 2000], 10_000)).toEqual([
+      { from: 940, to: 1110 },
+      { from: 1940, to: 2060 },
+    ]);
+    expect(mergeWindows([9990], 10_000)).toEqual([{ from: 9930, to: 9999 }]);
+  });
+
+  it("caches old history for long and fresh data briefly", () => {
+    const now = 2_000_000_000;
+    expect(ttlSeconds(`/x/trades/range?from=1&to=${now - 3600}`, now)).toBe(7 * 86400);
+    expect(ttlSeconds(`/x/trades/range?from=1&to=${now - 10}`, now)).toBe(60);
+    expect(ttlSeconds(`/onchain/networks/solana/wallets/abc/trades`, now)).toBe(120);
+  });
+});
+
+describe("demo wallet, replayed from a recorded run", () => {
+  it("replays with every request recorded and internally consistent numbers", async () => {
+    const { rec, get, requested } = loadRecording(new URL("../../fixtures/demo-76xX", import.meta.url).pathname);
+    const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
+    expect(requested.length).toBe(rec.calls);
+
+    const t = r.totals;
+    expect(t.fills).toBeGreaterThan(50);
+    expect(t.measured + t.unmeasured).toBe(t.fills);
+    expect(r.fills).toHaveLength(t.fills);
+    expect(t.measured).toBeGreaterThan(0);
+    expect(t.unmeasured).toBeGreaterThan(0); // this wallet trades illiquid pools; some fills must be unmeasured
+
+    const sum = (xs: { costUsd: number }[]) => xs.reduce((s, x) => s + x.costUsd, 0);
+    expect(sum(r.byToken)).toBeCloseTo(t.costUsd, 6);
+    expect(sum(r.byDex)).toBeCloseTo(t.costUsd, 6);
+    expect(r.overTime.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(t.costUsd, 6);
+    expect(r.byDex.reduce((s, b) => s + b.unmeasured, 0)).toBe(t.unmeasured);
+
+    for (const f of r.fills) {
+      if (f.status === "measured") {
+        expect(Number.isFinite(f.slippageBps)).toBe(true);
+        expect(f.reference.price).toBeGreaterThan(0);
+        // the reference must never be the fill's own price by construction
+        if (f.reference.method === "trades-median") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
+      } else {
+        expect("costUsd" in f).toBe(false);
+      }
+    }
+
+    // Snapshot of the headline numbers, so a change in the math shows up in review.
+    expect({
+      fills: t.fills,
+      measured: t.measured,
+      unmeasured: t.unmeasured,
+      costUsd: Number(t.costUsd.toFixed(2)),
+      avgBps: t.avgBps === null ? null : Number(t.avgBps.toFixed(2)),
+    }).toMatchSnapshot();
+  });
+});

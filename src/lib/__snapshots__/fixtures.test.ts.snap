@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`demo wallet, replayed from a recorded run > replays with every request recorded and internally consistent numbers 1`] = `
+{
+  "avgBps": 18.07,
+  "costUsd": 69.27,
+  "fills": 85,
+  "measured": 52,
+  "unmeasured": 33,
+}
+`;

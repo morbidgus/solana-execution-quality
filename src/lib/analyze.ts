@@ -1,0 +1,262 @@
+import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
+import { byDex, byToken, overTime, totals } from "./engine/aggregate";
+import { minuteOf, WINDOW_SECONDS } from "./engine/reference";
+import { toCandle, toFill, toMarketTrade } from "./engine/normalize";
+import { measure } from "./engine/slippage";
+import type { Candle, Fill, FillResult, MarketTrade, PoolInfo, Report } from "./engine/types";
+
+/** GET a Coingecko API path (starting with /onchain/...) and return parsed JSON. Throws on HTTP errors. */
+export type Fetcher = (path: string) => Promise<unknown>;
+
+export interface AnalyzeOptions {
+  /** "now" in unix seconds. Passed in so recorded fixtures replay the same request paths. */
+  now: number;
+  /** Max pages of wallet trades (100 legs each). */
+  maxWalletPages?: number;
+  /** Analyze at most this many of the most recent fills. */
+  maxFills?: number;
+  /** Max pages (100 trades each) per reference window. */
+  maxWindowPages?: number;
+  /** Max in-flight requests. The fetcher does the per-minute throttling. */
+  concurrency?: number;
+}
+
+const NET = "/onchain/networks/solana";
+const MAX_MERGED_SPAN = 300; // seconds; keep one window small enough to page through
+const POOLS_PER_MULTI = 30;
+const OHLCV_LIMIT = 1000;
+
+export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeOptions): Promise<Report> {
+  if (!SOLANA_ADDRESS.test(wallet)) throw new InputError("That doesn't look like a Solana wallet address.");
+  const o = { maxWalletPages: 3, maxFills: 150, maxWindowPages: 4, concurrency: 4, ...opts };
+  const notes: string[] = [];
+  const run = limiter(o.concurrency);
+
+  // 1. Wallet swaps (last 7 days, newest first).
+  const raw: CgWalletTrade[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < o.maxWalletPages; page++) {
+    const path = `${NET}/wallets/${wallet}/trades` + (cursor ? `?cursor=${encodeURIComponent(cursor)}` : "");
+    const res = (await get(path)) as CgPage<CgWalletTrade>;
+    raw.push(...res.data);
+    cursor = res.meta?.next_cursor;
+    if (!cursor) break;
+  }
+  if (cursor) notes.push(`Wallet has more than ${raw.length} swap legs in the last 7 days; only the most recent ${raw.length} were loaded.`);
+  let trades = raw;
+  if (trades.length > o.maxFills) {
+    notes.push(`Analyzed the ${o.maxFills} most recent of ${trades.length} swap legs.`);
+    trades = trades.slice(0, o.maxFills);
+  }
+
+  // 2. Pool metadata (base/quote/dex), batched.
+  const poolAddrs = [...new Set(trades.map((t) => t.attributes.pool_address))];
+  const pools = new Map<string, PoolInfo>();
+  await Promise.all(
+    chunk(poolAddrs, POOLS_PER_MULTI).map((batch) =>
+      run(async () => {
+        const res = (await get(`${NET}/pools/multi/${batch.join(",")}?include=base_token,quote_token,dex`)) as CgPoolsMulti;
+        for (const p of parsePools(res)) pools.set(p.address, p);
+      }),
+    ),
+  );
+
+  // 3. Fills. Trades whose pool metadata or amounts are unusable are counted, not silently dropped.
+  const fills: Fill[] = [];
+  let skipped = 0;
+  for (const t of trades) {
+    const pool = pools.get(t.attributes.pool_address);
+    const f = pool ? toFill(t, pool) : null;
+    if (f) fills.push(f);
+    else skipped++;
+  }
+  if (skipped) notes.push(`${skipped} swap leg(s) could not be read (missing pool data or zero amounts) and are left out of every total.`);
+
+  // 4. Market trades around each fill, one request series per merged window.
+  // Keyed by trade id: windows that were not merged can overlap, and a trade must count once.
+  const marketByPool = new Map<string, Map<string, MarketTrade>>();
+  let truncatedWindows = 0;
+  const byPool = groupFillsByPool(fills);
+  const windowJobs: Array<Promise<void>> = [];
+  for (const [poolAddr, poolFills] of byPool) {
+    const base = poolFills[0]!.pool.base.address;
+    marketByPool.set(poolAddr, new Map());
+    for (const w of mergeWindows(poolFills.map((f) => f.ts), o.now)) {
+      windowJobs.push(
+        run(async () => {
+          let c: string | undefined;
+          for (let page = 0; page < o.maxWindowPages; page++) {
+            const path =
+              `${NET}/pools/${poolAddr}/trades/range?from=${w.from}&to=${w.to}` + (c ? `&cursor=${encodeURIComponent(c)}` : "");
+            const res = (await get(path)) as CgPage<CgTrade>;
+            const list = marketByPool.get(poolAddr)!;
+            for (const t of res.data) {
+              const m = toMarketTrade(t.attributes, base);
+              if (m) list.set(t.id, m);
+            }
+            c = res.meta?.next_cursor;
+            if (!c) return;
+          }
+          truncatedWindows++;
+        }),
+      );
+    }
+  }
+  await Promise.all(windowJobs);
+  if (truncatedWindows)
+    notes.push(`${truncatedWindows} busy time window(s) had more than ${o.maxWindowPages * 100} trades; the reference used the newest ${o.maxWindowPages * 100}.`);
+
+  const market = new Map([...marketByPool].map(([k, v]) => [k, [...v.values()]]));
+
+  // 5. First pass with trades only, to see which fills need the OHLCV fallback.
+  const firstPass = fills.map((f) => measure(f, market.get(f.pool.address), undefined));
+  const needCandles = new Map<string, Fill[]>();
+  firstPass.forEach((r, i) => {
+    if (r.status === "unmeasured" && r.reason === "no-market-data") {
+      const f = fills[i]!;
+      const list = needCandles.get(f.pool.address) ?? [];
+      list.push(f);
+      needCandles.set(f.pool.address, list);
+    }
+  });
+
+  const candlesByPool = new Map<string, Candle[]>();
+  await Promise.all(
+    [...needCandles].map(([poolAddr, pf]) =>
+      run(async () => {
+        candlesByPool.set(poolAddr, await fetchCandles(get, poolAddr, pf, notes));
+      }),
+    ),
+  );
+
+  // 6. Final measurement.
+  const results: FillResult[] = fills.map((f, i) =>
+    needCandles.has(f.pool.address) && firstPass[i]!.status === "unmeasured"
+      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills)
+      : firstPass[i]!,
+  );
+
+  const ts = results.map((r) => r.ts);
+  return {
+    wallet,
+    generatedAt: o.now,
+    window: { from: ts.length ? Math.min(...ts) : o.now, to: ts.length ? Math.max(...ts) : o.now },
+    totals: totals(results),
+    byToken: byToken(results),
+    byDex: byDex(results),
+    overTime: overTime(results),
+    fills: results.sort((a, b) => b.ts - a.ts),
+    notes,
+  };
+}
+
+export class InputError extends Error {}
+
+/** Candles (quote per base) covering the given fills' minutes. Empty if Coingecko's base differs from the pool's. */
+async function fetchCandles(get: Fetcher, poolAddr: string, fills: Fill[], notes: string[]): Promise<Candle[]> {
+  const minutes = [...new Set(fills.map((f) => minuteOf(f.ts)))].sort((a, b) => b - a);
+  const out: Candle[] = [];
+  let i = 0;
+  while (i < minutes.length) {
+    // One request covers up to OHLCV_LIMIT minutes back from the newest one still needed.
+    const newest = minutes[i]!;
+    const limit = Math.min(OHLCV_LIMIT, Math.max(1, (newest - minutes[minutes.length - 1]!) / 60 + 1));
+    const path = `${NET}/pools/${poolAddr}/ohlcv/minute?aggregate=1&before_timestamp=${newest + 60}&limit=${limit}&currency=token&token=base`;
+    const res = (await get(path)) as CgOhlcv;
+    const base = res.meta?.base?.address;
+    if (base && base !== fills[0]!.pool.base.address) {
+      notes.push(`OHLCV for pool ${poolAddr} came back with a different base token; its candles were not used.`);
+      return [];
+    }
+    out.push(...res.data.attributes.ohlcv_list.map(toCandle));
+    const oldestCovered = newest - (limit - 1) * 60;
+    while (i < minutes.length && minutes[i]! >= oldestCovered) i++;
+  }
+  return out;
+}
+
+export function parsePools(res: CgPoolsMulti): PoolInfo[] {
+  const tokens = new Map<string, { address: string; symbol: string; name: string }>();
+  const dexes = new Map<string, string>();
+  for (const inc of res.included ?? []) {
+    if (inc.type === "token") tokens.set(inc.id, { address: inc.attributes.address, symbol: inc.attributes.symbol, name: inc.attributes.name });
+    else if (inc.type === "dex") dexes.set(inc.id, inc.attributes.name);
+  }
+  const tokenOf = (id: string) => {
+    const t = tokens.get(id);
+    if (t) return t;
+    const address = id.replace(/^solana_/, "");
+    return { address, symbol: address.slice(0, 4) + "…", name: address };
+  };
+  return res.data.map((p) => {
+    const dexId = p.relationships.dex.data.id;
+    return {
+      address: p.attributes.address,
+      name: p.attributes.name,
+      dexId,
+      dexName: dexes.get(dexId) ?? dexId,
+      base: tokenOf(p.relationships.base_token.data.id),
+      quote: tokenOf(p.relationships.quote_token.data.id),
+    };
+  });
+}
+
+function groupFillsByPool(fills: Fill[]): Map<string, Fill[]> {
+  const m = new Map<string, Fill[]>();
+  for (const f of fills) {
+    const l = m.get(f.pool.address) ?? [];
+    l.push(f);
+    m.set(f.pool.address, l);
+  }
+  return m;
+}
+
+/** ±WINDOW_SECONDS around each timestamp, merged when they overlap (up to MAX_MERGED_SPAN). `to` never in the future. */
+export function mergeWindows(tss: number[], now: number): Array<{ from: number; to: number }> {
+  const sorted = [...tss].sort((a, b) => a - b);
+  const out: Array<{ from: number; to: number }> = [];
+  for (const t of sorted) {
+    const from = t - WINDOW_SECONDS;
+    const to = t + WINDOW_SECONDS;
+    const last = out[out.length - 1];
+    if (last && from <= last.to && to - last.from <= MAX_MERGED_SPAN) last.to = Math.max(last.to, to);
+    else out.push({ from, to });
+  }
+  const cap = now - 1;
+  return out.map((w) => ({ from: Math.min(w.from, cap - 1), to: Math.min(w.to, cap) }));
+}
+
+function chunk<T>(xs: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+/** Run at most n async jobs at a time. */
+export function limiter(n: number) {
+  let active = 0;
+  const queue: Array<() => void> = [];
+  const next = () => {
+    if (active >= n) return;
+    const job = queue.shift();
+    if (job) {
+      active++;
+      job();
+    }
+  };
+  return <T>(fn: () => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      queue.push(() => {
+        fn()
+          .then(resolve, reject)
+          .finally(() => {
+            active--;
+            next();
+          });
+      });
+      next();
+    });
+}
+
