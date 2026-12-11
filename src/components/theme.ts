@@ -3,16 +3,17 @@ import { createGlobalStyle } from "styled-components";
 import type { MixKey } from "@/lib/engine/types";
 
 /**
- * Design tokens. The interface is near-neutral (warm black, one ink); colour carries state only:
- * - three low-chroma tier hues for "how this fill was priced" (plot marks, reference mix, table tags),
- * - one strong alert hue for outliers (the costliest fills, worse-than-all-peers, beats-all-peers).
- * The headline number is plain ink: it is dominant by size, not by colour.
+ * Design tokens. Two grounds: ultramarine for the result (the one place the page shouts), near-black for the chart,
+ * tables and methodology. Colour carries state only:
+ * - three cool tier hues for "how this fill was priced" (plot marks, reference mix, table tags),
+ * - acid yellow, reserved for the selected fill and its distance from the benchmark (and the one primary action),
+ * - one pink alert for peer outliers ("worse than every peer").
  */
 export const TIER_COLOR: Record<Exclude<MixKey, "unreliable">, string> = {
-  "same-pool-peers": "#86a3c6",
-  "same-pool-candle": "#cfa772",
-  "cross-pool-peers": "#7dbaa0",
-  unmeasured: "#6f6c66",
+  "same-pool-peers": "#a4b4fe",
+  "same-pool-candle": "#e6e4ff",
+  "cross-pool-peers": "#62d2ff",
+  unmeasured: "#5b5d93",
 };
 
 export const TIER_LABEL: Record<MixKey, string> = {
@@ -24,33 +25,36 @@ export const TIER_LABEL: Record<MixKey, string> = {
 };
 
 /** CSS hatch used wherever a fill is "measured, not counted". */
-export const HATCH = "repeating-linear-gradient(135deg, #b7b3a8 0 2px, transparent 2px 5px)";
+export const HATCH = "repeating-linear-gradient(135deg, #8a8cc4 0 1.5px, transparent 1.5px 4.5px)";
 
 export const GlobalStyle = createGlobalStyle`
   :root {
-    --bg: #0d0d0c;
-    --surface: #151513;
-    --raised: #1c1b19;
-    --line: #2b2a27;
-    --line-strong: #3d3b37;
-    --ink: #edebe5;
-    --ink-2: #c3c0b8;
-    --muted: #918d85;
-    --paper: #f1ede3;
-    --paper-ink: #1a1917;
-    --paper-muted: #645f56;
-    --paper-line: #c9c2b2;
-    --alert: #ff5c3b;
-    --alert-ink: #b8361a;
-    --focus: #9ec3ff;
+    --ultra: #2214d8;
+    --ultra-hi: #3a2cf0;
+    --ultra-line: rgb(255 255 255 / 0.22);
+    --on-ultra-2: #d6d4ff;
+    --bg: #07061f;
+    --night: #05042a;
+    --surface: #0d0c33;
+    --raised: #15144a;
+    --line: #1d1c4c;
+    --line-strong: #2d2c66;
+    --ink: #f6f6ff;
+    --ink-2: #c6c7ee;
+    --muted: #8b8dc2;
+    --acid: #effc06;
+    --acid-ink: #0b0a24;
+    --alert: #ff6d93;
+    --focus: #effc06;
     --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: var(--font-inter-tight), var(--font-sans);
     --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
     --ease: cubic-bezier(.2,.8,.2,1);
     --ease-enter: cubic-bezier(.22,1,.36,1);
-    --r-sm: 6px;
-    --r-md: 10px;
-    --wrap: 1240px;
-    --gutter: clamp(16px, 4vw, 40px);
+    --r-sm: 4px;
+    --r-md: 8px;
+    --wrap: 1360px;
+    --gutter: clamp(18px, 4vw, 56px);
     color-scheme: dark;
   }
   *, *::before, *::after { box-sizing: border-box; }
@@ -74,7 +78,9 @@ export const GlobalStyle = createGlobalStyle`
   }
   a:hover { text-decoration-color: currentColor; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.005em; }
+  .mono { font-family: var(--font-mono); font-size: 0.94em; }
   .muted { color: var(--muted); }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

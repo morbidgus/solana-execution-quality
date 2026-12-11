@@ -2,112 +2,234 @@
 import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, short, usd } from "@/lib/format";
-import type { Report, RiskItem } from "@/lib/engine/types";
-import { Attribution, TokenLogo, stamp } from "./shared";
+import type { MeasuredFill, Report, RiskItem } from "@/lib/engine/types";
+import { coverage, plural, share } from "./inspect";
+import { Attribution, TokenLogo, sideLabel, stamp } from "./shared";
+
+/** Net result in words: the headline label and the benchmark comparison. */
+function verdict(report: Report) {
+  const t = report.totals;
+  const none = t.measured === 0;
+  const flat = !none && Math.abs(t.costUsd) < 0.005;
+  const improved = !none && !flat && t.costUsd < 0;
+  const headline = none ? "Net hidden cost" : improved ? "Net price improvement" : "Net hidden cost";
+  const comparison =
+    t.avgBps === null
+      ? null
+      : improved
+        ? `${bps(Math.abs(t.avgBps))} better than benchmark`
+        : flat
+          ? "In line with the benchmark"
+          : `${bps(t.avgBps)} worse than benchmark`;
+  return { none, flat, improved, headline, comparison };
+}
 
 /**
- * The hero: the report as an itemized statement, ending in the hidden-cost total.
- * Every line is a figure the engine produced; the total is the one dominant number on the page.
+ * The result, on the ultramarine band: the net hidden cost in oversized type, and beside it the benchmark comparison,
+ * the measured volume it covers, how much of the activity had a benchmark, and the way into one real trade. The
+ * itemized statement that reconciles the total sits below the chart (Statement).
  */
-export function Receipt({ report }: { report: Report }) {
+export function ResultHero({
+  report,
+  costliest,
+  inspected,
+  onInspect,
+}: {
+  report: Report;
+  costliest: MeasuredFill | null;
+  /** Id of the fill currently selected on the chart, if any. */
+  inspected: string | null;
+  onInspect: (id: string) => void;
+}) {
   const t = report.totals;
   const u = t.unreliable;
-  const net = t.costUsd;
-  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const cov = coverage(report);
+  const v = verdict(report);
 
   return (
-    <Paper aria-labelledby="statement-title">
-      <Head>
-        <div className="row">
-          <h2 id="statement-title">Execution statement</h2>
-          <span className="num">7 days</span>
+    <Result aria-labelledby="headline-label" aria-describedby="headline-sub">
+      <div className="amount">
+        <h2 id="headline-label" className="label">
+          {v.headline}
+        </h2>
+        {v.none ? (
+          <p className="big none">Not measurable</p>
+        ) : (
+          <p className="big num">{usd(Math.abs(t.costUsd))}</p>
+        )}
+        {v.comparison && !v.none && <p className="cmp num">{v.comparison}</p>}
+      </div>
+
+      <div className="facts">
+        <p id="headline-sub" className="vol">
+          {v.none ? (
+            `None of the ${plural(t.fills, "swap leg")} had a reliable market benchmark, so there is no cost to report. Every fill is still listed below.`
+          ) : (
+            <>
+              On <b className="num">{usd(t.measuredNotionalUsd)}</b> of measured volume, against what other traders
+              paid in the same pool at the same moment.
+            </>
+          )}
+        </p>
+
+        <div className="cov">
+          <p className="covline num">
+            <b>
+              {t.measured} of {plural(t.fills, "fill")} measured
+            </b>{" "}
+            · <b>{share(cov.measured)}</b> of volume
+          </p>
+          <div className="bar" aria-hidden>
+            {cov.measured > 0 && <span className="m" style={{ flexGrow: cov.measured }} />}
+            {cov.setAside > 0 && <span className="s" style={{ flexGrow: cov.setAside }} />}
+            {cov.unmeasured > 0 && <span className="u" style={{ flexGrow: cov.unmeasured }} />}
+          </div>
+          <ul className="keys num">
+            <li>
+              <i className="m" aria-hidden />
+              Measured {usd(t.measuredNotionalUsd)}
+            </li>
+            {u.fills > 0 && (
+              <li>
+                <i className="s" aria-hidden />
+                Set aside {usd(u.notionalUsd)}
+              </li>
+            )}
+            <li>
+              <i className="u" aria-hidden />
+              Unmeasured {usd(t.unmeasuredNotionalUsd)}
+            </li>
+          </ul>
         </div>
-        <div className="row meta">
+
+        {costliest ? (
+          <div className="go">
+            <InspectButton
+              type="button"
+              onClick={() => onInspect(costliest.id)}
+              aria-controls="fill-detail"
+              aria-expanded={inspected === costliest.id}
+              aria-describedby="inspect-sub"
+            >
+              Inspect <span className="num">{usd(costliest.costUsd)}</span> fill
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+                <path d="M5 13 13 5M6.5 5H13v6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+              </svg>
+            </InspectButton>
+            <p id="inspect-sub" className="sub">
+              {costliest.costUsd > 0.005 ? "Costliest measured fill" : "Least favourable measured fill"}:{" "}
+              {sideLabel(costliest.side, costliest.pool.base.symbol)} on {costliest.pool.dexName},{" "}
+              <span className="num">{bps(costliest.slippageBps)}</span> on a{" "}
+              <span className="num">{usd(costliest.notionalUsd)}</span> trade
+            </p>
+          </div>
+        ) : (
+          <p className="sub">No measured fill to inspect. Set-aside and unmeasured fills are listed below the chart.</p>
+        )}
+      </div>
+    </Result>
+  );
+}
+
+/** Opens the Methodology <details> before the browser jumps to it. */
+export function openMethodology() {
+  const el = document.getElementById("methodology");
+  if (el instanceof HTMLDetailsElement) el.open = true;
+}
+
+/**
+ * The itemized statement: every line that adds up to the headline total, then the notes on what was left out and
+ * where the wallet pays the most per dollar. Calm, on the dark ground, below the chart.
+ */
+export function Statement({ report }: { report: Report }) {
+  const t = report.totals;
+  const u = t.unreliable;
+  const v = verdict(report);
+  return (
+    <StatementBox aria-labelledby="reconcile-title">
+      <header>
+        <h2 id="reconcile-title">How the total adds up</h2>
+        <p className="meta">
           <span>
             Wallet{" "}
-            <a href={`https://solscan.io/account/${report.wallet}`} target="_blank" rel="noreferrer" className="num">
+            <a href={`https://solscan.io/account/${report.wallet}`} target="_blank" rel="noreferrer" className="mono">
               {short(report.wallet)}
             </a>
           </span>
           <span className="num">
             {stamp(report.window.from)} – {stamp(report.window.to)} UTC
           </span>
-        </div>
-      </Head>
-
-      <Lines>
-        <Line label="Swap legs" qty={`${t.fills} in ${plural(t.txs, "tx", "txs")}`} amount={usd(t.notionalUsd)} />
-        <Line label="Measured" qty={plural(t.measured, "fill")} amount={usd(t.measuredNotionalUsd)} />
-        {u.fills > 0 && (
+        </p>
+      </header>
+      <div className="cols">
+        <Lines>
+          <Line label="Swap legs" qty={`${t.fills} in ${plural(t.txs, "tx", "txs")}`} amount={usd(t.notionalUsd)} />
+          {u.fills > 0 && (
+            <Line
+              label="Less set aside"
+              qty={plural(u.fills, "fill")}
+              amount={usd(u.notionalUsd)}
+              note="Unreliable benchmark: priced, not counted"
+              dim
+            />
+          )}
           <Line
-            label="Set aside"
-            qty={plural(u.fills, "fill")}
-            amount={usd(u.notionalUsd)}
-            note="Unreliable benchmark: priced, not counted"
+            label="Less unmeasured"
+            qty={plural(t.unmeasured, "fill")}
+            amount={usd(t.unmeasuredNotionalUsd)}
+            note={t.unmeasured > 0 ? "No fair reference: left out, not counted as zero" : undefined}
             dim
           />
-        )}
-        <Line
-          label="Unmeasured"
-          qty={plural(t.unmeasured, "fill")}
-          amount={usd(t.unmeasuredNotionalUsd)}
-          note={t.unmeasured > 0 ? "No fair reference: left out, not counted as zero" : undefined}
-          dim
-        />
-        <Rule />
-        <Line label="Paid above market" amount={usd(t.grossCostUsd)} />
-        <Line label="Price improvement" amount={t.improvementUsd > 0.005 ? `−${usd(t.improvementUsd)}` : usd(0)} />
-      </Lines>
+          <div className="rule" role="separator" />
+          <Line label="Measured volume" qty={plural(t.measured, "fill")} amount={usd(t.measuredNotionalUsd)} strong />
+          <Line label="Paid above market" amount={usd(t.grossCostUsd)} />
+          <Line label="Price improvement" amount={t.improvementUsd > 0.005 ? `−${usd(t.improvementUsd)}` : usd(0)} />
+          <div className="line sum">
+            <dt>
+              Net {v.improved ? "(improvement)" : "hidden cost"}
+              <span className="qty num">{t.avgBps !== null ? bps(t.avgBps) : "–"}</span>
+            </dt>
+            <dd className="num">{v.none ? "–" : usd(t.costUsd)}</dd>
+          </div>
+        </Lines>
 
-      <Total className="total">
-        <div className="label">
-          <span>Hidden cost</span>
-          <span className="num">{t.avgBps !== null ? bps(t.avgBps) : "–"}</span>
-        </div>
-        <div className="big num" aria-describedby="total-sub">
-          {usd(net)}
-        </div>
-        <p id="total-sub" className="sub">
-          {t.measured === 0
-            ? "Nothing could be measured against the market."
-            : net < 0
-              ? `Net price improvement across ${usd(t.measuredNotionalUsd)} of measured volume.`
-              : `Net, across ${usd(t.measuredNotionalUsd)} of measured volume.`}
-        </p>
-      </Total>
-
-      {(u.fills > 0 || t.worseThanAllPeers.fills > 0) && (
-        <Notes>
-          {u.fills > 0 && (
-            <li>
-              <b className="num">{usd(u.costUsd)}</b> gap on {plural(u.fills, "set-aside fill")} is not in this total
-              {u.byReason["fast-market"].fills > 0 && u.byReason["beats-all-peers"].fills > 0
-                ? ` (${u.byReason["fast-market"].fills} fast market, ${u.byReason["beats-all-peers"].fills} beat every peer).`
-                : u.byReason["beats-all-peers"].fills > 0
-                  ? " (beat every peer)."
-                  : " (fast market)."}
-            </li>
+        <div className="side">
+          {(u.fills > 0 || t.worseThanAllPeers.fills > 0) && (
+            <Notes>
+              {u.fills > 0 && (
+                <li>
+                  <b className="num">{usd(u.costUsd)}</b> gap on {plural(u.fills, "set-aside fill")} is not in this
+                  total
+                  {u.byReason["fast-market"].fills > 0 && u.byReason["beats-all-peers"].fills > 0
+                    ? ` (${u.byReason["fast-market"].fills} fast market, ${u.byReason["beats-all-peers"].fills} beat every peer).`
+                    : u.byReason["beats-all-peers"].fills > 0
+                      ? " (beat every peer)."
+                      : " (fast market)."}
+                </li>
+              )}
+              {t.worseThanAllPeers.fills > 0 && (
+                <li className="alert">
+                  <b className="num">{plural(t.worseThanAllPeers.fills, "fill")}</b> worse than every peer, counted in
+                  full (<span className="num">{usd(t.worseThanAllPeers.costUsd)}</span>).
+                </li>
+              )}
+            </Notes>
           )}
-          {t.worseThanAllPeers.fills > 0 && (
-            <li className="alert">
-              <b className="num">{plural(t.worseThanAllPeers.fills, "fill")}</b> worse than every peer, counted in full (
-              <span className="num">{usd(t.worseThanAllPeers.costUsd)}</span>).
-            </li>
-          )}
-        </Notes>
-      )}
-
-      <RiskLine risk={report.risk} measured={t.measured} />
-
-      <Foot>
-        <Attribution tone="paper" />
-        <span>
-          {report.source?.kind === "recording"
-            ? `Replayed from a recording, ${stamp(report.source.recordedAt)} UTC`
-            : `Generated ${stamp(report.generatedAt)} UTC`}
-        </span>
-      </Foot>
-    </Paper>
+          <RiskLine risk={report.risk} measured={t.measured} />
+          <Foot>
+            <Attribution />
+            <span className="num">
+              {report.source?.kind === "recording"
+                ? `Recorded ${stamp(report.source.recordedAt)} UTC`
+                : `Generated ${stamp(report.generatedAt)} UTC`}
+            </span>
+            <a href="#methodology" onClick={openMethodology}>
+              Methodology
+            </a>
+          </Foot>
+        </div>
+      </div>
+    </StatementBox>
   );
 }
 
@@ -117,15 +239,17 @@ function Line({
   amount,
   note,
   dim,
+  strong,
 }: {
   label: string;
   qty?: string;
   amount: string;
   note?: string;
   dim?: boolean;
+  strong?: boolean;
 }) {
   return (
-    <div className={`line${dim ? " dim" : ""}`}>
+    <div className={`line${dim ? " dim" : ""}${strong ? " strong" : ""}`}>
       <dt>
         {label}
         {qty && <span className="qty num">{qty}</span>}
@@ -134,10 +258,6 @@ function Line({
       {note && <dd className="note">{note}</dd>}
     </div>
   );
-}
-
-function Rule() {
-  return <div className="rule" role="separator" />;
 }
 
 /** Where the wallet pays the most per dollar traded. Ranking rule lives in Methodology. */
@@ -153,7 +273,8 @@ function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }
             <b>{r.label}</b> <span className="num nowrap">{bps(r.avgBps)}</span>
           </dd>
           <dd className="detail num">
-            {usd(r.measuredNotionalUsd)} · {r.measured} fills · {r.of > 1 ? `of ${r.of} ranked ${plural}` : `only ${kind} ranked`}
+            {usd(r.measuredNotionalUsd)} · {r.measured} fills ·{" "}
+            {r.of > 1 ? `of ${r.of} ranked ${plural}` : `only ${kind} ranked`}
           </dd>
         </>
       ) : (
@@ -169,85 +290,250 @@ function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }
   );
 }
 
-const print = keyframes`
-  from { clip-path: inset(0 0 100% 0); transform: translateY(-6px); }
-  to { clip-path: inset(0 0 -20px 0); transform: none; }
+/* ---------- styles ---------- */
+
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 `;
 
-/** Light "paper" statement on the dark page, with a torn bottom edge. */
-export const Paper = styled.section`
-  --tear: 10px;
+/** Amount on the left, everything that qualifies it on the right; one column on phones. */
+const Result = styled.section`
   position: relative;
-  background: var(--paper);
-  color: var(--paper-ink);
-  padding: clamp(20px, 3vw, 28px) clamp(18px, 2.6vw, 28px) calc(clamp(20px, 3vw, 28px) + var(--tear));
-  border-radius: var(--r-md) var(--r-md) 0 0;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
-  animation: ${print} 700ms var(--ease-enter) both;
-  display: flex;
-  flex-direction: column;
-  /* On a phone the total prints right under the header (statement style), so the one number is on screen one. */
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(300px, 400px);
+  justify-content: start;
+  align-items: end;
+  column-gap: clamp(32px, 4vw, 64px);
+  .label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 1.6vw + 16px, 42px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .big {
+    margin: 0.04em 0 0 -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(84px, 11.5vw, 188px);
+    font-weight: 800;
+    letter-spacing: -0.065em;
+    line-height: 0.86;
+    white-space: nowrap;
+    animation: ${rise} 700ms var(--ease-enter) both;
+  }
+  .big.none {
+    font-size: clamp(48px, 6vw, 96px);
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    white-space: normal;
+  }
+  .cmp {
+    margin: 0.32em 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(22px, 1.3vw + 14px, 34px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .facts {
+    display: grid;
+    gap: 18px;
+    padding-bottom: 6px;
+    animation: ${rise} 700ms 90ms var(--ease-enter) both;
+  }
+  .vol {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--on-ultra-2);
+    max-width: 38ch;
+  }
+  .vol b {
+    color: #fff;
+    font-weight: 600;
+  }
+  .covline {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .covline b {
+    font-weight: 600;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+  }
+  .bar span {
+    flex-basis: 0;
+    min-width: 3px;
+  }
+  .m {
+    background: #fff;
+  }
+  .s {
+    background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.7) 0 1.5px, transparent 1.5px 4.5px);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  }
+  .u {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .keys {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    font-size: 13px;
+    color: var(--on-ultra-2);
+  }
+  .keys li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .keys i {
+    width: 9px;
+    height: 9px;
+  }
+  .go {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--on-ultra-2);
+  }
+  @media (max-width: 1099px) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 22px;
+    .facts {
+      max-width: 520px;
+    }
+  }
   @media (max-width: 599px) {
-    > dl:first-of-type {
-      order: 2;
+    .big {
+      font-size: clamp(64px, 23vw, 112px);
     }
-    > .total {
-      order: 1;
-      border-top-width: 0;
-      padding: 14px 0 12px;
-      border-bottom: 3px double var(--paper-ink);
+    .facts {
+      gap: 16px;
     }
-    > ul,
-    > dl:last-of-type,
-    > footer {
-      order: 3;
+    .go {
+      justify-items: stretch;
     }
-  }
-  a {
-    color: var(--paper-ink);
-  }
-  .num {
-    font-family: var(--font-mono);
   }
 `;
 
-const Head = styled.header`
-  padding-bottom: 14px;
-  border-bottom: 1px dashed var(--paper-line);
-  .row {
+const InspectButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 22px 0 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--acid);
+  color: var(--acid-ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+  svg {
+    transition: transform 160ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: 6px 6px 0 var(--acid-ink);
+      transform: translate(-2px, -2px);
+    }
+    &:hover svg {
+      transform: translate(2px, -2px);
+    }
+  }
+  &:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+    transition-duration: 80ms;
+  }
+  &[aria-expanded="true"] {
+    box-shadow: 0 0 0 3px var(--ultra), 0 0 0 5px var(--acid);
+  }
+  &:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+`;
+
+const StatementBox = styled.section`
+  padding-top: clamp(48px, 6vw, 88px);
+  > header {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 4px 16px;
     flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line-strong);
   }
   h2 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.005em;
-  }
-  .row > span.num {
-    font-size: 13px;
-    color: var(--paper-muted);
+    font-family: var(--font-display);
+    font-size: clamp(26px, 1.6vw + 14px, 36px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
   .meta {
-    margin-top: 4px;
-    font-size: 13px;
-    color: var(--paper-muted);
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .meta a {
+    color: var(--ink-2);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 28px clamp(32px, 5vw, 80px);
+    padding-top: 10px;
+  }
+  .side {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    padding-top: 12px;
+  }
+  @media (max-width: 899px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 `;
 
 const Lines = styled.dl`
   margin: 0;
-  padding: 10px 0 12px;
   font-size: 15px;
   .line {
     display: grid;
     grid-template-columns: 1fr auto;
     column-gap: 16px;
-    padding: 5px 0;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
   }
   dt {
     display: flex;
@@ -255,15 +541,8 @@ const Lines = styled.dl`
     gap: 10px;
     min-width: 0;
   }
-  dt::after {
-    content: "";
-    flex: 1;
-    min-width: 12px;
-    border-bottom: 1px dotted var(--paper-line);
-    transform: translateY(-4px);
-  }
   .qty {
-    color: var(--paper-muted);
+    color: var(--muted);
     font-size: 13px;
     white-space: nowrap;
   }
@@ -277,86 +556,82 @@ const Lines = styled.dl`
     text-align: left;
     white-space: normal;
     font-size: 13px;
-    color: var(--paper-muted);
+    color: var(--muted);
   }
   .dim > dt,
   .dim > dd.num {
-    color: var(--paper-muted);
+    color: var(--ink-2);
   }
   .rule {
-    border-top: 1px dashed var(--paper-line);
-    margin: 8px 0 4px;
+    border-top: 1px solid var(--line-strong);
+    margin-top: -1px;
   }
-`;
-
-const Total = styled.div`
-  border-top: 3px double var(--paper-ink);
-  padding-top: 12px;
-  .label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 15px;
+  .strong > dt,
+  .strong > dd {
     font-weight: 600;
   }
-  .label .num {
+  .sum {
+    border-bottom: 0;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .sum .qty {
+    font-family: var(--font-sans);
     font-weight: 500;
-  }
-  .big {
-    font-size: clamp(52px, 7vw, 84px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    margin: 10px 0 8px;
-    white-space: nowrap;
-  }
-  .sub {
-    margin: 0;
-    font-size: 14px;
-    color: var(--paper-muted);
+    letter-spacing: 0;
   }
 `;
 
 const Notes = styled.ul`
   list-style: none;
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border: 1px solid var(--paper-line);
-  border-radius: var(--r-sm);
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--line-strong);
   font-size: 14px;
+  color: var(--ink-2);
   li + li {
-    margin-top: 4px;
+    margin-top: 6px;
   }
-  .alert {
-    color: var(--alert-ink);
+  b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .alert,
+  .alert b {
+    color: var(--alert);
   }
 `;
 
 const Risk = styled.dl`
-  margin: 16px 0 0;
-  padding-top: 12px;
-  border-top: 1px dashed var(--paper-line);
+  margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px 20px;
   font-size: 15px;
   dt {
     font-size: 13px;
-    color: var(--paper-muted);
+    color: var(--muted);
   }
   dd {
     margin: 0;
+  }
+  b {
+    font-weight: 600;
   }
   .nowrap {
     white-space: nowrap;
   }
   .tlogo {
-    --logo-ground: var(--paper);
     margin: -2px 7px 0 0;
   }
   .detail {
     font-size: 13px;
-    color: var(--paper-muted);
+    color: var(--muted);
   }
   @media (max-width: 380px) {
     grid-template-columns: 1fr;
@@ -364,13 +639,12 @@ const Risk = styled.dl`
 `;
 
 const Foot = styled.footer`
-  margin-top: 16px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--paper-line);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 16px;
   font-size: 13px;
-  color: var(--paper-muted);
+  color: var(--muted);
 `;

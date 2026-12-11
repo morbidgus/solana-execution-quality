@@ -40,7 +40,7 @@ export function dayLabel(ts: number): string {
 }
 
 /** CoinGecko attribution: every surface that shows its data carries one. */
-export function Attribution({ tone = "dark" }: { tone?: "dark" | "paper" }) {
+export function Attribution({ tone = "dark" }: { tone?: "dark" | "ultra" }) {
   return (
     <Attr $tone={tone}>
       Data:{" "}
@@ -51,15 +51,15 @@ export function Attribution({ tone = "dark" }: { tone?: "dark" | "paper" }) {
   );
 }
 
-const Attr = styled.p<{ $tone: "dark" | "paper" }>`
+const Attr = styled.p<{ $tone: "dark" | "ultra" }>`
   margin: 0;
   font-size: 13px;
-  color: ${(p) => (p.$tone === "paper" ? "var(--paper-muted)" : "var(--muted)")};
+  color: ${(p) => (p.$tone === "ultra" ? "var(--on-ultra-2)" : "var(--muted)")};
 `;
 
 /** A section of the report on the dark ground: heading row with optional aside, then content. */
 export const Section = styled.section`
-  padding-top: clamp(40px, 6vw, 72px);
+  padding-top: clamp(48px, 6vw, 88px);
   > header {
     display: flex;
     flex-wrap: wrap;
@@ -72,10 +72,11 @@ export const Section = styled.section`
   }
   h2 {
     margin: 0;
-    font-size: clamp(20px, 1.6vw + 12px, 26px);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 1.6vw + 14px, 36px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
   .lede {
     margin: 0;

@@ -56,15 +56,52 @@ const RefLabel = ({ r, hatched }: { r: MeasuredFill["reference"]; hatched?: bool
   </span>
 );
 
+/** The rank number as a button: selects the fill on the chart and opens its details. */
+const InspectCell = ({
+  n,
+  on,
+  onClick,
+  label,
+  wide,
+}: {
+  n: number;
+  on: boolean;
+  onClick: () => void;
+  label: string;
+  wide?: boolean;
+}) => (
+  <button type="button" className="inspect num" aria-pressed={on} aria-label={label} onClick={onClick}>
+    {n}
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+      <circle cx="6" cy="6" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 0v2.5M6 9.5V12M0 6h2.5M9.5 6H12" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+    {wide && <span className="lbl">{on ? "On chart" : "Show on chart"}</span>}
+  </button>
+);
+
 const signed = (x: number) => (x > 0.005 ? "pos" : x < -0.005 ? "neg" : "");
 
-export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; outlierRanks: number }) {
+export function WorstFills({
+  fills,
+  outlierRanks,
+  selectedId,
+  onInspect,
+}: {
+  fills: MeasuredFill[];
+  outlierRanks: number;
+  selectedId: string | null;
+  /** Show this fill on the chart, with its details. */
+  onInspect: (id: string) => void;
+}) {
   return (
     <Table>
       <table>
         <thead>
           <tr>
-            <th className="n">#</th>
+            <th className="n">
+              #<span className="sub">chart</span>
+            </th>
             <th>Time (UTC)</th>
             <th>
               Pool
@@ -83,20 +120,41 @@ export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; out
         </thead>
         <tbody>
           {fills.map((f, i) => (
-            <tr key={f.id}>
+            <tr key={f.id} className={selectedId === f.id ? "selected" : undefined}>
               <td className={`n rank${i < outlierRanks ? " hot" : ""}`} data-label="#">
-                {i + 1}
+                <InspectCell
+                  n={i + 1}
+                  on={selectedId === f.id}
+                  onClick={() => onInspect(f.id)}
+                  label={`Show fill #${i + 1} on the chart, with its details`}
+                />
               </td>
               <td data-label="Time (UTC)" className="lead">
-                <span className={`mrank num${i < outlierRanks ? " hot" : ""}`}>#{i + 1} </span>
+                <span className={`mrank num${i < outlierRanks ? " hot" : ""}`}>
+                  <InspectCell
+                    n={i + 1}
+                    on={selectedId === f.id}
+                    onClick={() => onInspect(f.id)}
+                    label={`Show fill #${i + 1} on the chart, with its details`}
+                    wide
+                  />
+                </span>
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
               <PoolCell pool={f.pool} />
-              <td data-label="Side" className="txt">{sideLabel(f.side, f.pool.base.symbol)}</td>
-              <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
+              <td data-label="Side" className="txt">
+                {sideLabel(f.side, f.pool.base.symbol)}
+              </td>
+              <td className="n num" data-label="Size">
+                {usd(f.notionalUsd)}
+              </td>
               <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · market" />
-              <td className={`n num ${signed(f.slippageBps)}`} data-label="Slippage">{bps(f.slippageBps)}</td>
-              <td className={`n num ${signed(f.costUsd)}`} data-label="Cost">{usd(f.costUsd)}</td>
+              <td className={`n num ${signed(f.slippageBps)}`} data-label="Slippage">
+                {bps(f.slippageBps)}
+              </td>
+              <td className={`n num ${signed(f.costUsd)}`} data-label="Cost">
+                {usd(f.costUsd)}
+              </td>
               <td data-label="Reference" className="txt span2">
                 <RefLabel r={f.reference} />
                 {f.worseThanAllPeers && (
@@ -174,11 +232,23 @@ export function BucketTable({
                     b.label
                   )}
                 </td>
-                <td className="n num" data-label="Fills">{b.fills}</td>
-                <td className="n num" data-label="Unmeasured">{b.unmeasured || "–"}</td>
-                {showFast && <td className="n num" data-label="Set aside">{b.unreliable || "–"}</td>}
-                <td className="n num" data-label="Volume">{usd(b.notionalUsd)}</td>
-                <td className={`n num ${b.avgBps !== null ? signed(b.avgBps) : ""}`} data-label="Avg">{bps(b.avgBps)}</td>
+                <td className="n num" data-label="Fills">
+                  {b.fills}
+                </td>
+                <td className="n num" data-label="Unmeasured">
+                  {b.unmeasured || "–"}
+                </td>
+                {showFast && (
+                  <td className="n num" data-label="Set aside">
+                    {b.unreliable || "–"}
+                  </td>
+                )}
+                <td className="n num" data-label="Volume">
+                  {usd(b.notionalUsd)}
+                </td>
+                <td className={`n num ${b.avgBps !== null ? signed(b.avgBps) : ""}`} data-label="Avg">
+                  {bps(b.avgBps)}
+                </td>
                 <td className={`n ${b.measured === 0 ? "muted txt" : `num ${signed(b.costUsd)}`}`} data-label="Cost">
                   {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "set aside" : "not measurable"}
                 </td>
@@ -229,8 +299,12 @@ export function SetAsideFills({ fills }: { fills: UnreliableFill[] }) {
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
               <PoolCell pool={f.pool} />
-              <td data-label="Side" className="txt">{sideLabel(f.side, f.pool.base.symbol)}</td>
-              <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
+              <td data-label="Side" className="txt">
+                {sideLabel(f.side, f.pool.base.symbol)}
+              </td>
+              <td className="n num" data-label="Size">
+                {usd(f.notionalUsd)}
+              </td>
               <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · median" />
               <td className="n num muted" data-label="Gap (not counted)">
                 {bps(f.slippageBps)}
@@ -272,8 +346,12 @@ export function UnmeasuredFills({ fills }: { fills: UnmeasuredFill[] }) {
               <td data-label="Pool" className="txt span2">
                 <PoolName pool={f.pool} dex={false} />
               </td>
-              <td data-label="DEX" className="txt">{f.pool.dexName}</td>
-              <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
+              <td data-label="DEX" className="txt">
+                {f.pool.dexName}
+              </td>
+              <td className="n num" data-label="Size">
+                {usd(f.notionalUsd)}
+              </td>
               <td data-label="Why" className="txt span2">
                 <span className="ref">
                   <Swatch $bg={TIER_COLOR.unmeasured} />
@@ -365,9 +443,8 @@ const Table = styled.div`
     text-align: right;
   }
   .num {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   .neg {
     color: var(--ink-2);
@@ -377,15 +454,65 @@ const Table = styled.div`
   }
   .rank {
     color: var(--muted);
-    font-family: var(--font-mono);
     width: 2ch;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .inspect {
+    border-radius: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    min-width: 44px;
+    justify-content: flex-end;
+    padding: 0 6px;
+    margin: 0 -6px 0 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+    transition:
+      border-color 150ms var(--ease),
+      background-color 150ms var(--ease);
+  }
+  .inspect svg {
+    opacity: 0.6;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .inspect:hover,
+    tbody tr:hover .inspect {
+      border-color: var(--line-strong);
+    }
+    .inspect:hover svg {
+      opacity: 1;
+    }
+  }
+  .inspect[aria-pressed="true"] {
+    border-color: var(--ink-2);
+    background: var(--raised);
+  }
+  .inspect[aria-pressed="true"] svg {
+    opacity: 1;
+  }
+  tr.selected td {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  tr.selected td:first-child {
+    box-shadow: inset 3px 0 0 var(--acid);
   }
   .hot {
-    color: var(--alert);
-    font-weight: 600;
+    color: var(--ink);
+    font-weight: 700;
   }
   .mrank {
     display: none;
+  }
+  .lbl {
+    font-size: 13px;
   }
   .ref {
     display: inline-flex;
@@ -474,6 +601,31 @@ const Table = styled.div`
     .mrank {
       display: inline;
       margin-right: 6px;
+    }
+    .mrank .inspect {
+      margin: 0 0 6px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-color: var(--line-strong);
+      font-size: 14px;
+    }
+    .mrank .lbl {
+      font-family: var(--font-sans);
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .mrank + .tx {
+      display: block;
+    }
+    tr.selected td:first-child {
+      box-shadow: none;
+    }
+    tr.selected {
+      box-shadow: inset 3px 0 0 var(--acid);
+      padding-left: 10px;
+    }
+    tr.selected td {
+      background: none;
     }
     td.wide {
       grid-column: 1 / -1;

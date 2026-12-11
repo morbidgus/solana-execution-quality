@@ -14,7 +14,7 @@ import {
 /** Short, expandable explanation of how every number on the page is produced. Mirrors README "Methodology". */
 export function Methodology({ notes }: { notes: string[] }) {
   return (
-    <Panel>
+    <Panel id="methodology">
       <summary>
         <h2 id="method-title">Methodology</h2>
         <span className="hint">How each fill is priced, what is left out, and how to read the plot</span>
@@ -81,11 +81,15 @@ export function Methodology({ notes }: { notes: string[] }) {
         <li>
           <b>Reading the plot</b>: one mark per priced swap leg, placed in time order (UTC) and by slippage against its market
           price in bps on a symmetric log scale, so a launch-stage fill thousands of bps out and a 5 bps fill on a
-          liquid pool fit on one chart. Mark area is trade size; colour is the reference tier; hatched, dashed marks
-          are set aside (unreliable benchmark, not counted). Unmeasured fills have no bps, so they sit as ticks on the
-          &ldquo;n/a&rdquo; row under the time axis. The alert colour is reserved for outliers: the 5
-          costliest measured fills (numbered as in the Worst fills table), fills worse than all peers, and fills
-          that beat every peer. The time axis gives each fill an equal slot, so bursts of trading stay readable;
+          liquid pool fit on one chart. The bright 0 bps line labelled Benchmark is the price other traders paid at that
+          moment; marks above it executed worse, marks below it better, for buys and sells alike. Mark area is trade
+          size; colour is the reference tier; solid marks are measured and counted; hatched, dashed marks are set aside
+          (unreliable benchmark, not counted), and the Set aside card under the chart hides or shows them. Selecting a
+          mark (click, tap, or focus the chart and use the arrow keys) highlights it in yellow, draws its distance from
+          the benchmark, and opens that trade&apos;s details beside the chart: fill and benchmark price, peer count,
+          cost and its Solscan link. Unmeasured fills have no bps, so they sit as ticks on the &ldquo;n/a&rdquo; row
+          under the time axis. Outliers get a white ring: the 5 costliest measured fills (numbered as in the Worst
+          fills table), fills worse than all peers, and fills that beat every peer. The time axis gives each fill an equal slot, so bursts of trading stay readable;
           equal spacing is not equal time. Where two consecutive fills are more than an hour apart, a small break
           mark (//) cuts the axis between their slots.
         </li>
@@ -105,6 +109,7 @@ export function Methodology({ notes }: { notes: string[] }) {
 
 const Panel = styled.details`
   border-top: 1px solid var(--line-strong);
+  scroll-margin-top: 16px;
   summary {
     list-style: none;
     cursor: pointer;

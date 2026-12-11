@@ -6,14 +6,21 @@ All market data comes from the CoinGecko onchain (GeckoTerminal) API.
 
 Built for the CoinGecko "Long Tail" hackathon, Trading & Financial Markets track.
 
-![Liquid wallet, 1440px: the execution statement next to the per-fill plot](docs/images/liquid-1440.jpg)
+![Liquid wallet, 1440px: the statement leads with net hidden cost and benchmark coverage, next to the per-fill plot](docs/images/liquid-1440.jpg)
 
 | Launch-stage wallet (most fills set aside) | Phone, 390px |
 |---|---|
 | ![Launch-stage wallet, 1440px](docs/images/launch-stage-1440.jpg) | ![Liquid wallet, 390px](docs/images/liquid-390.jpg) |
 
-Screens from the offline demo (`/?demo=1`). In the plot each fill gets an equal slot in time order; a `//` break
-on the time axis marks two consecutive fills more than an hour apart.
+Screens from the offline demo (`/?demo=1`; "Explore demo" on the landing page opens the launch-stage wallet in one
+click). The result leads on an ultramarine band: the net hidden cost, its bps against the benchmark, the measured
+volume and benchmark coverage (measured / set aside / unmeasured). "Inspect $X fill" selects the costliest measured
+fill on the chart, draws its distance from the benchmark in yellow and opens its details beside the chart (pair,
+side, venue, fill and benchmark price, peer count, cost, Solscan link); any mark, or a Worst fills row, does the
+same, and the chart takes arrow keys. In the plot each fill gets an equal slot in time order, the bright "Benchmark"
+line splits worse execution (above) from better (below), set-aside fills can be hidden, and a `//` break on the time
+axis marks two consecutive fills more than an hour apart. The itemized statement follows the chart. The hero
+sculpture is a static render from `scripts/sculpture/index.html`.
 
 ## Methodology
 

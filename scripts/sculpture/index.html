@@ -1,0 +1,317 @@
+<!doctype html>
+<!--
+  Offline renderer for the hero sculpture (public/art/plates.png): two offset smoked-glass plates with a thin
+  acid-yellow light sheet in the gap between them, with a transparent background (the page's ultramarine shows through). Raymarched in one WebGL2 fragment
+  shader with per-channel refraction (dispersion), Fresnel reflections of a studio environment, and a light sheet
+  integrated along every ray segment. Render once, screenshot the canvas, ship the PNG.
+
+    serve this folder, open index.html?w=1800&h=1200&spp=3, screenshot #c
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform int uSpp;
+out vec4 outColor;
+
+// sRGB <-> linear
+vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 toSrgb(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+
+const vec3 BG = vec3(0.1333, 0.0784, 0.8471);   // #2214d8, the page's ultramarine
+const vec3 ACID = vec3(0.937, 0.988, 0.024);    // #effc06
+
+mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
+mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
+mat3 rotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0, -s, c, 0, 0, 0, 1); }
+
+// Shared frame of the two (parallel) plates.
+mat3 R;      // local -> world
+mat3 RT;     // world -> local
+const vec3 HALF = vec3(2.15, 0.13, 1.05);
+const float RAD = 0.06;
+const vec3 OFF_A = vec3(0.62, 0.2, -0.3);  // upper plate, pushed right and back
+const vec3 OFF_B = vec3(-0.62, -0.2, 0.3); // lower plate, pulled left and forward
+vec3 CENTER = vec3(0.55, 0.05, 0.0);
+
+float sdRoundBox(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - (b - r);
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+
+vec3 toLocal(vec3 p) { return RT * (p - CENTER); }
+
+float plate(vec3 p, int i) {
+  vec3 l = toLocal(p) - (i == 0 ? OFF_A : OFF_B);
+  // a slight bevel taper toward the long front edge, so the slabs read as cut, not extruded
+  return sdRoundBox(l, HALF, RAD);
+}
+
+float scene(vec3 p, out int id) {
+  float a = plate(p, 0), b = plate(p, 1);
+  id = a < b ? 0 : 1;
+  return min(a, b);
+}
+
+vec3 normalAt(vec3 p, int i) {
+  vec2 e = vec2(1e-3, 0);
+  return normalize(vec3(
+    plate(p + e.xyy, i) - plate(p - e.xyy, i),
+    plate(p + e.yxy, i) - plate(p - e.yxy, i),
+    plate(p + e.yyx, i) - plate(p - e.yyx, i)));
+}
+
+// Studio environment: ultramarine room, a big soft key light above, a hard strip light, a dark floor.
+vec3 env(vec3 d) {
+  vec3 bg = toLin(BG);
+  vec3 c = bg * 0.42;
+  // chrome banding: a few thin horizontal reflections
+  for (int k = 0; k < 4; k++) { float h = -0.1 + 0.17 * float(k); c += vec3(0.9, 0.92, 1.1) * 0.55 * exp(-pow((d.y - h) * 40.0, 2.0)) * (0.6 + 0.4 * sin(d.x * 5.0 + float(k))); }
+  float up = d.y;
+  c = mix(c, toLin(vec3(0.02, 0.015, 0.17)), smoothstep(0.05, -0.55, up));          // deep floor
+  c += vec3(1.0, 0.98, 1.05) * 2.4 * smoothstep(0.55, 0.9, up) * smoothstep(-0.9, 0.2, d.z); // key softbox
+  float strip = exp(-pow((up - 0.22) * 18.0, 2.0)) * smoothstep(-0.2, 0.6, -d.z + 0.5);
+  c += vec3(0.95, 0.95, 1.1) * 1.6 * strip;                                          // horizon strip light
+  float side = exp(-pow((d.x - 0.78) * 7.0, 2.0)) * smoothstep(-0.3, 0.4, up);
+  c += vec3(0.75, 0.78, 1.2) * 1.1 * side;                                           // right rim light
+  float side2 = exp(-pow((d.x + 0.85) * 6.0, 2.0)) * smoothstep(0.6, -0.2, up);
+  c += vec3(0.45, 0.4, 1.3) * 0.7 * side2;                                           // violet bounce, lower left
+  return c;
+}
+
+// Thin acid-yellow light sheet in the gap (local y = 0), bounded to where the plates overlap.
+float sheetMask(vec3 l) {
+  float x = smoothstep(-1.45, -1.1, l.x) * smoothstep(1.75, 1.35, l.x);
+  float z = smoothstep(0.35, 0.6, l.z) * smoothstep(0.85, 0.7, l.z);
+  return x * z;
+}
+
+// Emission picked up along a ray segment [ro, ro + rd * len].
+vec3 glow(vec3 ro, vec3 rd, float len) {
+  const int N = 48;
+  float acc = 0.0;
+  float ds = len / float(N);
+  for (int i = 0; i < N; i++) {
+    vec3 p = ro + rd * (ds * (float(i) + 0.5));
+    vec3 l = toLocal(p);
+    float m = sheetMask(l);
+    if (m <= 0.0) continue;
+    float y = abs(l.y);
+    acc += m * (exp(-y / 0.008) * 6.0 + exp(-y / 0.035) * 0.18) * ds;
+  }
+  return toLin(ACID) * acc * 3.0;
+}
+
+// Fine engraved contour lines (the "machined" look), on the plates' broad faces.
+float contours(vec3 l, int i) {
+  vec2 q = l.xz * vec2(0.55, 1.0) + (i == 0 ? vec2(-0.3, 0.2) : vec2(0.4, -0.1));
+  float f = length(q) + 0.12 * sin(q.x * 3.1 + q.y * 1.7) + 0.06 * sin(q.y * 7.0);
+  float k = abs(fract(f * 11.0) - 0.5);
+  return smoothstep(0.08, 0.0, k) * smoothstep(1.4, 0.2, length(q));
+}
+
+bool march(vec3 ro, vec3 rd, out float t, out int id) {
+  t = 0.0;
+  for (int i = 0; i < 160; i++) {
+    vec3 p = ro + rd * t;
+    float d = scene(p, id);
+    if (d < 2e-4) return true;
+    t += d;
+    if (t > 30.0) break;
+  }
+  return false;
+}
+
+// Exit distance from inside plate `id`.
+float marchInside(vec3 ro, vec3 rd, int id) {
+  float t = 0.0;
+  for (int i = 0; i < 96; i++) {
+    float d = -plate(ro + rd * t, id);
+    if (d < 2e-4) return t;
+    t += max(d, 2e-3);
+  }
+  return t;
+}
+
+float fresnel(float cosi, float ior) {
+  float r0 = (1.0 - ior) / (1.0 + ior);
+  r0 *= r0;
+  return r0 + (1.0 - r0) * pow(1.0 - cosi, 5.0);
+}
+
+// One channel's radiance through the scene for a given index of refraction.
+vec3 shade(vec3 ro, vec3 rd, float ior) {
+  vec3 col = vec3(0);
+  vec3 thr = vec3(1);
+  for (int bounce = 0; bounce < 5; bounce++) {
+    float t;
+    int id;
+    bool hit = march(ro, rd, t, id);
+    col += thr * glow(ro, rd, hit ? t : 9.0);
+    if (!hit) {
+      col += thr * (bounce == 0 ? toLin(BG) : env(rd));
+      return col;
+    }
+    vec3 p = ro + rd * t;
+    vec3 n = normalAt(p, id);
+    vec3 l = toLocal(p) - (id == 0 ? OFF_A : OFF_B);
+    float cosi = clamp(-dot(rd, n), 0.0, 1.0);
+    float F = fresnel(cosi, ior);
+    // grazing-angle thin-film shimmer
+    vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + 2.2 * (1.0 - cosi)));
+    vec3 refl = env(reflect(rd, n)) * mix(vec3(1), irid, 0.45);
+    // smoked chrome: a little extra metallic reflectance
+    float spec = F + 0.22;
+    col += thr * spec * refl;
+    // light from the sheet onto the faces that look into the gap
+    vec3 nl = RT * n;
+    float facing = (id == 0 ? -nl.y : nl.y);
+    vec3 lp = toLocal(p); float gapLit = smoothstep(0.2, 1.0, facing) * smoothstep(-1.4, -0.9, lp.x) * smoothstep(1.8, 1.2, lp.x) * exp(-abs(lp.z - 0.62) / 0.12);
+    col += thr * toLin(ACID) * gapLit * 1.1;
+    // engraved lines on the broad faces
+    float broad = smoothstep(0.85, 1.0, abs(nl.y));
+    col += thr * vec3(0.8, 0.85, 1.0) * contours(l, id) * broad * 0.22 * (0.4 + F * 3.0);
+    thr *= (1.0 - spec);
+
+    // through the slab
+    vec3 rIn = refract(rd, n, 1.0 / ior);
+    float dIn = marchInside(p - n * 4e-3, rIn, id);
+    vec3 q = p - n * 4e-3 + rIn * dIn;
+    vec3 n2 = -normalAt(q, id);
+    // smoke: absorb along the path, slightly violet
+    thr *= exp(-vec3(1.25, 1.2, 0.75) * dIn * 1.9) * vec3(0.85, 0.85, 0.95);
+    // edge chrome: light caught in the bevels
+    vec3 rOut = refract(rIn, n2, ior);
+    if (dot(rOut, rOut) < 1e-6) {
+      // total internal reflection: bounce once inside, then leave through the far face
+      vec3 rr = reflect(rIn, n2);
+      float d2 = marchInside(q + n2 * 4e-3, rr, id);
+      q = q + n2 * 4e-3 + rr * d2;
+      n2 = -normalAt(q, id);
+      thr *= exp(-vec3(1.25, 1.2, 0.75) * d2 * 1.1);
+      rOut = refract(rr, n2, ior);
+      if (dot(rOut, rOut) < 1e-6) rOut = reflect(rr, n2);
+    }
+    ro = q - n2 * 4e-3;
+    rd = normalize(rOut);
+  }
+  col += thr * env(rd);
+  return col;
+}
+
+void main() {
+  R = rotY(-0.55) * rotX(0.3) * rotZ(0.34);
+  RT = transpose(R);
+  vec3 acc = vec3(0);
+  float cover = 0.0;
+  vec4 leak = vec4(0);
+  int n = uSpp;
+  for (int sy = 0; sy < 4; sy++) {
+    if (sy >= n) break;
+    for (int sx = 0; sx < 4; sx++) {
+      if (sx >= n) break;
+      vec2 jitter = (vec2(sx, sy) + 0.5) / float(n) - 0.5;
+      vec2 uv = (gl_FragCoord.xy + jitter - 0.5 * uRes) / uRes.y;
+      vec3 ro = vec3(0.0, 0.55, 7.2);
+      vec3 ta = vec3(0.35, 0.0, 0.0);
+      vec3 ww = normalize(ta - ro);
+      vec3 uu = normalize(cross(ww, vec3(0, 1, 0)));
+      vec3 vv = cross(uu, ww);
+      vec3 rd = normalize(uv.x * uu + uv.y * vv + 2.05 * ww);
+      // primary miss: leave the pixel transparent, the page's blue shows through
+      float tHit;
+      int idHit;
+      if (!march(ro, rd, tHit, idHit)) {
+        // light leaking straight out of the gap, seen without glass in front
+        vec3 g = glow(ro, rd, 9.0);
+        float ga = clamp(max(g.r, max(g.g, g.b)), 0.0, 1.0);
+        leak += vec4(toSrgb(g) * ga, ga);
+        continue;
+      }
+      cover += 1.0;
+      // per-channel IOR: dispersion fringes on the edges
+      float r = shade(ro, rd, 1.44).r;
+      float g = shade(ro, rd, 1.47).g;
+      float b = shade(ro, rd, 1.51).b;
+      acc += vec3(r, g, b);
+    }
+  }
+  float total = float(n * n);
+  if (cover == 0.0) { outColor = leak / total; return; }
+  vec3 c = acc / cover;
+  // filmic shoulder so the key light rolls off instead of clipping
+  c = c / (1.0 + c * 0.18);
+  // premultiplied: antialiased edges blend into whatever blue is behind
+  float a = cover / total;
+  outColor = vec4(toSrgb(c) * a, a) + leak / total;
+}
+    </script>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const W = +q.get("w") || 1200;
+      const H = +q.get("h") || 800;
+      const spp = +q.get("spp") || 2;
+      const cv = document.getElementById("c");
+      cv.width = W;
+      cv.height = H;
+      cv.style.width = W + "px";
+      cv.style.height = H + "px";
+      const gl = cv.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
+      const vs = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0,1); }`;
+      function sh(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      }
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, document.getElementById("fs").textContent));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, "p");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(gl.getUniformLocation(pr, "uRes"), W, H);
+      gl.uniform1i(gl.getUniformLocation(pr, "uSpp"), spp);
+      // Render in horizontal bands so no single draw call runs long enough to trip a GPU watchdog.
+      gl.enable(gl.SCISSOR_TEST);
+      const band = 64;
+      let y = 0;
+      function next() {
+        if (y >= H) {
+          gl.finish();
+          document.body.dataset.done = "1";
+          return;
+        }
+        gl.scissor(0, y, W, band);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.finish();
+        y += band;
+        setTimeout(next, 0);
+      }
+      next();
+    </script>
+  </body>
+</html>
