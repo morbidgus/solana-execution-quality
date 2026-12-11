@@ -1,74 +1,77 @@
-# Morning report: session 3 (2026-12-11)
+# Morning report: session 4 (2026-12-11)
 
-All five items are done. **49 tests pass** (39 before), types check, and `next build` passes. Nothing was deployed,
-pushed or committed: the changes are in the working tree, along with the new `fixtures/demo-Ctd7/`.
+Both items are done and committed on branch **`fast-market-unreliable`**. HEAD was detached, so I created that branch
+off it. **57 tests pass** (49 before), types check, and `next build` passes. Nothing was deployed or pushed.
+
+Commits:
+1. `Fast-market fills as unreliable state, launch-stage demo, risk line`: the session-3 working tree, committed as-is.
+2. `One-directional outlier rule: beats-all-peers fills are unreliable, worse-than-all stay counted`
 
 Try it: `yarn build && yarn start`, then open
-- `http://localhost:3000/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`: the new launch-stage demo
-- `http://localhost:3000/?demo=1`: the liquid default, same as before
+`http://localhost:3000/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`.
 
 ## What changed
 
-1. **Fast-market fills are a separate state (option b).**
-   - **New status `"unreliable"`** (`UnreliableFill` in `src/lib/engine/types.ts`) next to `measured` and
-     `unmeasured`. `measureWith()` gives it to any fill whose reference spread is above 5% (IQR ÷ median, strictly
-     greater). Because it's a different status, every `status === "measured"` filter leaves it out without extra code.
-   - **Excluded from:** net cost, paid above market, price improvement, avg bps, every token/DEX/hour cost, the
-     cost-over-time chart and the new risk line. It is still priced (reference, bps, $ gap).
-   - **Shown in four places:**
-     - a callout with count, volume and $ gap
-     - its own striped-amber segment in the reference-mix bar ("Fast market (not counted)")
-     - a collapsible "Fast-market fills" table with the spread per fill
-     - a "Fast mkt" column in the token/DEX tables, which only appears when there are such fills; a bucket with
-       nothing else reads "fast market only"
-   - `totals.volatile` is renamed to `totals.unreliable`, and `referenceMix` gains an `unreliable` key.
-     `unmeasuredNotionalUsd` now covers unmeasured fills only (it used to be "everything not measured").
-   - The Methodology panel and the README explain the rule: which prices, IQR ÷ median, strictly above 5%, what's
-     excluded, and that candles are never flagged.
-2. **Third offline demo: "Launch-stage example"** (`Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`,
-   `fixtures/demo-Ctd7`, 56 requests, 4.6 MB). It is in the demo wallet picker and in `DEMO_WALLETS`, and it gets a
-   snapshot test. A new test checks that demo wallets and recordings match one to one. The key appears 0 times in
-   the recording and in `.next`. The recording is traced into the function (58 files).
-3. **Risk line under the headline:** worst DEX and worst token by volume-weighted bps, from measured fills only,
-   with volume, fill count and "of N DEXes". It's computed in the engine (`report.risk`, `worstBucket()` in
-   `aggregate.ts`). Ties go to the one with more volume. It reads "Only DEX" when there's just one. There's no
-   minimum size, as you specified, so a small bucket can come out worst; the volume shown next to it makes that
-   visible.
-4. **`maxDuration = 60`** on `/api/report`. The README's deploy section is updated.
-5. **Tests:**
-   - Unreliable status, including the exact-5% edge, which stays measured
-   - Exclusion from totals, buckets and over time
-   - The mix segment
-   - Three risk tests: picks the highest bps, ranks by bps not dollars, ignores fast/unmeasured fills, and gives
-     null with nothing measured
-   - Ctd7 replay invariants and snapshot
-   - Snapshots for the two old demos gained the `unreliable` and `risk` fields. Their **cost and bps did not change**.
+1. **Peer range on the reference.** Both peer tiers now store `peerMin` and `peerMax` in quote per base. The
+   cross-pool tier converts its USD peer prices with the same quote USD price it uses for the median. Candles have
+   no range, so they are never flagged.
+2. **Better than every peer → `unreliable`, reason `beats-all-peers`.** This means a buy strictly below the lowest
+   peer price, or a sell strictly above the highest. `UnreliableFill` now carries
+   `reason: "fast-market" | "beats-all-peers"`. Fast-market is checked first, so a fill that matches both reads as
+   fast-market. It gets the same exclusions as fast-market fills (net, paid/improvement, averages, buckets, over
+   time, risk line) and the same striped mix segment.
+3. **Worse than every peer → stays `measured`, counted in full**, with `worseThanAllPeers: true`. The "Worst
+   fills" table shows a "worse than all peers" chip with a tooltip.
+4. **Totals:**
+   - `totals.unreliable` gains `byReason`
+   - new `totals.worseThanAllPeers` (count, volume, cost; already included in net)
+5. **UI wording now covers both reasons:**
+   - mix label "Unreliable benchmark (not counted)"
+   - the callout has one line per reason
+   - the table is "Unreliable-benchmark fills", with a "Why" column that shows the spread or the peer edge the
+     fill beat
+   - the bucket column is "Not counted", and an empty bucket reads "unreliable only"
+6. **Methodology panel and README** explain the asymmetry in one sentence: *the rule can only remove implausible
+   gains, never hide real costs.*
+7. **Tests (+8):**
+   - beats-all for buy and sell
+   - strict edges and inside the range stay untagged
+   - worse-than-all buy is tagged and counted
+   - a sandwich-style sell at 0.90 against ~1.00 peers stays measured and counts $10 in net, gross and the risk line
+   - beats-all gets the same exclusions as fast-market
+   - the cross-pool tier with its converted range
+   - candles are never flagged
+   - fixture invariants now check every beats-all fill against its range, and that every worse-than-all fill has a
+     positive cost
 
 ## Numbers now
 
-| Wallet | Fills | Measured / fast / unmeasured | Net cost | Avg | Fast-market gap (not counted) | Worst DEX · token |
-|---|---|---|---|---|---|---|
-| 6kD1 (liquid, default) | 82 | 76 / 0 / 6 | $96.15 | 8.8 bps | none | Raydium CLMM 15.6 · STONK 11.9 |
-| 76xX (illiquid) | 85 | 81 / 0 / 4 | $238.82 | 29.9 bps | none | Orca 41.1 · STONK 37.2 |
-| Ctd7 (launch-stage) | 150 | 41 / 109 / 0 | **−$235.26** | −245.8 bps | −$1,239 on $16,977 | Raydium CLMM 79.2 · FRONTIER 79.2 |
+| Wallet | Measured / fast / beats-all / unmeasured | Net cost | Avg | Worse-than-all (counted) | Worst DEX · token |
+|---|---|---|---|---|---|
+| 6kD1 (liquid) | 75 / 0 / 1 / 6 | $99.85 (was $96.15) | 9.2 bps | 13 fills, $23.23 | Raydium CLMM 15.6 · STONK 12.5 |
+| 76xX (illiquid) | 81 / 0 / 0 / 4 | $238.82 (unchanged) | 29.9 bps | 21 fills, $41.24 | Orca 41.1 · STONK 37.2 |
+| Ctd7 (launch-stage) | 40 / 109 / 1 / 0 | **+$32.99** (was −$235.26) | 43.1 bps | 2 fills, $0.07 | PumpSwap 207.2 · bun 207.2 |
 
-## Found along the way (please check)
+**Ctd7's new headline is +$32.99 (43.1 bps on $7,660 measured).** The rule catches exactly the fill from last
+session's note: the $1,912 bun/SOL PumpSwap buy at −1,230 bps (−$268). Its price was below all 96 peers, at
+1.695e-6 against a peer range of 1.794e-6 to 2.063e-6.
 
-1. **Ctd7's headline is still −$235, and one fill causes all of it.** It's a $1,912 bun/SOL PumpSwap buy at
-   −1,230 bps (−$268), with a reference spread of only 3.4% over 96 peers. Most likely a sniper entry: the price
-   pumped right after the buy, so most of the window is already at the post-pump level, the IQR stays narrow, and
-   the 5% rule doesn't catch it. Without that fill, Ctd7's other 40 measured fills are about +$33. Options:
-   - keep as is (honest to the rule)
-   - also flag fills whose own price sits far outside the peer range, e.g. below the 5th percentile
-   - for fast pools, use only trades before the fill (your old option c)
-   I didn't change anything.
-2. **60s duration:** live reports took 10–40s in testing. A 150-leg wallet on busy tokens that hits the full
-   cross-pool budget could get close to 60s. If it times out on Vercel, raise it again or lower
-   `maxCrossPoolRequests`.
+## Please check
+
+1. **Ctd7's risk line is now PumpSwap / bun at 207 bps on just 2 fills.** Those are bun's remaining measured fills
+   after the sniper buy left. It's correct under the "no minimum size" rule, but a 2-fill bucket now leads the
+   demo. A minimum (e.g. ≥ 3 fills or ≥ $500) would change that.
+2. **6kD1 lost one fill:** a $1,069 STONK/SOL Orca buy at −34 bps, with only 4 peers in its window. With few
+   peers, "beats all" is easier to hit. A minimum peer count for the rule (e.g. ≥ 10) would keep it measured.
+   I didn't add one, since you didn't ask for it.
+3. **Worse-than-all fills are common on calm pools** (13 of 75 in 6kD1, 21 of 81 in 76xX). That's expected: the
+   wallet's size moves the pool more than the small peer trades do. It's only a tag and changes no numbers, but
+   it shows up often in the Worst-fills table.
 
 ## Next 3 steps
 
-1. Decide on point 1 above, then commit (suggested message: "Fast-market fills as unreliable state, launch-stage demo, risk line").
-2. **Deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check `/?demo=1` (all 3 wallets) first,
-   then a live 150-leg wallet's duration against the 60s limit.
-3. A screen recording of the demo: go liquid → illiquid → launch-stage, which shows the fast-market callout and the striped bar segment.
+1. Decide on points 1 and 2 above (thresholds or leave as is).
+2. Push `fast-market-unreliable` and **deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check
+   `/?demo=1` (all 3 wallets) first, then a live 150-leg wallet's duration against the 60s `maxDuration`.
+3. A screen recording of the demo: liquid → illiquid → launch-stage. It shows the callout with both reasons and
+   the striped segment.

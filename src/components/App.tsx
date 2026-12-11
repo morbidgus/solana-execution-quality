@@ -25,13 +25,13 @@ export const TIER_LABEL: Record<MixKey, string> = {
   "same-pool-peers": "Same-pool peers",
   "same-pool-candle": "Same-pool candle",
   "cross-pool-peers": "Cross-pool peers",
-  unreliable: "Fast market (not counted)",
+  unreliable: "Unreliable benchmark (not counted)",
   unmeasured: "Unmeasured",
 };
 
 /**
  * Categorical slots 1-3 in fixed order (validated on the dark surface); neutral gray = no reference.
- * Fast-market fills get the warning amber as diagonal stripes, so they don't read as a fourth tier
+ * Unreliable-benchmark fills (fast market or beats every peer) get the warning amber as diagonal stripes, so they don't read as a fourth tier
  * (and never as the orange candle tier).
  */
 const TIER_COLOR: Record<MixKey, string> = {
@@ -48,6 +48,13 @@ function referenceDetail(r: Reference): string {
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+
+function unreliableWhy(f: UnreliableFill): string {
+  if (f.reason === "fast-market") return `Fast market: peer prices spread ${pct(f.reference.spread ?? 0)}`;
+  const { peerMin, peerMax } = f.reference;
+  const edge = f.side === "buy" ? `below the lowest peer (${price(peerMin ?? 0)})` : `above the highest peer (${price(peerMax ?? 0)})`;
+  return `Beat every peer: your price is ${edge}`;
+}
 
 export function App({ initialWallet, demo }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
@@ -185,6 +192,8 @@ function ReportView({ report }: { report: Report }) {
     .filter((f): f is UnreliableFill => f.status === "unreliable")
     .sort((a, b) => Math.abs(b.costUsd) - Math.abs(a.costUsd));
   const showFastCol = unreliable.length > 0;
+  const fast = t.unreliable.byReason["fast-market"];
+  const beats = t.unreliable.byReason["beats-all-peers"];
 
   return (
     <>
@@ -225,14 +234,27 @@ function ReportView({ report }: { report: Report }) {
         {t.unreliable.fills > 0 && (
           <Callout role="note">
             <b>
-              ⚠ {t.unreliable.fills} {t.unreliable.fills === 1 ? "fill was" : "fills were"} made in a fast market:
-              measured, but the benchmark is unreliable.
+              ⚠ {t.unreliable.fills} {t.unreliable.fills === 1 ? "fill has" : "fills have"} an unreliable
+              benchmark: measured, but not counted.
             </b>{" "}
             {usd(t.unreliable.notionalUsd)} of volume, with a gap to the ±{WINDOW_SECONDS}s median of{" "}
-            <b>{usd(t.unreliable.costUsd)}</b> that is <b>not</b> in the figures above. Other traders&apos; prices
-            around these fills spread more than {VOLATILE_SPREAD * 100}% (interquartile range ÷ median), typical of a
-            token launch pumping or dumping within the minute. There the window mixes timing with execution, so we
-            show them apart instead of counting them. They are listed below.
+            <b>{usd(t.unreliable.costUsd)}</b> that is <b>not</b> in the figures above. They are listed below.
+            <ul>
+              {fast.fills > 0 && (
+                <li>
+                  <b>Fast market</b> ({fast.fills} {fast.fills === 1 ? "fill" : "fills"}, {usd(fast.costUsd)}): other
+                  traders&apos; prices spread more than {VOLATILE_SPREAD * 100}% (interquartile range ÷ median), typical
+                  of a token launch pumping or dumping within the minute, so the window mixes timing with execution.
+                </li>
+              )}
+              {beats.fills > 0 && (
+                <li>
+                  <b>Beat every peer</b> ({beats.fills} {beats.fills === 1 ? "fill" : "fills"}, {usd(beats.costUsd)}):
+                  your price was better than every other trade in the window, so the window doesn&apos;t describe the
+                  market you traded in (e.g. a sniper entry just before a pump).
+                </li>
+              )}
+            </ul>
           </Callout>
         )}
         <ReferenceMix mix={t.referenceMix} total={t.notionalUsd} />
@@ -296,6 +318,14 @@ function ReportView({ report }: { report: Report }) {
                   <td>
                     <TierTag $color={TIER_COLOR[f.reference.method]}>{TIER_LABEL[f.reference.method]}</TierTag>{" "}
                     <span className="muted">{referenceDetail(f.reference)}</span>
+                    {f.worseThanAllPeers && (
+                      <>
+                        {" "}
+                        <Flag title="Your price was worse than every other trade in the window. Still counted in full.">
+                          worse than all peers
+                        </Flag>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -320,13 +350,15 @@ function ReportView({ report }: { report: Report }) {
         <Panel>
           <details>
             <summary>
-              <h2>Fast-market fills ({unreliable.length})</h2>{" "}
-              <span className="muted">measured, unreliable benchmark</span>
+              <h2>Unreliable-benchmark fills ({unreliable.length})</h2>{" "}
+              <span className="muted">measured, not counted</span>
             </summary>
             <p className="muted">
-              Priced the same way as every other fill, but the market prices in the window spread more than{" "}
-              {VOLATILE_SPREAD * 100}%, so the gap mostly measures when you traded, not how well. These numbers are
-              shown for reference and are left out of every cost figure and average above.
+              Priced the same way as every other fill, but either the market prices in the window spread more than{" "}
+              {VOLATILE_SPREAD * 100}% (a fast market), or your price beat every other trade in the window. Either way
+              the gap mostly measures when you traded, not how well. These numbers are shown for reference and are
+              left out of every cost figure and average above. Fills <i>worse</i> than every peer are not moved here:
+              they stay counted.
             </p>
             <TableWrap>
               <table>
@@ -339,8 +371,8 @@ function ReportView({ report }: { report: Report }) {
                     <th className="n">Size</th>
                     <th className="n">Your price</th>
                     <th className="n">Median</th>
-                    <th className="n">Spread</th>
                     <th className="n">Gap (not counted)</th>
+                    <th>Why</th>
                     <th>Reference</th>
                   </tr>
                 </thead>
@@ -358,10 +390,10 @@ function ReportView({ report }: { report: Report }) {
                       <td className="n">{usd(f.notionalUsd)}</td>
                       <td className="n">{price(f.execPrice)}</td>
                       <td className="n">{price(f.reference.price)}</td>
-                      <td className="n">{pct(f.reference.spread ?? 0)}</td>
                       <td className="n muted">
                         {bps(f.slippageBps)} · {usd(f.costUsd)}
                       </td>
+                      <td>{unreliableWhy(f)}</td>
                       <td>
                         <span className="muted">
                           {TIER_LABEL[f.reference.method]}, {referenceDetail(f.reference)}
@@ -473,8 +505,8 @@ function BucketTable({ buckets, showFast }: { buckets: Bucket[]; showFast: boole
             <th className="n">Fills</th>
             <th className="n">Unmeasured</th>
             {showFast && (
-              <th className="n" title="Fast-market fills: measured, unreliable benchmark, not counted">
-                Fast mkt
+              <th className="n" title="Unreliable-benchmark fills (fast market or beat every peer): measured, not counted">
+                Not counted
               </th>
             )}
             <th className="n">Volume</th>
@@ -492,7 +524,7 @@ function BucketTable({ buckets, showFast }: { buckets: Bucket[]; showFast: boole
               <td className="n">{usd(b.notionalUsd)}</td>
               <td className="n">{bps(b.avgBps)}</td>
               <td className={`n ${b.measured === 0 ? "muted" : b.costUsd > 0 ? "cost" : "gain"}`}>
-                {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "fast market only" : "not measurable"}
+                {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "unreliable only" : "not measurable"}
               </td>
             </tr>
           ))}
@@ -786,6 +818,10 @@ const Callout = styled.div`
   padding: 10px 14px;
   font-size: 13px;
   color: #e6dcc0;
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
 `;
 
 const MixWrap = styled.div`
@@ -826,6 +862,16 @@ const MixWrap = styled.div`
     border-radius: 2px;
     display: inline-block;
   }
+`;
+
+const Flag = styled.span`
+  display: inline-block;
+  border: 1px solid #7a3b2a;
+  color: #f0a58c;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  white-space: nowrap;
 `;
 
 const TierTag = styled.span<{ $color: string }>`

@@ -93,6 +93,8 @@ export function pickReference(
         sampleSize: others.length,
         windowSeconds: WINDOW_SECONDS,
         spread: relativeSpread(others.map((t) => t.price)),
+        peerMin: Math.min(...others.map((t) => t.price)),
+        peerMax: Math.max(...others.map((t) => t.price)),
       },
     };
   }
@@ -169,6 +171,8 @@ export function crossPoolReference(fill: Fill, market: TokenMarket): ReferenceRe
       quoteUsd,
       quoteSampleSize: quoteObs.length,
       spread: relativeSpread(peers.map((t) => t.tokenUsd)),
+      peerMin: Math.min(...peers.map((t) => t.tokenUsd)) / quoteUsd,
+      peerMax: Math.max(...peers.map((t) => t.tokenUsd)) / quoteUsd,
     },
   };
 }

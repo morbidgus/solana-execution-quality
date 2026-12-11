@@ -28,10 +28,30 @@ export function slippage(fill: Fill, ref: number): { slippageBps: number; costUs
 /** A fill whose reference prices spread more than VOLATILE_SPREAD was made in a fast market. */
 export const isFastMarket = (reference: Reference) => (reference.spread ?? 0) > VOLATILE_SPREAD;
 
-/** Price a fill. Fast-market references give an "unreliable" fill, which never counts toward cost. */
+/**
+ * Where the fill's price sits against the peer range (peer tiers only; candles have no range).
+ * "better": buy below the lowest peer price, sell above the highest. "worse": the opposite. Strict.
+ */
+export function versusPeers(fill: Fill, reference: Reference): "better" | "worse" | "inside" {
+  const { peerMin, peerMax } = reference;
+  if (peerMin === undefined || peerMax === undefined) return "inside";
+  const [best, worst] = fill.side === "buy" ? [fill.execPrice < peerMin, fill.execPrice > peerMax]
+    : [fill.execPrice > peerMax, fill.execPrice < peerMin];
+  return best ? "better" : worst ? "worse" : "inside";
+}
+
+/**
+ * Price a fill. Fast-market references, and fills better than every peer, give an "unreliable" fill,
+ * which never counts toward cost. A fill worse than every peer stays measured and counted (tagged):
+ * the outlier rule is one-directional so it can only remove implausible gains, never hide real costs.
+ */
 export function measureWith(fill: Fill, reference: Reference): FillResult {
-  const status = isFastMarket(reference) ? "unreliable" : "measured";
-  return { ...fill, status, reference, ...slippage(fill, reference.price) };
+  const priced = { ...fill, reference, ...slippage(fill, reference.price) };
+  if (isFastMarket(reference)) return { ...priced, status: "unreliable", reason: "fast-market" };
+  const vs = versusPeers(fill, reference);
+  if (vs === "better") return { ...priced, status: "unreliable", reason: "beats-all-peers" };
+  if (vs === "worse") return { ...priced, status: "measured", worseThanAllPeers: true };
+  return { ...priced, status: "measured" };
 }
 
 export function measure(

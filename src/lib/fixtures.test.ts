@@ -154,7 +154,15 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
         expect(Number.isFinite(f.slippageBps)).toBe(true);
         expect(f.reference.price).toBeGreaterThan(0);
         if (f.reference.method !== "same-pool-candle") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
-        expect((f.reference.spread ?? 0) > VOLATILE_SPREAD).toBe(f.status === "unreliable");
+        const fast = (f.reference.spread ?? 0) > VOLATILE_SPREAD;
+        expect(fast).toBe(f.status === "unreliable" && f.reason === "fast-market");
+        if (f.status === "unreliable" && f.reason === "beats-all-peers") {
+          // Better than every peer: a buy below the lowest peer price, a sell above the highest.
+          const { peerMin, peerMax } = f.reference;
+          expect(f.side === "buy" ? f.execPrice < peerMin! : f.execPrice > peerMax!).toBe(true);
+          expect(f.slippageBps).toBeLessThan(0);
+        }
+        if (f.status === "measured" && f.worseThanAllPeers) expect(f.slippageBps).toBeGreaterThan(0);
       } else {
         expect("costUsd" in f).toBe(false);
       }
@@ -166,10 +174,16 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
       measured: t.measured,
       unmeasured: t.unmeasured,
       unmeasuredSharePct: Number(((t.unmeasuredNotionalUsd / t.notionalUsd) * 100).toFixed(1)),
-      unreliable: {
-        fills: t.unreliable.fills,
-        notionalUsd: Number(t.unreliable.notionalUsd.toFixed(2)),
-        costUsd: Number(t.unreliable.costUsd.toFixed(2)),
+      unreliable: Object.fromEntries(
+        Object.entries(t.unreliable.byReason).map(([k, u]) => [
+          k,
+          { fills: u.fills, notionalUsd: Number(u.notionalUsd.toFixed(2)), costUsd: Number(u.costUsd.toFixed(2)) },
+        ]),
+      ),
+      worseThanAllPeers: {
+        fills: t.worseThanAllPeers.fills,
+        notionalUsd: Number(t.worseThanAllPeers.notionalUsd.toFixed(2)),
+        costUsd: Number(t.worseThanAllPeers.costUsd.toFixed(2)),
       },
       mix: Object.fromEntries(Object.entries(mix).map(([k, m]) => [k, m.fills])),
       costUsd: Number(t.costUsd.toFixed(2)),
@@ -193,8 +207,8 @@ describe("demo wallets", () => {
     const illiquid = await run("demo-76xX");
     expect(illiquid.referenceMix["cross-pool-peers"].fills).toBeGreaterThan(10);
     // Liquid and illiquid demos have no fast-market fills: every reference spread is ≤ 5%.
-    expect(liquid.unreliable.fills).toBe(0);
-    expect(illiquid.unreliable.fills).toBe(0);
+    expect(liquid.unreliable.byReason["fast-market"].fills).toBe(0);
+    expect(illiquid.unreliable.byReason["fast-market"].fills).toBe(0);
   });
 
   it("the launch-stage demo puts most of its 'price improvement' in the fast-market bucket, out of the headline", async () => {

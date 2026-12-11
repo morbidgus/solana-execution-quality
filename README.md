@@ -38,16 +38,26 @@ computes the reference prices' **spread = interquartile range ÷ median** (linea
 prices it took the median of). When the spread is **above 5 %** (`VOLATILE_SPREAD`, strictly greater), the
 market moved too fast inside the ±60s window for its median to separate execution from timing: typically a
 token launch pumping +50–100 % within the minute, where a sniper's buy looks like a huge "price improvement".
-Such a fill gets its own status, `unreliable`:
+Such a fill gets its own status, `unreliable` (reason `fast-market`):
 
 - It is still priced (reference, bps, USD gap), listed in its own table and shown in a callout with count,
   volume and dollar gap, and it has its **own segment in the reference-mix bar**.
 - It is **excluded from** net cost, paid-above-market, price improvement, the average bps, every per-token /
-  per-DEX / per-hour cost and the worst-DEX/token line. Bucket tables show its count in a "Fast mkt" column.
+  per-DEX / per-hour cost and the worst-DEX/token line. Bucket tables show its count in a "Not counted" column.
 
 On the liquid and illiquid demo wallets every fill's spread is ≤ 2 %, so nothing changes there. On the
 launch-stage demo (`Ctd7…`) 109 of 150 fills are above 5 %, and they hold −$1,239 of the −$1,474 the
 old rule (count everything) would have shown. Candle references have no spread and are never flagged.
+
+**Outliers: one-directional.** On the peer tiers the reference also keeps the lowest and highest peer
+price in the window (cross-pool: converted into the fill's quote). A fill whose price is **better than every
+peer** (a buy below the lowest, a sell above the highest, strictly) gets status `unreliable` with reason
+`beats-all-peers`: the same exclusions and display as a fast-market fill. A fill **worse than every peer**
+stays `measured` and counted in full, tagged "worse than all peers" (`worseThanAllPeers`) for visibility.
+The asymmetry is deliberate: the rule can only remove implausible gains, never hide real costs (a sandwiched
+fill is exactly the cost this tool exists to show). Candle references have no peer range and are never flagged. On
+the launch-stage demo this catches one $1,912 PumpSwap sniper buy at −1,230 bps (−$268, reference spread only
+3.4 %), which moves the headline from −$235 to **+$33**; on the liquid demo one $1,069 buy (−$3.70) is set aside.
 
 **Risk line.** Under the headline: the DEX and the token with the highest volume-weighted bps
 (cost ÷ measured volume), measured fills only, with their volume and fill count.

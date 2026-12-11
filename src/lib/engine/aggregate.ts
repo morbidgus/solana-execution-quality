@@ -1,4 +1,11 @@
-import type { Bucket, FillResult, MeasuredFill, MixKey, Report, RiskItem, TimeBucket } from "./types";
+import type { Bucket, FillResult, MeasuredFill, MixKey, Report, RiskItem, TimeBucket, UnreliableTotal } from "./types";
+
+const zero = (): UnreliableTotal => ({ fills: 0, notionalUsd: 0, costUsd: 0 });
+const addTo = (t: UnreliableTotal, f: { notionalUsd: number; costUsd: number }) => {
+  t.fills += 1;
+  t.notionalUsd += f.notionalUsd;
+  t.costUsd += f.costUsd;
+};
 
 function emptyBucket(key: string, label: string): Bucket {
   return {
@@ -97,19 +104,20 @@ export function overTime(fills: FillResult[]): Report["overTime"] {
 }
 
 export function totals(fills: FillResult[]): Report["totals"] {
-  // Only reliably measured fills count toward cost and averages; fast-market fills are totalled apart.
+  // Only reliably measured fills count toward cost and averages; unreliable-benchmark fills are totalled apart.
   const measured = fills.filter((f): f is MeasuredFill => f.status === "measured");
   const sum = (xs: { notionalUsd: number }[]) => xs.reduce((s, f) => s + f.notionalUsd, 0);
   const notionalUsd = sum(fills);
   const measuredNotionalUsd = sum(measured);
   const costUsd = measured.reduce((s, f) => s + f.costUsd, 0);
-  const unreliable = { fills: 0, notionalUsd: 0, costUsd: 0 };
+  const unreliable = { ...zero(), byReason: { "fast-market": zero(), "beats-all-peers": zero() } };
   for (const f of fills) {
     if (f.status !== "unreliable") continue;
-    unreliable.fills += 1;
-    unreliable.notionalUsd += f.notionalUsd;
-    unreliable.costUsd += f.costUsd;
+    addTo(unreliable, f);
+    addTo(unreliable.byReason[f.reason], f);
   }
+  const worseThanAllPeers = zero();
+  for (const f of measured) if (f.worseThanAllPeers) addTo(worseThanAllPeers, f);
   const unmeasured = fills.filter((f) => f.status === "unmeasured");
   return {
     fills: fills.length,
@@ -125,6 +133,7 @@ export function totals(fills: FillResult[]): Report["totals"] {
     avgBps: measuredNotionalUsd > 0 ? (costUsd / measuredNotionalUsd) * 1e4 : null,
     referenceMix: referenceMix(fills),
     unreliable,
+    worseThanAllPeers,
   };
 }
 

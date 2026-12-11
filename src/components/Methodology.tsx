@@ -54,6 +54,13 @@ export function Methodology({ notes }: { notes: string[] }) {
           every fill is under 2%.
         </li>
         <li>
+          <b>Outliers (one-directional)</b>: on the peer tiers, a fill whose price is <i>better</i> than every peer
+          price in its window (a buy below the lowest, a sell above the highest) gets the same treatment as a
+          fast-market fill: priced and listed, but not counted. A fill <i>worse</i> than every peer (e.g. a
+          sandwiched trade) stays measured and counted, tagged &ldquo;worse than all peers&rdquo;. The rule is
+          one-directional so it can only remove implausible gains, never hide real costs.
+        </li>
+        <li>
           <b>Worst DEX / token</b>: the DEX and the token with the highest volume-weighted slippage (cost ÷ measured
           volume, in bps), counting measured fills only.
         </li>

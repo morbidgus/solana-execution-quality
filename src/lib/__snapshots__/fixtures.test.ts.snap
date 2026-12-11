@@ -2,27 +2,39 @@
 
 exports[`recorded run demo-6kD1, replayed > replays with every request recorded and internally consistent numbers 1`] = `
 {
-  "avgBps": 8.8,
-  "costUsd": 96.15,
+  "avgBps": 9.23,
+  "costUsd": 99.85,
   "fills": 82,
-  "measured": 76,
+  "measured": 75,
   "mix": {
     "cross-pool-peers": 11,
     "same-pool-candle": 0,
-    "same-pool-peers": 65,
+    "same-pool-peers": 64,
     "unmeasured": 6,
-    "unreliable": 0,
+    "unreliable": 1,
   },
   "risk": {
     "worstDex": "Raydium (CLMM) 15.6 bps (11 fills, worst of 8)",
-    "worstToken": "STONK 11.9 bps (52 fills, worst of 5)",
+    "worstToken": "STONK 12.5 bps (51 fills, worst of 5)",
   },
   "unmeasured": 6,
   "unmeasuredSharePct": 5.2,
   "unreliable": {
-    "costUsd": 0,
-    "fills": 0,
-    "notionalUsd": 0,
+    "beats-all-peers": {
+      "costUsd": -3.7,
+      "fills": 1,
+      "notionalUsd": 1069.32,
+    },
+    "fast-market": {
+      "costUsd": 0,
+      "fills": 0,
+      "notionalUsd": 0,
+    },
+  },
+  "worseThanAllPeers": {
+    "costUsd": 23.23,
+    "fills": 13,
+    "notionalUsd": 10552.82,
   },
 }
 `;
@@ -47,36 +59,60 @@ exports[`recorded run demo-76xX, replayed > replays with every request recorded 
   "unmeasured": 4,
   "unmeasuredSharePct": 3.2,
   "unreliable": {
-    "costUsd": 0,
-    "fills": 0,
-    "notionalUsd": 0,
+    "beats-all-peers": {
+      "costUsd": 0,
+      "fills": 0,
+      "notionalUsd": 0,
+    },
+    "fast-market": {
+      "costUsd": 0,
+      "fills": 0,
+      "notionalUsd": 0,
+    },
+  },
+  "worseThanAllPeers": {
+    "costUsd": 41.24,
+    "fills": 21,
+    "notionalUsd": 12150.04,
   },
 }
 `;
 
 exports[`recorded run demo-Ctd7, replayed > replays with every request recorded and internally consistent numbers 1`] = `
 {
-  "avgBps": -245.78,
-  "costUsd": -235.26,
+  "avgBps": 43.07,
+  "costUsd": 32.99,
   "fills": 150,
-  "measured": 41,
+  "measured": 40,
   "mix": {
     "cross-pool-peers": 0,
     "same-pool-candle": 0,
-    "same-pool-peers": 41,
+    "same-pool-peers": 40,
     "unmeasured": 0,
-    "unreliable": 109,
+    "unreliable": 110,
   },
   "risk": {
-    "worstDex": "Raydium (CLMM) 79.2 bps (13 fills, worst of 4)",
-    "worstToken": "FRONTIER 79.2 bps (13 fills, worst of 4)",
+    "worstDex": "PumpSwap 207.2 bps (2 fills, worst of 4)",
+    "worstToken": "bun 207.2 bps (2 fills, worst of 4)",
   },
   "unmeasured": 0,
   "unmeasuredSharePct": 0,
   "unreliable": {
-    "costUsd": -1239.22,
-    "fills": 109,
-    "notionalUsd": 16977.29,
+    "beats-all-peers": {
+      "costUsd": -268.25,
+      "fills": 1,
+      "notionalUsd": 1912.2,
+    },
+    "fast-market": {
+      "costUsd": -1239.22,
+      "fills": 109,
+      "notionalUsd": 16977.29,
+    },
+  },
+  "worseThanAllPeers": {
+    "costUsd": 0.07,
+    "fills": 2,
+    "notionalUsd": 57.15,
   },
 }
 `;

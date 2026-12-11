@@ -98,6 +98,9 @@ export interface Reference {
   quoteSampleSize?: number;
   /** Peer tiers: interquartile range / median of the reference prices. Above VOLATILE_SPREAD = fast market. */
   spread?: number;
+  /** Peer tiers: lowest and highest peer price in the window, in quote per base (cross-pool: converted). */
+  peerMin?: number;
+  peerMax?: number;
 }
 
 /** A fill with a reference price, a slippage figure and a USD cost. */
@@ -108,15 +111,24 @@ type PricedFill = Fill & {
   costUsd: number;
 };
 
-/** Priced against a trustworthy reference. The only kind that counts in net cost and averages. */
-export type MeasuredFill = PricedFill & { status: "measured" };
+/**
+ * Priced against a trustworthy reference. The only kind that counts in net cost and averages.
+ * worseThanAllPeers: the fill's price was worse than every peer price in the window (buy above the max,
+ * sell below the min). Still counted: the outlier rule only removes implausible gains, never real costs.
+ */
+export type MeasuredFill = PricedFill & { status: "measured"; worseThanAllPeers?: true };
 
 /**
- * Measured, but the benchmark is unreliable: the reference prices spread more than VOLATILE_SPREAD
- * (IQR / median) inside the window, i.e. a fast market where a ±60s median mixes timing with execution.
- * Shown apart; excluded from net cost, averages and every bucket's cost.
+ * Why a priced fill's benchmark is unreliable:
+ * - fast-market: the reference prices spread more than VOLATILE_SPREAD (IQR / median) inside the window,
+ *   so a ±60s median mixes timing with execution;
+ * - beats-all-peers: the fill's price was better than every peer price in the window (buy below the min,
+ *   sell above the max), i.e. the window doesn't describe the market the fill actually traded in.
  */
-export type UnreliableFill = PricedFill & { status: "unreliable" };
+export type UnreliableReason = "fast-market" | "beats-all-peers";
+
+/** Measured, but the benchmark is unreliable. Shown apart; excluded from net cost, averages and every bucket's cost. */
+export type UnreliableFill = PricedFill & { status: "unreliable"; reason: UnreliableReason };
 
 export type UnmeasuredFill = Fill & {
   status: "unmeasured";
@@ -160,6 +172,12 @@ export interface RiskItem {
   of: number;
 }
 
+export interface UnreliableTotal {
+  fills: number;
+  notionalUsd: number;
+  costUsd: number;
+}
+
 export interface Report {
   wallet: string;
   generatedAt: number;
@@ -178,8 +196,10 @@ export interface Report {
     avgBps: number | null;
     /** How each fill was priced (count and USD notional per tier; fast-market and unmeasured fills apart). */
     referenceMix: Record<MixKey, { fills: number; notionalUsd: number }>;
-    /** Fast-market fills (spread > VOLATILE_SPREAD). NOT included in costUsd, gross, improvement or avgBps. */
-    unreliable: { fills: number; notionalUsd: number; costUsd: number };
+    /** Unreliable-benchmark fills. NOT included in costUsd, gross, improvement or avgBps. */
+    unreliable: UnreliableTotal & { byReason: Record<UnreliableReason, UnreliableTotal> };
+    /** Measured fills worse than every peer price in their window. Already included in costUsd. */
+    worseThanAllPeers: UnreliableTotal;
   };
   /** Highest volume-weighted bps among DEXes and tokens with measured fills. null when nothing is measured. */
   risk: { worstDex: RiskItem | null; worstToken: RiskItem | null };

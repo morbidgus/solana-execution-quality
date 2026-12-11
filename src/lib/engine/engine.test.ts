@@ -95,7 +95,18 @@ describe("reference price", () => {
     const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102 });
     const trades = [mkt(1.0, -50), mkt(1.0, 10), mkt(1.02, 20), mkt(5.0, 61), mkt(0.1, -61)];
     const r = pickReference(f, trades, undefined);
-    expect(r).toEqual({ ok: true, reference: { method: "same-pool-peers", price: 1.0, sampleSize: 3, windowSeconds: 60, spread: expect.closeTo(0.01, 9) } });
+    expect(r).toEqual({
+      ok: true,
+      reference: {
+        method: "same-pool-peers",
+        price: 1.0,
+        sampleSize: 3,
+        windowSeconds: 60,
+        spread: expect.closeTo(0.01, 9),
+        peerMin: 1.0,
+        peerMax: 1.02,
+      },
+    });
   });
 
   it("leaves out the fill's own tx, the same wallet's other trades and anomalous trades", () => {
@@ -163,7 +174,8 @@ describe("no data never means zero slippage", () => {
 });
 
 describe("aggregates", () => {
-  const trades = [mkt(1.0, -1), mkt(1.0, 0), mkt(1.0, 1)];
+  // Median 1.00; the 0.995 buy sits inside the peer range, so it counts as ordinary price improvement.
+  const trades = [mkt(0.99, -1), mkt(1.0, 0), mkt(1.01, 1)];
   const results: FillResult[] = [
     measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 101, ts: T0 + 30 }), trades, undefined), // +$1, 100bps
     measure(fill({ side: "sell", baseAmount: 100, quoteAmount: 98, ts: T0 + 30 }), trades, undefined), // +$2, 200bps
@@ -334,7 +346,9 @@ describe("fast markets: measured, unreliable benchmark", () => {
     const aCost = a.status === "measured" ? a.costUsd : NaN;
     expect(t.measured).toBe(1);
     expect(t.unmeasured).toBe(0);
-    expect(t.unreliable).toEqual({ fills: 1, notionalUsd: 50, costUsd: expect.closeTo(-50, 9) });
+    expect(t.unreliable).toMatchObject({ fills: 1, notionalUsd: 50, costUsd: expect.closeTo(-50, 9) });
+    expect(t.unreliable.byReason["fast-market"]).toMatchObject({ fills: 1, notionalUsd: 50 });
+    expect(t.unreliable.byReason["beats-all-peers"].fills).toBe(0);
     expect(t.costUsd).toBeCloseTo(aCost, 9);
     expect(t.improvementUsd).toBe(0);
     expect(t.measuredNotionalUsd).toBeCloseTo(101, 9);
@@ -357,6 +371,95 @@ describe("fast markets: measured, unreliable benchmark", () => {
     const ot = overTime([a, b]);
     expect(ot.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(a.status === "measured" ? a.costUsd : NaN, 9);
     expect(ot.buckets.reduce((s, x) => s + x.unreliable, 0)).toBe(1);
+  });
+});
+
+describe("one-directional outlier rule: beats every peer -> unreliable, worse than every peer -> still counted", () => {
+  // Calm window (spread 1%), peers 0.99 .. 1.01, median 1.00.
+  const peers = [mkt(0.99, -2), mkt(0.995, -1), mkt(1.0, 0), mkt(1.005, 1), mkt(1.01, 2)];
+  const buy = (quoteAmount: number, pool = POOL) => measure(fill({ side: "buy", baseAmount: 100, quoteAmount, pool }), peers, undefined);
+  const sell = (quoteAmount: number, pool = POOL) => measure(fill({ side: "sell", baseAmount: 100, quoteAmount, pool }), peers, undefined);
+
+  it("a buy below the lowest peer price is unreliable (beats-all-peers), still priced", () => {
+    const r = buy(95); // 0.95 < 0.99
+    if (r.status !== "unreliable") throw new Error(`expected unreliable, got ${r.status}`);
+    expect(r.reason).toBe("beats-all-peers");
+    expect(r.reference.spread).toBeLessThan(0.05); // not a fast market
+    expect(r.slippageBps).toBeCloseTo(-500, 9);
+    expect(r.costUsd).toBeCloseTo(-5, 9);
+  });
+
+  it("a sell above the highest peer price is unreliable (beats-all-peers)", () => {
+    const r = sell(105); // 1.05 > 1.01
+    expect(r.status === "unreliable" && r.reason).toBe("beats-all-peers");
+  });
+
+  it("a fill at the edge of the range or inside it is measured, untagged (the rule is strict)", () => {
+    for (const r of [buy(99), sell(101), buy(99.5), sell(100.5)]) {
+      expect(r.status).toBe("measured");
+      expect(r.status === "measured" && r.worseThanAllPeers).toBeFalsy();
+    }
+  });
+
+  it("a buy above the highest peer price stays measured and counted, tagged worse-than-all-peers", () => {
+    const r = buy(105);
+    if (r.status !== "measured") throw new Error(`expected measured, got ${r.status}`);
+    expect(r.worseThanAllPeers).toBe(true);
+    expect(r.slippageBps).toBeCloseTo(500, 9);
+  });
+
+  it("a sandwiched sell (filled far below every peer) stays measured and counts in full", () => {
+    // Attacker front-runs to 0.90, victim sells 100 at 0.90 while everyone else in the window trades ~1.00.
+    const victim = sell(90);
+    if (victim.status !== "measured") throw new Error(`expected measured, got ${victim.status}`);
+    expect(victim.worseThanAllPeers).toBe(true);
+    expect(victim.costUsd).toBeCloseTo(10, 9);
+    const ordinary = buy(100.5);
+    const t = totals([victim, ordinary]);
+    expect(t.measured).toBe(2);
+    expect(t.costUsd).toBeCloseTo(10 + 0.5, 9);
+    expect(t.grossCostUsd).toBeCloseTo(10.5, 9);
+    expect(t.worseThanAllPeers).toEqual({ fills: 1, notionalUsd: 90, costUsd: expect.closeTo(10, 9) });
+    expect(t.unreliable.fills).toBe(0);
+    expect(risk(byDex([victim, ordinary]), byToken([victim, ordinary])).worstDex!.costUsd).toBeCloseTo(10.5, 9);
+  });
+
+  it("beats-all-peers fills get the same exclusions as fast-market fills", () => {
+    const lucky = buy(95, POOL2);
+    const ordinary = buy(100.5);
+    const t = totals([lucky, ordinary]);
+    expect(t.measured).toBe(1);
+    expect(t.costUsd).toBeCloseTo(0.5, 9);
+    expect(t.improvementUsd).toBe(0);
+    expect(t.avgBps).toBeCloseTo((0.5 / 100.5) * 1e4, 9);
+    expect(t.unreliable.byReason["beats-all-peers"]).toEqual({ fills: 1, notionalUsd: 95, costUsd: expect.closeTo(-5, 9) });
+    expect(t.referenceMix.unreliable).toEqual({ fills: 1, notionalUsd: 95 });
+    const ray = byDex([lucky, ordinary]).find((d) => d.key === "raydium")!;
+    expect(ray).toMatchObject({ measured: 0, unreliable: 1, costUsd: 0, avgBps: null });
+    expect(overTime([lucky, ordinary]).buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(0.5, 9);
+    expect(risk(byDex([lucky, ordinary]), byToken([lucky, ordinary])).worstDex).toMatchObject({ key: "orca", of: 1 });
+  });
+
+  it("works on the cross-pool tier, with the peer range converted into the fill's quote", () => {
+    const SOLM = "So11111111111111111111111111111111111111112";
+    const memeSol: PoolInfo = { ...POOL, name: "MEME / SOL", quote: { address: SOLM, symbol: "SOL", name: "Wrapped SOL" } };
+    const tt = (tokenUsd: number): TokenTrade => ({
+      ts: T0 + 30, txHash: `x-${Math.random()}`, trader: "Other1111111111111111111111111111111111111",
+      pool: "OtherPooL111111111111111111111111111111111", tokenUsd, otherAddress: SOLM, otherUsd: 100, anomalous: false,
+    });
+    const market: TokenMarket = { covered: [{ from: T0 - 30, to: T0 + 90 }], trades: [tt(0.099), tt(0.1), tt(0.101)] };
+    // Peers 0.00099 .. 0.00101 SOL per MEME. Buy at 0.00095 beats them all; buy at 0.00105 is worse than all.
+    const lo = measure(fill({ side: "buy", baseAmount: 1000, quoteAmount: 0.95, quoteUsd: 100, pool: memeSol }), [], [], undefined, market);
+    const hi = measure(fill({ side: "buy", baseAmount: 1000, quoteAmount: 1.05, quoteUsd: 100, pool: memeSol }), [], [], undefined, market);
+    expect(lo.status === "unreliable" && lo.reason).toBe("beats-all-peers");
+    expect(hi.status === "measured" && hi.reference.method === "cross-pool-peers" && hi.worseThanAllPeers).toBe(true);
+    expect(hi.status === "measured" && hi.reference.peerMax).toBeCloseTo(0.00101, 12);
+  });
+
+  it("candle references have no peer range and are never flagged", () => {
+    const r = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 50 }), [], [{ t: T0, close: 1.0, volume: 10_000 }]);
+    expect(r.status).toBe("measured");
+    expect(r.status === "measured" && r.worseThanAllPeers).toBeFalsy();
   });
 });
 
