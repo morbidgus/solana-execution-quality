@@ -4,11 +4,12 @@ import styled, { keyframes } from "styled-components";
 import { short } from "@/lib/format";
 import type { MeasuredFill, Report, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
+import type { ReportPayload } from "@/lib/tokens";
 import { FillPlot } from "./FillPlot";
 import { Methodology } from "./Methodology";
 import { Paper, Receipt } from "./Receipt";
 import { Backdrop } from "./Backdrop";
-import { Attribution, Section } from "./shared";
+import { Attribution, Section, TokenImages } from "./shared";
 import { BucketTable, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
 
@@ -16,10 +17,11 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; wallet: string }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: Report };
+  | { kind: "done"; report: ReportPayload };
 
 /** How many of the costliest fills get the outlier treatment (alert colour, numbered marks). */
 const HOT = 5;
+const NO_IMAGES: Record<string, string> = {};
 
 export function App({ initialWallet, demo }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
@@ -41,7 +43,7 @@ export function App({ initialWallet, demo }: { initialWallet: string; demo: bool
         const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${demo ? "&demo=1" : ""}`);
         const body = await res.json();
         if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
-        else setState({ kind: "done", report: body as Report });
+        else setState({ kind: "done", report: body as ReportPayload });
       } catch {
         setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
       }
@@ -138,7 +140,11 @@ export function App({ initialWallet, demo }: { initialWallet: string; demo: bool
             <b>Couldn&apos;t build the report.</b> {state.message}
           </Notice>
         )}
-        {state.kind === "done" && <ReportView report={state.report} />}
+        {state.kind === "done" && (
+          <TokenImages.Provider value={state.report.tokenImages ?? NO_IMAGES}>
+            <ReportView report={state.report} />
+          </TokenImages.Provider>
+        )}
 
         <Footer>
           <span>
@@ -232,7 +238,7 @@ function ReportView({ report }: { report: Report }) {
           <header>
             <h2 id="token-title">By token</h2>
           </header>
-          <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" plural="tokens" />
+          <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" plural="tokens" tokens />
           <SectionFoot>
             <Attribution />
           </SectionFoot>

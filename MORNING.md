@@ -7,6 +7,10 @@ All five items are done, and they're live. Commit `eb2d398` on **`ui-receipt-red
 
 Try it: https://solana-execution-quality.vercel.app/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK
 
+**Later the same day (`282dc77`, on `main`):** a subtle ambient page background. It has a static grain tile, plus two
+slow header glows and a tick tape that animate with transforms only. Both fade to the plain background before the
+statement and plot. Text contrast is unchanged, reduced motion turns the animation off, and it pauses in hidden tabs.
+
 ## What changed
 
 1. **Desktop tables fit at every width.** Before, Ctd7 overflowed badly: Worst fills was 1251px in a 1160px box,

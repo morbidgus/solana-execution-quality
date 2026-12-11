@@ -4,7 +4,7 @@ import styled from "styled-components";
 import { bps, usd } from "@/lib/format";
 import type { FillResult, MeasuredFill, ReferenceMethod, Report, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { HATCH, TIER_COLOR, TIER_LABEL } from "./theme";
-import { Attribution, REASON, Swatch, dayLabel, referenceDetail, sideLabel, stamp, unreliableWhy } from "./shared";
+import { Attribution, REASON, Swatch, TokenLogo, TokenPair, dayLabel, referenceDetail, sideLabel, stamp, unreliableWhy } from "./shared";
 
 type Priced = MeasuredFill | UnreliableFill;
 interface Mark {
@@ -22,6 +22,8 @@ const C = 10;
 const g = (v: number) => Math.sign(v) * Math.log10(1 + Math.abs(v) / C);
 const TICKS = [10, 30, 100, 300, 1000, 3000, 10000];
 const M = { top: 12, right: 14, bottom: 58, left: 62 };
+/** Width of a rank label: a 16px token logo, a gap and one digit. */
+const LABEL_W = 28;
 /** Consecutive fills further apart than this get an axis break mark between their slots. */
 export const GAP_BREAK_SECONDS = 3600;
 
@@ -121,19 +123,20 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
         };
       })
       .sort((a, b) => b.r - a.r);
-    // Rank labels sit above their mark; neighbours that would print on top of each other step upward.
+    // Rank labels (token logo + number, ~LABEL_W wide) sit above their mark; neighbours that would print on top
+    // of each other step upward.
     const labels = marks
       .filter((m) => m.rank !== undefined)
       .sort((a, b) => a.x - b.x)
-      .map((m) => ({ m, lx: m.x, ly: m.y - m.r - 11 }));
+      .map((m) => ({ m, lx: m.x, ly: m.y - m.r - 13 }));
     for (let i = 1; i < labels.length; i++) {
       const b = labels[i]!;
       for (let j = 0; j < i; j++) {
         const a = labels[j]!;
-        if (Math.abs(a.lx - b.lx) < 13 && Math.abs(a.ly - b.ly) < 15) b.ly = a.ly - 15;
+        if (Math.abs(a.lx - b.lx) < LABEL_W + 2 && Math.abs(a.ly - b.ly) < 19) b.ly = a.ly - 19;
       }
     }
-    for (const l of labels) if (l.ly < y0px + 6) l.ly = l.m.y + l.m.r + 12;
+    for (const l of labels) if (l.ly < y0px + 9) l.ly = l.m.y + l.m.r + 14;
     return { x, y, y0px, y1px, yTicks, xTicks, breaks, marks, labels, t0, t1 };
   }, [width, H, report, priced, worstRank]);
 
@@ -288,9 +291,14 @@ export function FillPlot({ report, worstRank }: { report: Report; worstRank: Map
               );
             })}
             {geo.labels.map((l) => (
-              <text key={l.m.f.id} x={l.lx} y={l.ly} dy="0.34em" textAnchor="middle" className="rank">
-                {l.m.rank}
-              </text>
+              <g key={l.m.f.id} className="label">
+                <foreignObject x={l.lx - LABEL_W / 2 - 2} y={l.ly - 10} width={20} height={20}>
+                  <TokenLogo token={l.m.f.pool.base} size={16} />
+                </foreignObject>
+                <text x={l.lx + LABEL_W / 2 - 4} y={l.ly} dy="0.34em" textAnchor="middle" className="rank">
+                  {l.m.rank}
+                </text>
+              </g>
             ))}
           </svg>
         )}
@@ -367,8 +375,11 @@ function Tip({ hover, width, H }: { hover: Hover; width: number; H: number }) {
     return (
       <TipBox style={style} role="status">
         <div className="t num">{stamp(f.ts)} UTC</div>
-        <div>
-          {f.pool.name} · {f.pool.dexName}
+        <div className="who">
+          <TokenPair base={f.pool.base} quote={f.pool.quote} size={16} />
+          <span>
+            {f.pool.name} · {f.pool.dexName}
+          </span>
         </div>
         <div className="num">{usd(f.notionalUsd)}</div>
         <div className="muted">Unmeasured: {REASON[f.reason]}</div>
@@ -379,8 +390,11 @@ function Tip({ hover, width, H }: { hover: Hover; width: number; H: number }) {
   return (
     <TipBox style={style} role="status">
       <div className="t num">{stamp(f.ts)} UTC</div>
-      <div>
-        {sideLabel(f.side, f.pool.base.symbol)} · {f.pool.name} · {f.pool.dexName}
+      <div className="who">
+        <TokenPair base={f.pool.base} quote={f.pool.quote} size={16} />
+        <span>
+          {sideLabel(f.side, f.pool.base.symbol)} · {f.pool.name} · {f.pool.dexName}
+        </span>
       </div>
       <div className="fig num">
         <b>{bps(f.slippageBps)}</b> <span>{usd(f.costUsd)}</span> <span className="muted">on {usd(f.notionalUsd)}</span>
@@ -451,6 +465,19 @@ const Plot = styled.div`
     stroke: var(--alert);
     stroke-width: 2;
   }
+  .label {
+    pointer-events: none;
+  }
+  .label foreignObject {
+    overflow: visible;
+  }
+  /* 2px inset inside the 20px foreignObject leaves room for the ring that lifts the logo off the marks. */
+  .label .tlogo {
+    margin: 2px;
+    display: flex;
+    color: var(--ink-2);
+    box-shadow: 0 0 0 1.5px var(--bg);
+  }
   .rank {
     font-size: 13px;
     font-weight: 600;
@@ -483,6 +510,16 @@ const TipBox = styled.div`
   }
   .flag {
     color: var(--alert);
+  }
+  .who {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    --logo-ground: var(--raised);
+    --pair-ring: var(--raised);
+  }
+  .who > .tpair {
+    margin-top: 2px;
   }
 `;
 

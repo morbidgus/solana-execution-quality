@@ -2,10 +2,10 @@
 import { useState } from "react";
 import styled from "styled-components";
 import { bps, price, time, usd } from "@/lib/format";
-import type { Bucket, MeasuredFill, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
+import type { Bucket, MeasuredFill, PoolInfo, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
 import { HATCH, TIER_COLOR, TIER_LABEL } from "./theme";
-import { Chip, REASON, Swatch, referenceDetail, sideLabel, unreliableWhy } from "./shared";
+import { Chip, REASON, Swatch, TokenLogo, TokenPair, referenceDetail, sideLabel, unreliableWhy } from "./shared";
 
 const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
   // "MM-DD HH:MM:SS": the date and the clock may wrap onto two lines when the column is squeezed.
@@ -17,11 +17,21 @@ const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
   );
 };
 
+/** Base and quote logos, then the pool name; the DEX goes underneath unless it has its own column. */
+const PoolName = ({ pool, dex = true }: { pool: PoolInfo; dex?: boolean }) => (
+  <span className="tok">
+    <TokenPair base={pool.base} quote={pool.quote} />
+    <span>
+      {pool.name}
+      {dex && <span className="sub">{pool.dexName}</span>}
+    </span>
+  </span>
+);
+
 /** Pool name with its DEX underneath: one column instead of two. */
-const PoolCell = ({ pool }: { pool: { name: string; dexName: string } }) => (
+const PoolCell = ({ pool }: { pool: PoolInfo }) => (
   <td data-label="Pool · DEX" className="txt">
-    {pool.name}
-    <span className="sub">{pool.dexName}</span>
+    <PoolName pool={pool} />
   </td>
 );
 
@@ -112,11 +122,14 @@ export function BucketTable({
   showFast,
   name,
   plural,
+  tokens = false,
 }: {
   buckets: Bucket[];
   showFast: boolean;
   name: string;
   plural: string;
+  /** Buckets are tokens (key = mint address, label = symbol): show their logos. */
+  tokens?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Buckets with counted fills first (in the engine's order), then the rest; fully set-aside ones fold away.
@@ -149,7 +162,16 @@ export function BucketTable({
           <tbody>
             {rows.map((b) => (
               <tr key={b.key} className={setAsideOnly(b) ? "dim" : undefined}>
-                <td className="lead wide txt" data-label={name}>{b.label}</td>
+                <td className="lead wide txt" data-label={name}>
+                  {tokens ? (
+                    <span className="tok">
+                      <TokenLogo token={{ address: b.key, symbol: b.label }} />
+                      <span>{b.label}</span>
+                    </span>
+                  ) : (
+                    b.label
+                  )}
+                </td>
                 <td className="n num" data-label="Fills">{b.fills}</td>
                 <td className="n num" data-label="Unmeasured">{b.unmeasured || "–"}</td>
                 {showFast && <td className="n num" data-label="Set aside">{b.unreliable || "–"}</td>}
@@ -245,7 +267,9 @@ export function UnmeasuredFills({ fills }: { fills: UnmeasuredFill[] }) {
               <td data-label="Time (UTC)" className="lead">
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
-              <td data-label="Pool" className="txt">{f.pool.name}</td>
+              <td data-label="Pool" className="txt">
+                <PoolName pool={f.pool} dex={false} />
+              </td>
               <td data-label="DEX" className="txt">{f.pool.dexName}</td>
               <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
               <td data-label="Why" className="wide txt">
@@ -367,6 +391,19 @@ const Table = styled.div`
     gap: 7px;
     margin-right: 8px;
   }
+  /* Logo(s) beside a name that may wrap: the logos stay on the first line. */
+  .tok {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .tok > .tlogo,
+  .tok > .tpair {
+    margin-top: 1px;
+  }
+  tbody tr:hover .tpair {
+    --pair-ring: color-mix(in srgb, var(--ink) 3.5%, var(--bg));
+  }
   .ref > i {
     align-self: flex-start;
     margin-top: 5px;
@@ -446,6 +483,22 @@ const Table = styled.div`
       display: flex;
       margin-right: 0;
       margin-bottom: 6px;
+    }
+    /* Card columns are narrow: logos flow inline with the name, and the DEX line below gets the full width. */
+    .tok {
+      display: block;
+    }
+    .tok > span {
+      display: inline;
+    }
+    .tok > .tlogo,
+    .tok > .tpair {
+      margin: 0 6px 0 0;
+      vertical-align: -4px;
+    }
+    /* A long unmeasured reason wraps on phones instead of pushing the page sideways. */
+    .ref .muted {
+      white-space: normal;
     }
     td.why {
       max-width: none;

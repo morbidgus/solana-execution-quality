@@ -1,4 +1,5 @@
 "use client";
+import { createContext, useContext, useState } from "react";
 import styled from "styled-components";
 import { price } from "@/lib/format";
 import type { Reference, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
@@ -104,4 +105,103 @@ export const Swatch = styled.i<{ $bg: string; $round?: boolean }>`
   height: 10px;
   border-radius: ${(p) => (p.$round ? "50%" : "2px")};
   background: ${(p) => p.$bg};
+`;
+
+/** Logo URL per token mint address, from the report payload. Empty = monograms everywhere. */
+export const TokenImages = createContext<Record<string, string>>({});
+
+interface TokenRef {
+  address: string;
+  symbol: string;
+}
+
+/**
+ * A round token logo of fixed size (no layout shift while it loads). No logo, or one that fails to load, becomes a
+ * neutral monogram: the symbol's first letter or digit.
+ */
+export function TokenLogo({ token, size = 18 }: { token: TokenRef; size?: number }) {
+  const src = useContext(TokenImages)[token.address];
+  const [failed, setFailed] = useState<string | null>(null);
+  const letter = (token.symbol.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
+  return (
+    <Logo $size={size} className="tlogo" aria-hidden>
+      {src && failed !== src ? (
+        // Plain <img>: tiny third-party icons, no image optimizer or remotePatterns needed.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(src)}
+        />
+      ) : (
+        letter
+      )}
+    </Logo>
+  );
+}
+
+/** Base and quote logos, the quote tucked under the base. */
+export function TokenPair({ base, quote, size = 18 }: { base: TokenRef; quote: TokenRef; size?: number }) {
+  return (
+    <Pair $size={size} className="tpair" aria-hidden>
+      <TokenLogo token={base} size={size} />
+      <TokenLogo token={quote} size={size} />
+    </Pair>
+  );
+}
+
+const Logo = styled.span<{ $size: number }>`
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: ${(p) => p.$size}px;
+  height: ${(p) => p.$size}px;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+  background: color-mix(in srgb, currentColor 16%, var(--logo-ground, var(--bg)));
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: ${(p) => Math.round(p.$size * 0.56)}px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1;
+  user-select: none;
+  position: relative;
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* A faint edge, so a dark logo doesn't vanish into the dark ground. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+    pointer-events: none;
+  }
+`;
+
+const Pair = styled.span<{ $size: number }>`
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  > .tlogo + .tlogo {
+    margin-left: -${(p) => Math.round(p.$size * 0.3)}px;
+  }
+  /* The base sits on top, ringed in the ground colour so the two discs read as separate. */
+  > .tlogo:first-child {
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 0 1.5px var(--pair-ring, var(--bg));
+  }
 `;

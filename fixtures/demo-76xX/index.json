@@ -79,6 +79,7 @@
     "/onchain/networks/solana/tokens/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx/trades/range?from=1796830839&to=1796830890": "b997a85282219312.json",
     "/onchain/networks/solana/tokens/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx/trades/range?from=1796830817&to=1796830838": "518e35df7585b23a.json",
     "/onchain/networks/solana/tokens/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx/trades/range?from=1796830801&to=1796830816": "9d83d9a714897afe.json",
-    "/onchain/networks/solana/tokens/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx/trades/range?from=1796830785&to=1796830800": "73e30920879a281a.json"
+    "/onchain/networks/solana/tokens/6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx/trades/range?from=1796830785&to=1796830800": "73e30920879a281a.json",
+    "/onchain/networks/solana/tokens/multi/So11111111111111111111111111111111111111112,6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v,XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W,Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "206ac65220e07957.json"
   }
 }

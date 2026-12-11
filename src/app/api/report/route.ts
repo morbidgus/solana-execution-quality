@@ -4,8 +4,8 @@ import { analyzeWallet, InputError } from "@/lib/analyze";
 import type { Fetcher } from "@/lib/analyze";
 import { CgHttpError, createCgFetcher } from "@/lib/cg/client";
 import { DEMO_WALLETS, findDemo } from "@/lib/demo";
-import type { Report } from "@/lib/engine/types";
 import { loadRecording } from "@/lib/replay";
+import { fetchTokenImages, type ReportPayload } from "@/lib/tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const maxDuration = 60;
 // One fetcher per server instance, so its memo cache and throttle are shared by all requests.
 // CG_KEY is read here, on the server only; it never reaches the browser bundle.
 let fetcher: Fetcher | null = null;
-const reports = new Map<string, { exp: number; report: Report }>();
+const reports = new Map<string, { exp: number; report: ReportPayload }>();
 const REPORT_TTL_MS = 120_000;
 
 export async function GET(req: Request) {
@@ -37,7 +37,8 @@ export async function GET(req: Request) {
     }
     fetcher ??= createCgFetcher({ key });
 
-    const report = await analyzeWallet(wallet, fetcher, { now: Math.floor(Date.now() / 1000) - 2 });
+    const analyzed = await analyzeWallet(wallet, fetcher, { now: Math.floor(Date.now() / 1000) - 2 });
+    const report: ReportPayload = { ...analyzed, tokenImages: await fetchTokenImages(analyzed, fetcher) };
     reports.set(wallet, { exp: Date.now() + REPORT_TTL_MS, report });
     if (reports.size > 200) reports.delete(reports.keys().next().value!);
     return NextResponse.json(report);
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
 }
 
 /** Offline demo: replay recorded CoinGecko responses. No network calls, no API key needed. */
-async function demoReport(wallet: string): Promise<Report> {
+async function demoReport(wallet: string): Promise<ReportPayload> {
   const d = findDemo(wallet);
   if (!d) {
     throw new InputError(
@@ -67,5 +68,7 @@ async function demoReport(wallet: string): Promise<Report> {
   }
   const { rec, get } = loadRecording(join(process.cwd(), "fixtures", d.dir));
   const report = await analyzeWallet(rec.wallet, get, { now: rec.now });
-  return { ...report, source: { kind: "recording", recordedAt: rec.now } };
+  // Token logos were recorded too (scripts/record-token-images.ts), so the demo makes no network calls for them.
+  const tokenImages = await fetchTokenImages(report, get);
+  return { ...report, tokenImages, source: { kind: "recording", recordedAt: rec.now } };
 }

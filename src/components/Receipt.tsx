@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, short, usd } from "@/lib/format";
 import type { Report, RiskItem } from "@/lib/engine/types";
-import { Attribution, stamp } from "./shared";
+import { Attribution, TokenLogo, stamp } from "./shared";
 
 /**
  * The hero: the report as an itemized statement, ending in the hidden-cost total.
@@ -149,6 +149,7 @@ function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }
       {r ? (
         <>
           <dd>
+            {kind === "token" && <TokenLogo token={{ address: r.key, symbol: r.label }} size={18} />}
             <b>{r.label}</b> <span className="num nowrap">{bps(r.avgBps)}</span>
           </dd>
           <dd className="detail num">
@@ -348,6 +349,10 @@ const Risk = styled.dl`
   }
   .nowrap {
     white-space: nowrap;
+  }
+  .tlogo {
+    --logo-ground: var(--paper);
+    margin: -2px 7px 0 0;
   }
   .detail {
     font-size: 13px;

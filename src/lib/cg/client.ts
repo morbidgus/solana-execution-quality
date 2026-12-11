@@ -31,7 +31,7 @@ export function ttlSeconds(path: string, nowSec: number): number {
     const before = Number(new URLSearchParams(path.split("?")[1]).get("before_timestamp"));
     return before && nowSec - before > 600 ? 7 * 86400 : 60;
   }
-  if (path.includes("/pools/multi/")) return 86400;
+  if (path.includes("/pools/multi/") || path.includes("/tokens/multi/")) return 86400;
   if (path.includes("/wallets/")) return 120;
   return 60;
 }

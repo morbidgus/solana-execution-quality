@@ -93,6 +93,30 @@ as zero by construction. Instead the engine:
   `{type:"dex", id, attributes:{name}}`.
 - Docs say up to 30 addresses per call (not tested above 2).
 
+## Token logos: `/tokens/multi/{addrs}` (checked 2026-12-11, session 7)
+
+Presentation only (the engine never reads it). Probed live with the Analyst key:
+
+- `GET /onchain/networks/solana/tokens/multi/{mint1,mint2,...}`: **200**. Response `{ data: Token[] }`, no `meta`.
+  Each `data[i]` is `{ id: "solana_{mint}", type: "token", attributes: {...}, relationships: { top_pools } }`.
+- **Batch limit: 50 addresses.** 50 returned 50 tokens; 51 gave HTTP 400 `"maximum 50 addresses allowed"`.
+  We send ≤ 3 requests per report (≤ 150 tokens, biggest traded volume first); any further tokens get a monogram.
+- Addresses CoinGecko doesn't know are **silently left out** of `data` (no error). Order of `data` isn't guaranteed,
+  so we key by `attributes.address`.
+- The logo field is **`attributes.image_url`**. Other attributes: `address, name, symbol, decimals,
+  coingecko_coin_id, total_supply, normalized_total_supply, price_usd, fdv_usd, total_reserve_in_usd, volume_usd,
+  market_cap_usd` (not used).
+- `image_url` comes in four forms (50-token sample): an absolute URL on `assets.geckoterminal.com` (33), on
+  `coin-images.coingecko.com` (13), `null` (3), or the **relative placeholder `"missing_large.png"`** (1). Only
+  `https://` URLs are used; the other two mean "no logo".
+- `coin-images.coingecko.com/.../large/...` also serves `/small/` (50×50, ~1.5 KB) and `/thumb/` (25×25). We ask for
+  `/small/` (sharp at 20px on 2× screens). `assets.geckoterminal.com` has no size variants (~50–100 KB PNGs; lazy-loaded).
+- `pools/multi?include=base_token` returns the same `image_url` in `included[]`, but the logos are fetched
+  separately so the analysis path stays as it was.
+- Cached 24 h (memo + Next data cache, like `pools/multi`). Failures and a 5 s timeout just drop logos.
+- Demo recordings hold one `/tokens/multi` response each (`scripts/record-token-images.ts`): 6kD1 6/6 tokens with a
+  logo, 76xX 5/5, Ctd7 15/17 (FRONTIER is `"missing_large.png"`, ANT is `null`: both show a monogram).
+
 ## Test wallets (public onchain addresses)
 
 - `76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j`: demo wallet. 83 legs / 32 tx / 13 pools / 7 DEXes / ~$80k in 7 days. One page.
