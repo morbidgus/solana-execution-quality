@@ -1,14 +1,14 @@
 // Tests against real Coingecko responses saved in fixtures/ (no network).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { analyzeWallet, mergeWindows, parsePools } from "./analyze";
+import { analyzeWallet, mergeWindows, parsePools, subtractIntervals } from "./analyze";
 import type { CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { ttlSeconds } from "./cg/client";
 import { toFill, toMarketTrade, toUnix } from "./engine/normalize";
 import { pickReference } from "./engine/reference";
 import { measure } from "./engine/slippage";
 import type { Fill, PoolInfo } from "./engine/types";
-import { loadRecording } from "./testing/replay";
+import { loadRecording } from "./replay";
 
 const json = <T>(p: string): T => JSON.parse(readFileSync(new URL(`../../fixtures/${p}`, import.meta.url), "utf8")) as T;
 
@@ -65,7 +65,7 @@ describe("real SOL/USDC fills (hand-computed in Python, see MORNING.md)", () => 
     expect(f.execPrice).toBeCloseTo(58.157546443678676, 9);
     const r = measure(f, market, undefined);
     if (r.status !== "measured") throw new Error("expected measured");
-    expect(r.reference.method).toBe("trades-median");
+    expect(r.reference.method).toBe("same-pool-peers");
     expect(r.reference.sampleSize).toBe(97);
     expect(r.reference.price).toBeCloseTo(58.18005398845851, 9);
     expect(r.slippageBps).toBeCloseTo(-3.8686015630545088, 6);
@@ -108,9 +108,11 @@ describe("request planning", () => {
   });
 });
 
-describe("demo wallet, replayed from a recorded run", () => {
+const RECORDINGS = ["demo-6kD1", "demo-76xX"];
+
+describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
   it("replays with every request recorded and internally consistent numbers", async () => {
-    const { rec, get, requested } = loadRecording(new URL("../../fixtures/demo-76xX", import.meta.url).pathname);
+    const { rec, get, requested } = loadRecording(new URL(`../../fixtures/${dir}`, import.meta.url).pathname);
     const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
     expect(requested.length).toBe(rec.calls);
 
@@ -119,7 +121,6 @@ describe("demo wallet, replayed from a recorded run", () => {
     expect(t.measured + t.unmeasured).toBe(t.fills);
     expect(r.fills).toHaveLength(t.fills);
     expect(t.measured).toBeGreaterThan(0);
-    expect(t.unmeasured).toBeGreaterThan(0); // this wallet trades illiquid pools; some fills must be unmeasured
 
     const sum = (xs: { costUsd: number }[]) => xs.reduce((s, x) => s + x.costUsd, 0);
     expect(sum(r.byToken)).toBeCloseTo(t.costUsd, 6);
@@ -127,24 +128,74 @@ describe("demo wallet, replayed from a recorded run", () => {
     expect(r.overTime.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(t.costUsd, 6);
     expect(r.byDex.reduce((s, b) => s + b.unmeasured, 0)).toBe(t.unmeasured);
 
+    const mix = t.referenceMix;
+    expect(Object.values(mix).reduce((s, m) => s + m.fills, 0)).toBe(t.fills);
+    expect(mix.unmeasured.fills).toBe(t.unmeasured);
+    expect(mix.unmeasured.notionalUsd).toBeCloseTo(t.unmeasuredNotionalUsd, 6);
+
     for (const f of r.fills) {
       if (f.status === "measured") {
         expect(Number.isFinite(f.slippageBps)).toBe(true);
         expect(f.reference.price).toBeGreaterThan(0);
-        // the reference must never be the fill's own price by construction
-        if (f.reference.method === "trades-median") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
+        if (f.reference.method !== "same-pool-candle") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
       } else {
         expect("costUsd" in f).toBe(false);
       }
     }
 
-    // Snapshot of the headline numbers, so a change in the math shows up in review.
+    // Headline numbers, so a change in the math shows up in review.
     expect({
       fills: t.fills,
       measured: t.measured,
       unmeasured: t.unmeasured,
+      unmeasuredSharePct: Number(((t.unmeasuredNotionalUsd / t.notionalUsd) * 100).toFixed(1)),
+      mix: Object.fromEntries(Object.entries(mix).map(([k, m]) => [k, m.fills])),
       costUsd: Number(t.costUsd.toFixed(2)),
       avgBps: t.avgBps === null ? null : Number(t.avgBps.toFixed(2)),
     }).toMatchSnapshot();
+  });
+});
+
+describe("demo wallets", () => {
+  it("the default (liquid) demo has under 15% unmeasured volume; the illiquid one leans on the cross-pool tier", async () => {
+    const run = async (dir: string) => {
+      const { rec, get } = loadRecording(new URL(`../../fixtures/${dir}`, import.meta.url).pathname);
+      return (await analyzeWallet(rec.wallet, get, { now: rec.now })).totals;
+    };
+    const liquid = await run("demo-6kD1");
+    expect(liquid.unmeasuredNotionalUsd / liquid.notionalUsd).toBeLessThan(0.15);
+    expect(liquid.referenceMix["same-pool-peers"].notionalUsd / liquid.notionalUsd).toBeGreaterThan(0.5);
+    const illiquid = await run("demo-76xX");
+    expect(illiquid.referenceMix["cross-pool-peers"].fills).toBeGreaterThan(10);
+  });
+});
+
+describe("cross-pool fill checked by hand (Python, from the raw recorded responses)", () => {
+  it("STONK/SOL Orca sell at 2026-12-11T03:05:11Z", async () => {
+    const { rec, get } = loadRecording(new URL("../../fixtures/demo-76xX", import.meta.url).pathname);
+    const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
+    const f = r.fills.find((x) => x.txHash.startsWith("3Bg2m6codVft") && x.pool.dexId === "orca");
+    if (!f || f.status !== "measured") throw new Error("fill not measured");
+    expect(f.side).toBe("sell");
+    expect(f.reference.method).toBe("cross-pool-peers");
+    expect(f.reference.sampleSize).toBe(567);
+    expect(f.reference.quoteSampleSize).toBe(235);
+    expect(f.reference.windowSeconds).toBe(60);
+    expect(f.reference.tokenUsd).toBeCloseTo(0.056100890378010866, 12);
+    expect(f.reference.quoteUsd).toBeCloseTo(57.69409070188332, 9);
+    expect(f.reference.price).toBeCloseTo(0.0009723853811631276, 15);
+    expect(f.execPrice).toBeCloseTo(0.0009691604203651685, 15);
+    expect(f.slippageBps).toBeCloseTo(33.16545950229684, 6);
+    expect(f.costUsd).toBeCloseTo(6.623902485560163, 6);
+  });
+});
+
+describe("interval helpers", () => {
+  it("subtracts covered time from a needed window", () => {
+    expect(subtractIntervals({ from: 0, to: 100 }, [{ from: 20, to: 30 }, { from: 90, to: 200 }])).toEqual([
+      { from: 0, to: 19 },
+      { from: 31, to: 89 },
+    ]);
+    expect(subtractIntervals({ from: 0, to: 10 }, [{ from: 0, to: 10 }])).toEqual([]);
   });
 });

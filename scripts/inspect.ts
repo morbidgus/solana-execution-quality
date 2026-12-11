@@ -1,5 +1,5 @@
 import { analyzeWallet } from "../src/lib/analyze";
-import { loadRecording } from "../src/lib/testing/replay";
+import { loadRecording } from "../src/lib/replay";
 const { rec, get } = loadRecording(process.argv[2]!);
 const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
 const c: Record<string, number> = {};

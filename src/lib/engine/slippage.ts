@@ -1,5 +1,5 @@
 import { pickReference } from "./reference";
-import type { Candle, Fill, FillResult, MarketTrade, Reference } from "./types";
+import type { Candle, Fill, FillResult, MarketTrade, Reference, TokenMarket } from "./types";
 
 /**
  * Slippage of one fill against a reference price (both quote per base).
@@ -34,11 +34,12 @@ export function measure(
   trades: MarketTrade[] | undefined,
   candles: Candle[] | undefined,
   walletFills?: Fill[],
+  tokenMarket?: TokenMarket,
 ): FillResult {
   if (!(fill.execPrice > 0) || !Number.isFinite(fill.execPrice)) {
     return { ...fill, status: "unmeasured", reason: "bad-fill-data" };
   }
-  const r = pickReference(fill, trades, candles, walletFills);
+  const r = pickReference(fill, trades, candles, walletFills, tokenMarket);
   if (!r.ok) return { ...fill, status: "unmeasured", reason: r.reason };
   return measureWith(fill, r.reference);
 }

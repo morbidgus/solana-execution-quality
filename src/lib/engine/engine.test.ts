@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { byDex, byToken, overTime, totals } from "./aggregate";
-import { median, MIN_REFERENCE_TRADES, ownQuoteVolume, pickReference } from "./reference";
+import { coveredHalfWidth, median, MIN_REFERENCE_TRADES, ownQuoteVolume, pickReference } from "./reference";
 import { measure, slippage } from "./slippage";
-import type { Candle, Fill, FillResult, MarketTrade, PoolInfo } from "./types";
+import type { Candle, Fill, FillResult, MarketTrade, PoolInfo, TokenMarket, TokenTrade } from "./types";
 
 const POOL: PoolInfo = {
   address: "PooL1111111111111111111111111111111111111111",
@@ -95,7 +95,7 @@ describe("reference price", () => {
     const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 102 });
     const trades = [mkt(1.0, -50), mkt(1.0, 10), mkt(1.02, 20), mkt(5.0, 61), mkt(0.1, -61)];
     const r = pickReference(f, trades, undefined);
-    expect(r).toEqual({ ok: true, reference: { method: "trades-median", price: 1.0, sampleSize: 3 } });
+    expect(r).toEqual({ ok: true, reference: { method: "same-pool-peers", price: 1.0, sampleSize: 3, windowSeconds: 60, spread: expect.closeTo(0.01, 9) } });
   });
 
   it("leaves out the fill's own tx, the same wallet's other trades and anomalous trades", () => {
@@ -120,7 +120,7 @@ describe("reference price", () => {
       { t: T0, close: 1.0, volume: 10_000 }, // fill's minute
     ];
     const r = pickReference(f, [mkt(0.9, 0), mkt(0.9, 1)], candles);
-    expect(r).toEqual({ ok: true, reference: { method: "ohlcv-close", price: 1.0, sampleSize: 1 } });
+    expect(r).toEqual({ ok: true, reference: { method: "same-pool-candle", price: 1.0, sampleSize: 1 } });
   });
 
   it("does not use a candle from another minute", () => {
@@ -129,7 +129,7 @@ describe("reference price", () => {
     expect(r).toEqual({ ok: false, reason: "no-market-data" });
   });
 
-  it("rejects a candle that is mostly the wallet's own trades (quote-unit volume)", () => {
+  it("ignores a candle that is mostly the wallet's own trades (quote-unit volume)", () => {
     const a = fill({ side: "sell", baseAmount: 100, quoteAmount: 40, ts: T0 + 5 });
     const b = fill({ side: "sell", baseAmount: 100, quoteAmount: 40, ts: T0 + 50 });
     const other = fill({ side: "sell", baseAmount: 100, quoteAmount: 999, ts: T0 + 20, pool: POOL2 });
@@ -201,5 +201,123 @@ describe("aggregates", () => {
     expect(o.buckets[1]!.fills).toBe(0);
     expect(o.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(2.5, 9);
     expect(o.buckets.at(-1)!.unmeasured).toBe(1);
+  });
+});
+
+describe("cross-pool peers (tier 3)", () => {
+  // Fill: buy 1000 MEME for 1.1 SOL in POOL (MEME/SOL). SOL = $100 -> paid $0.11 per MEME.
+  const SOLM = "So11111111111111111111111111111111111111112";
+  const USDCM = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  const memeSol: PoolInfo = { ...POOL, name: "MEME / SOL", quote: { address: SOLM, symbol: "SOL", name: "Wrapped SOL" } };
+  const f = fill({ side: "buy", baseAmount: 1000, quoteAmount: 1.1, quoteUsd: 100, pool: memeSol, txHash: "own" });
+
+  const tt = (p: Partial<TokenTrade>): TokenTrade => ({
+    ts: f.ts,
+    txHash: `x-${Math.random()}`,
+    trader: "Other1111111111111111111111111111111111111",
+    pool: "OtherPooL111111111111111111111111111111111",
+    tokenUsd: 0.1,
+    otherAddress: SOLM,
+    otherUsd: 100,
+    anomalous: false,
+    ...p,
+  });
+  const covered = [{ from: f.ts - 60, to: f.ts + 60 }];
+
+  it("prices the fill against other pools, converted into the fill's quote with the market quote price", () => {
+    const market: TokenMarket = {
+      covered,
+      trades: [
+        tt({ tokenUsd: 0.1 }), // MEME/SOL elsewhere, SOL priced at $100
+        tt({ tokenUsd: 0.1, ts: f.ts - 30 }),
+        tt({ tokenUsd: 0.1, otherAddress: USDCM, otherUsd: 1 }), // MEME/USDC: counts for MEME, not for SOL
+        tt({ tokenUsd: 0.1, ts: f.ts + 20 }),
+      ],
+    };
+    const r = measure(f, [], [], [f], market);
+    if (r.status !== "measured") throw new Error(`expected measured, got ${r.reason}`);
+    expect(r.reference.method).toBe("cross-pool-peers");
+    expect(r.reference.sampleSize).toBe(4);
+    expect(r.reference.quoteSampleSize).toBe(3);
+    expect(r.reference.price).toBeCloseTo(0.001, 12); // $0.10 / $100 = 0.001 SOL per MEME
+    expect(r.slippageBps).toBeCloseTo(1000, 6); // paid 0.0011 vs 0.001
+    expect(r.costUsd).toBeCloseTo(10, 6); // 0.1 SOL over * $100
+  });
+
+  it("comes after the same-pool tiers", () => {
+    const market: TokenMarket = { covered, trades: [tt({}), tt({}), tt({})] };
+    const samePool = [mkt(0.0011, 1), mkt(0.0011, 2), mkt(0.0011, 3)];
+    const r = measure(f, samePool, [], [f], market);
+    expect(r.status === "measured" && r.reference.method).toBe("same-pool-peers");
+  });
+
+  it("leaves out the wallet's own trades, its own tx, the fill's own pool and anomalous trades", () => {
+    const market: TokenMarket = {
+      covered,
+      trades: [
+        tt({}),
+        tt({}),
+        tt({ trader: WALLET, tokenUsd: 9 }),
+        tt({ txHash: "own", tokenUsd: 9 }),
+        tt({ pool: memeSol.address, tokenUsd: 9 }),
+        tt({ anomalous: true, tokenUsd: 9 }),
+      ],
+    };
+    const r = measure(f, [], [], [f], market);
+    // only 2 usable peers -> not enough
+    expect(r.status === "unmeasured" && r.reason).toBe("no-market-data");
+  });
+
+  it("no cross-pool data stays unmeasured (never zero)", () => {
+    const r = measure(f, [], [], [f], { covered, trades: [] });
+    expect(r.status).toBe("unmeasured");
+    expect("costUsd" in r).toBe(false);
+  });
+
+  it("keeps the own-candle reason when cross-pool has nothing either", () => {
+    const candles = [{ t: Math.floor(f.ts / 60) * 60, close: 0.0011, volume: 1.2 }]; // fill is 1.1 of 1.2
+    const r = measure(f, [], candles, [f], { covered, trades: [] });
+    expect(r.status === "unmeasured" && r.reason).toBe("candle-is-own-trade");
+  });
+
+  it("without a market price for the quote token it is unmeasured (no-quote-conversion)", () => {
+    const market: TokenMarket = {
+      covered,
+      trades: [1, 2, 3].map(() => tt({ otherAddress: USDCM, otherUsd: 1 })), // nobody priced SOL
+    };
+    const r = measure(f, [], [], [f], market);
+    expect(r.status === "unmeasured" && r.reason).toBe("no-quote-conversion");
+  });
+
+  it("narrows the window symmetrically when the fetched data doesn't cover ±60s", () => {
+    expect(coveredHalfWidth(1000, [{ from: 940, to: 1060 }])).toBe(60);
+    expect(coveredHalfWidth(1000, [{ from: 990, to: 1060 }])).toBe(10);
+    expect(coveredHalfWidth(1000, [{ from: 900, to: 979 }, { from: 980, to: 1030 }])).toBe(30); // touching merge
+    expect(coveredHalfWidth(1000, [{ from: 1001, to: 1060 }])).toBe(-1);
+
+    // A trade 20s away is outside a 10s window and is not used.
+    const market: TokenMarket = {
+      covered: [{ from: f.ts - 10, to: f.ts + 60 }],
+      trades: [tt({}), tt({}), tt({ ts: f.ts + 5 }), tt({ ts: f.ts + 20, tokenUsd: 5 })],
+    };
+    const r = measure(f, [], [], [f], market);
+    if (r.status !== "measured") throw new Error("expected measured");
+    expect(r.reference.windowSeconds).toBe(10);
+    expect(r.reference.sampleSize).toBe(3);
+    expect(r.reference.tokenUsd).toBeCloseTo(0.1, 12);
+  });
+});
+
+describe("fast-market flag", () => {
+  it("flags fills whose reference prices spread more than 5% and totals them separately", () => {
+    const calm = [mkt(1.0, -1), mkt(1.0, 0), mkt(1.01, 1)];
+    const wild = [mkt(0.5, -1), mkt(0.8, 0), mkt(1.0, 1), mkt(1.5, 2), mkt(2.0, 3)];
+    const a = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 101 }), calm, undefined);
+    const b = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 50 }), wild, undefined);
+    const t = totals([a, b]);
+    expect(t.volatile.fills).toBe(1);
+    expect(t.volatile.notionalUsd).toBeCloseTo(50, 9);
+    expect(b.status === "measured" && b.reference.spread).toBeCloseTo(0.7, 9); // IQR 0.8..1.5 over median 1.0
+    expect(t.costUsd).toBeCloseTo((a.status === "measured" ? a.costUsd : 0) + t.volatile.costUsd, 9); // still in the net total
   });
 });

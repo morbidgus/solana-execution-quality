@@ -1,7 +1,8 @@
 // Replay a run recorded by scripts/capture.ts: every request path must have been recorded.
+// Used by the tests and by the offline demo mode (no network, no API key).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Fetcher } from "../analyze";
+import type { Fetcher } from "./analyze";
 
 export interface Recording {
   wallet: string;

@@ -1,65 +1,79 @@
-# Morning report (overnight run, 2026-12-11)
+# Morning report: session 2 (2026-12-11)
 
-All three phases are done and committed (`git log`: Phase 0 → 1 → 2). 27 tests pass, types check, and `next build` passes.
-The app works end to end locally against the live API. **Not deployed**: I didn't push to Vercel or any remote.
+All six decisions from MORNING v1 are done. **39 tests pass**, types check, and `next build` passes. Nothing was
+deployed or pushed.
 
-Try it: `yarn build && yarn start`, then open `http://localhost:3000/?wallet=76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j`
-(or click "Try an active trader"). An active wallet takes about 10–15 s (40–45 API calls).
+Try it: `yarn build && yarn start`, then open
+- `http://localhost:3000/?demo=1`: the offline demo (no key, no API calls), with the liquid wallet as default
+- `http://localhost:3000/?wallet=<any address>`: live
 
-## What works
+## What changed
 
-- **Phase 0:** every endpoint we need works on the Analyst plan, **including `/wallets/{w}/trades`**, so the
-  transfers fallback wasn't needed. Field names, units, timestamps, pagination and error cases are in
-  `docs/data-notes.md`. Raw responses are in `fixtures/phase0/`.
-- **Phase 1:** a pure TS engine in `src/lib/engine/`, plus an orchestrator (`src/lib/analyze.ts`) that takes an injectable
-  fetcher. `scripts/capture.ts` records a full live run (`fixtures/demo-76xX/`, 43 responses) and the tests replay it offline.
-- **Phase 2:** a single page (`src/components/App.tsx`) and `/api/report`. It has a summary (net hidden cost, bps,
-  measured vs. unmeasured counts and volume, gross cost vs. improvement), a cost-over-time chart, a worst-fills table with Solscan
-  links, per-token and per-DEX tables, unmeasured fills with reasons, and a method section. Every data panel is
-  attributed to CoinGecko. Caching: an in-memory response memo (history for 7 days, wallet lists for 2 min), Next fetch
-  cache hints, and a 2-min per-wallet report cache. Throttle: 200 ms between requests (≤300/min per server instance).
+1. **Cross-pool tier** (`src/lib/engine/reference.ts`, `analyze.ts`). Order: same-pool peers → same-pool candle
+   (own-volume rule kept) → **cross-pool peers** → unmeasured. Data comes from `/tokens/{base}/trades/range` (works on
+   Analyst; notes in `docs/data-notes.md`).
+   - **Who counts:** other traders' trades of the same base token in *other* pools within ±60s, at least 3. The
+     wallet's own trades, its own tx and anomalous trades are left out.
+   - **Price conversion:** each peer's token price in USD = its `volume_in_usd` ÷ token amount. That is converted into the
+     fill's quote token with the **market** USD price of the quote token, i.e. the median over ≥3 trades in the same window.
+     The fill's own USD figures are never used, because they're worked out from its own (possibly bad) price.
+   - **Busy windows:** the API pages newest first, so when a window can't be fetched in full, only the part held in
+     full counts. The window then shrinks **evenly around the fill**, so the sample isn't lopsided. This happened once on
+     the liquid demo, and the report shows a note.
+   - **Request budget:** at most 60 requests per report go to this tier.
+   - **New unmeasured reason:** `no-quote-conversion` (peers exist, but nobody priced the fill's quote token; e.g. STONK/SPYx).
+2. **Rules documented:** a Methodology section in the README (a table of all tiers and exclusions) and a collapsible
+   "Methodology" panel in the UI. Both are built from the same constants.
+3. **Reference column + reference mix:** the worst-fills table shows the tier, sample size and window for each fill. The
+   summary has a stacked bar of volume by tier with % and counts. Colors are validated categorical slots on the dark surface.
+4. **Demo wallets:** the default is now `6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo`, with **5.2% unmeasured volume**
+   (78% same-pool peers, 17% cross-pool), 8 DEXes and $115k. `76xX…` is kept as the "illiquid example". Both were
+   re-recorded (`fixtures/demo-6kD1`, `fixtures/demo-76xX`) and their snapshots updated. A test asserts the liquid
+   one stays under 15%.
+5. **Offline demo:** `?demo=1` → `/api/report?…&demo=1` replays the recordings (`src/lib/replay.ts`). There's a banner,
+   and only recorded wallets are accepted. The recordings are bundled into the function via `outputFileTracingIncludes`
+   (144 files traced). **Verified with `CG_KEY` blanked:** demo returns the recorded numbers, and live mode returns a clear 503.
+6. **Tests:**
+   - Cross-pool unit tests: conversion math, tier order, every exclusion, no cross-pool data → unmeasured with no cost,
+     own-candle reason kept, no-quote-conversion, symmetric narrowing.
+   - **An independently verified cross-pool fill:** STONK/SOL Orca sell at 03:05:11Z. Python on the raw recorded
+     responses gives 567 peers, 235 quote observations, 33.17 bps, $6.62; the TS engine matches to 6+ decimals.
 
-## Verified vs. assumed
+**CG_KEY:** read only in `src/app/api/report/route.ts` (`process.env.CG_KEY`, nodejs runtime) and the local
+scripts. There's no `NEXT_PUBLIC_` anywhere, and I grepped the whole `.next` build output: the key value appears 0 times.
 
-**Verified (with data, by hand or in tests):**
-- **The per-trade `price_*_in_usd` fields are worked out from the trade itself** (from$ == to$ == volume_in_usd on every
-  trade). Using them as "market price" would give ~0 slippage. That's why the engine compares quote-per-base ratios.
-- `kind` (buy/sell) matches "the pool's base token went to the trader" on every trade in the SOL/USDC fixture.
-- **OHLCV candle volume with `currency=token` is in quote-token units**, not USD (a STONK/SOL candle of 117.62 equals the
-  wallet's own ~117.7 SOL of sells that minute). The first version compared it to USD; I caught and fixed this before committing.
-- Two real SOL/USDC fills were computed independently in Python and the TS engine matches to 6+ decimals
-  (a buy at −3.87 bps, i.e. price improvement; a sell at +11.80 bps cost).
-- Sign on synthetic buys and sells, no data → unmeasured with no cost field, and buckets add up to the totals.
-- `trades/range` takes `from`/`to` as unix seconds (an ISO string with seconds is rejected), and `to` can't be in the future.
-  Wallet trades default to 7 days, and `from`+`to` must be given together (30 days worked).
+## Numbers now
 
-**Assumed / not verified:**
-- That ±60s median is a fair "market price". It includes other traders' own slippage and fees, but buys and sells
-  roughly balance around mid. LP fees are part of the measured cost (stated in the UI).
-- Minutes with no trades have no candle (looks that way, not confirmed in docs).
-- `pools/multi` takes up to 30 addresses (only tested with 2 plus the demo's 13). OHLCV `limit` max of 1000 comes from the docs, not tested.
-- On Vercel, each instance has its own throttle, so many concurrent instances could together exceed 300/min.
-  That's fine for a demo, not for real traffic.
-- `MIN_REFERENCE_TRADES = 3` and "a candle with >50% own volume is unusable" are my choices, not from your spec.
+| Wallet | Fills | Unmeasured vol. | Mix (peers / candle / cross / unmeasured) | Net cost | Avg |
+|---|---|---|---|---|---|
+| 6kD1… (liquid, default) | 82 | 5.2% | 65 / 0 / 11 / 6 | $96.15 | 8.8 bps |
+| 76xX… (illiquid) | 85 | 3.2% | 52 / 0 / 29 / 4 | $238.82 | 29.9 bps |
 
-## What blocked me / judgment calls (please check)
+76xX went from 33 unmeasured fills ($69 net) to 4 ($239). The cross-pool fills were its worst (30–50 bps on
+100–600 peers each, the same size as what the same-pool tier measures for its Meteora fills), so
+the jump is real cost that wasn't measurable before.
 
-1. **The demo wallet has 33 of 85 fills unmeasured** (about $44k of $82k volume), almost all on an illiquid STONK/SOL
-   Orca pool where the wallet is basically the only trader. That minute's candle *is* its own trades, so using it would
-   be the "missing data = zero slippage" mistake in disguise. I added the own-volume check (a deviation from "use that
-   minute's close"; it's stricter). An option for you: fall back to the **previous** minute's close (an arrival-price
-   benchmark), which would measure most of these. I didn't do it because it changes the spec's method.
-2. Busy pools (e.g. SOL/USDC Orca, ~100 trades per 2 minutes): a window is capped at 400 trades, newest first, and a note
-   appears in the report when that happens.
-3. Analysis is capped at the 150 most recent legs (3 wallet pages) to bound API calls and latency. A note appears when capped.
-4. Not deployed: deploying publishes the app and needs your Vercel account and env vars.
+## Found along the way (please check)
+
+1. **Launch-stage memecoins break the ±60s benchmark. This is the one decision you need to make.**
+   - **What I saw:** a sniper wallet (`Ctd7qXMWD9…`, pump.fun / PumpSwap / StonkFun) came out at **−555 bps**, i.e.
+     $1,474 of "price improvement" on $26k. It buys at launch and the price runs +50–100% within the minute, so the
+     median includes the pump.
+   - **What I did, without changing your method:** I added a **fast-market flag**. When the reference prices' IQR ÷ median
+     is above 5%, the fill gets a "⚠ fast market" tag and a callout gives the count and $ amount. Those fills **stay in
+     the net total**. On the demo wallets every fill is ≤2% spread. On Ctd7, the flagged fills hold −$1,239 of the −$1,474.
+   - **Your options:** (a) keep it as is, flagged but counted; (b) exclude flagged fills from the headline and show them
+     apart; or (c) use a before-the-fill-only window for those fills.
+2. **Fixed bug:** the cross-pool fetch could ask for a 1-second window (`from == to`), which the API rejects with
+   HTTP 400 and which failed the whole report for one wallet. It now widens the window by a second; re-checked live
+   (that wallet: 150 fills, 2.1% unmeasured).
+3. **Cost of a live report:** 60–150 requests now (the cross-pool tier adds up to 60), and 10–40 s. Still under the
+   300/min throttle per instance.
 
 ## Next 3 steps
 
-1. **Deploy to Vercel**: set `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1` (see README), then open
-   `/?wallet=76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j` on the deployed URL and check it finishes within the function limit.
-2. **Decide on the unmeasured fallback** (point 1 above). Either keep it strict, or add the previous-minute close as a
-   clearly labelled third method. Re-run `yarn capture` and update the test snapshot afterwards.
-3. **Polish for judges:** a "risk" callout (e.g. the worst DEX/token by bps, and the share of volume that was
-   unmeasurable), a short screen recording, and possibly an offline demo mode that replays `fixtures/demo-76xX` if the
-   API quota runs out during judging.
+1. **Decide on fast markets** (point 1 above). Option (b) is about 20 lines and changes no tests except the snapshot of a wallet we don't ship.
+2. **Deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check `/?demo=1` there first (it doesn't
+   need the key), then a live wallet, and the function duration for a 150-leg wallet.
+3. **Judge polish:** a one-line "risk" summary under the headline (worst DEX/token by bps), a screen recording of the
+   demo, and maybe a third recorded wallet showing the fast-market flag (`Ctd7…`; recording is ~56 requests).

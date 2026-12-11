@@ -1,9 +1,9 @@
 import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { byDex, byToken, overTime, totals } from "./engine/aggregate";
 import { minuteOf, WINDOW_SECONDS } from "./engine/reference";
-import { toCandle, toFill, toMarketTrade } from "./engine/normalize";
+import { toCandle, toFill, toMarketTrade, toTokenTrade } from "./engine/normalize";
 import { measure } from "./engine/slippage";
-import type { Candle, Fill, FillResult, MarketTrade, PoolInfo, Report } from "./engine/types";
+import type { Candle, Fill, FillResult, Interval, MarketTrade, PoolInfo, Report, TokenMarket, TokenTrade } from "./engine/types";
 
 /** GET a Coingecko API path (starting with /onchain/...) and return parsed JSON. Throws on HTTP errors. */
 export type Fetcher = (path: string) => Promise<unknown>;
@@ -19,6 +19,8 @@ export interface AnalyzeOptions {
   maxWindowPages?: number;
   /** Max in-flight requests. The fetcher does the per-minute throttling. */
   concurrency?: number;
+  /** Max requests spent on the cross-pool tier for one report. */
+  maxCrossPoolRequests?: number;
 }
 
 const NET = "/onchain/networks/solana";
@@ -30,7 +32,7 @@ export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeOptions): Promise<Report> {
   if (!SOLANA_ADDRESS.test(wallet)) throw new InputError("That doesn't look like a Solana wallet address.");
-  const o = { maxWalletPages: 3, maxFills: 150, maxWindowPages: 4, concurrency: 4, ...opts };
+  const o = { maxWalletPages: 3, maxFills: 150, maxWindowPages: 4, concurrency: 4, maxCrossPoolRequests: 60, ...opts };
   const notes: string[] = [];
   const run = limiter(o.concurrency);
 
@@ -131,12 +133,44 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
     ),
   );
 
-  // 6. Final measurement.
-  const results: FillResult[] = fills.map((f, i) =>
+  // 6. Second pass: same-pool trades + candles.
+  const secondPass: FillResult[] = fills.map((f, i) =>
     needCandles.has(f.pool.address) && firstPass[i]!.status === "unmeasured"
       ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills)
       : firstPass[i]!,
   );
+
+  // 7. Cross-pool peers (same base token, any other pool) for what is still unmeasured.
+  const needToken = new Map<string, Fill[]>();
+  secondPass.forEach((r, i) => {
+    if (r.status === "unmeasured" && r.reason !== "bad-fill-data") {
+      const f = fills[i]!;
+      const list = needToken.get(f.pool.base.address) ?? [];
+      list.push(f);
+      needToken.set(f.pool.base.address, list);
+    }
+  });
+  const budget = { left: o.maxCrossPoolRequests, narrowed: 0, exhausted: false };
+  const tokenMarkets = new Map<string, TokenMarket>();
+  await Promise.all(
+    [...needToken].map(([token, tf]) =>
+      run(async () => {
+        tokenMarkets.set(token, await fetchTokenMarket(get, token, tf, o.now, o.maxWindowPages + 1, budget));
+      }),
+    ),
+  );
+  if (budget.narrowed)
+    notes.push(`${budget.narrowed} cross-pool window(s) had too many trades to fetch in full; those fills used a narrower window centred on the fill.`);
+  if (budget.exhausted)
+    notes.push(`Stopped fetching cross-pool trades after ${o.maxCrossPoolRequests} requests; some fills may be unmeasured only for that reason.`);
+
+  const results: FillResult[] = fills.map((f, i) => {
+    const prev = secondPass[i]!;
+    const tm = tokenMarkets.get(f.pool.base.address);
+    return prev.status === "unmeasured" && tm
+      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills, tm)
+      : prev;
+  });
 
   const ts = results.map((r) => r.ts);
   return {
@@ -175,6 +209,81 @@ async function fetchCandles(get: Fetcher, poolAddr: string, fills: Fill[], notes
     while (i < minutes.length && minutes[i]! >= oldestCovered) i++;
   }
   return out;
+}
+
+/**
+ * Every trade of `token` (any pool) around the given fills, from /tokens/{t}/trades/range.
+ * Pages come newest first; when a busy window can't be fetched in full, only the part we hold
+ * completely is marked covered, and the reference narrows its window to match.
+ */
+async function fetchTokenMarket(
+  get: Fetcher,
+  token: string,
+  fills: Fill[],
+  now: number,
+  maxPages: number,
+  budget: { left: number; narrowed: number; exhausted: boolean },
+): Promise<TokenMarket> {
+  const covered: Interval[] = [];
+  const trades = new Map<string, TokenTrade>();
+  for (const f of [...fills].sort((a, b) => b.ts - a.ts)) {
+    const need = { from: f.ts - WINDOW_SECONDS, to: Math.min(f.ts + WINDOW_SECONDS, now - 1) };
+    for (const seg of subtractIntervals(need, covered)) {
+      let cursor: string | undefined;
+      let oldest = Infinity;
+      let complete = false;
+      for (let page = 0; page < maxPages; page++) {
+        if (budget.left <= 0) {
+          budget.exhausted = true;
+          break;
+        }
+        budget.left--;
+        // The API needs from < to; a 1-second leftover segment is widened by one second backwards.
+        const from = Math.min(seg.from, seg.to - 1);
+        const path =
+          `${NET}/tokens/${token}/trades/range?from=${from}&to=${seg.to}` +
+          (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+        const res = (await get(path)) as CgPage<CgWalletTrade>;
+        for (const t of res.data) {
+          const tt = toTokenTrade(t.attributes, token);
+          if (tt) trades.set(t.id, tt);
+          oldest = Math.min(oldest, toUnixSafe(t.attributes.block_timestamp));
+        }
+        cursor = res.meta?.next_cursor;
+        if (!cursor) {
+          complete = true;
+          break;
+        }
+      }
+      if (complete) covered.push(seg);
+      else if (Number.isFinite(oldest) && oldest + 1 <= seg.to) {
+        // The oldest second may be only partly fetched, so it is not counted as covered.
+        covered.push({ from: oldest + 1, to: seg.to });
+        budget.narrowed++;
+      }
+    }
+  }
+  return { trades: [...trades.values()], covered };
+}
+
+const toUnixSafe = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+
+/** Parts of `need` not inside any of `have` (integer seconds, closed intervals). */
+export function subtractIntervals(need: Interval, have: Interval[]): Interval[] {
+  let parts: Interval[] = [need];
+  for (const h of have) {
+    const next: Interval[] = [];
+    for (const p of parts) {
+      if (h.to < p.from || h.from > p.to) {
+        next.push(p);
+        continue;
+      }
+      if (h.from > p.from) next.push({ from: p.from, to: h.from - 1 });
+      if (h.to < p.to) next.push({ from: h.to + 1, to: p.to });
+    }
+    parts = next;
+  }
+  return parts.filter((p) => p.from <= p.to);
 }
 
 export function parsePools(res: CgPoolsMulti): PoolInfo[] {

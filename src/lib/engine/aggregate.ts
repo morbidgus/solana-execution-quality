@@ -1,3 +1,4 @@
+import { VOLATILE_SPREAD } from "./reference";
 import type { Bucket, FillResult, Report, TimeBucket } from "./types";
 
 function emptyBucket(key: string, label: string): Bucket {
@@ -108,5 +109,36 @@ export function totals(fills: FillResult[]): Report["totals"] {
     grossCostUsd: measured.reduce((s, f) => s + Math.max(0, f.costUsd), 0),
     improvementUsd: measured.reduce((s, f) => s + Math.max(0, -f.costUsd), 0),
     avgBps: measuredNotionalUsd > 0 ? (costUsd / measuredNotionalUsd) * 1e4 : null,
+    referenceMix: referenceMix(fills),
+    volatile: volatileTotals(measured),
   };
+}
+
+export const isVolatile = (f: FillResult): boolean =>
+  f.status === "measured" && (f.reference.spread ?? 0) > VOLATILE_SPREAD;
+
+function volatileTotals(measured: FillResult[]) {
+  const v = { fills: 0, notionalUsd: 0, costUsd: 0 };
+  for (const f of measured) {
+    if (f.status !== "measured" || !isVolatile(f)) continue;
+    v.fills += 1;
+    v.notionalUsd += f.notionalUsd;
+    v.costUsd += f.costUsd;
+  }
+  return v;
+}
+
+export function referenceMix(fills: FillResult[]): Report["totals"]["referenceMix"] {
+  const mix: Report["totals"]["referenceMix"] = {
+    "same-pool-peers": { fills: 0, notionalUsd: 0 },
+    "same-pool-candle": { fills: 0, notionalUsd: 0 },
+    "cross-pool-peers": { fills: 0, notionalUsd: 0 },
+    unmeasured: { fills: 0, notionalUsd: 0 },
+  };
+  for (const f of fills) {
+    const m = mix[f.status === "measured" ? f.reference.method : "unmeasured"];
+    m.fills += 1;
+    m.notionalUsd += f.notionalUsd;
+  }
+  return mix;
 }

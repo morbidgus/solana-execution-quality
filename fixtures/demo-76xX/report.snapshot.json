@@ -1,6 +1,6 @@
 {
   "wallet": "76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j",
-  "generatedAt": 1796958698,
+  "generatedAt": 1796959465,
   "window": {
     "from": 1796830789,
     "to": 1796958380
@@ -8,27 +8,45 @@
   "totals": {
     "fills": 85,
     "txs": 32,
-    "measured": 52,
-    "unmeasured": 33,
+    "measured": 81,
+    "unmeasured": 4,
     "notionalUsd": 82567.84984134814,
-    "measuredNotionalUsd": 38342.619821628694,
-    "unmeasuredNotionalUsd": 44225.23001971945,
-    "costUsd": 69.26615823540824,
-    "grossCostUsd": 72.04005698182017,
+    "measuredNotionalUsd": 79939.40007587151,
+    "unmeasuredNotionalUsd": 2628.449765476631,
+    "costUsd": 238.8241231888524,
+    "grossCostUsd": 241.59802193526428,
     "improvementUsd": 2.773898746411913,
-    "avgBps": 18.065056210983236
+    "avgBps": 29.87564617224815,
+    "referenceMix": {
+      "same-pool-peers": {
+        "fills": 52,
+        "notionalUsd": 38342.619821628694
+      },
+      "same-pool-candle": {
+        "fills": 0,
+        "notionalUsd": 0
+      },
+      "cross-pool-peers": {
+        "fills": 29,
+        "notionalUsd": 41596.780254242796
+      },
+      "unmeasured": {
+        "fills": 4,
+        "notionalUsd": 2628.449765476616
+      }
+    }
   },
   "byToken": [
     {
       "key": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
       "label": "STONK",
       "fills": 70,
-      "measured": 37,
-      "unmeasured": 33,
+      "measured": 66,
+      "unmeasured": 4,
       "notionalUsd": 66040.18809963275,
-      "measuredNotionalUsd": 21814.958079913373,
-      "costUsd": 66.2794173625815,
-      "avgBps": 30.38255545565765
+      "measuredNotionalUsd": 63411.73833415615,
+      "costUsd": 235.8373823160257,
+      "avgBps": 37.19143939458825
     },
     {
       "key": "So11111111111111111111111111111111111111112",
@@ -66,37 +84,37 @@
   ],
   "byDex": [
     {
+      "key": "orca",
+      "label": "Orca",
+      "fills": 38,
+      "measured": 38,
+      "unmeasured": 0,
+      "notionalUsd": 41407.101638863445,
+      "measuredNotionalUsd": 41407.101638863445,
+      "costUsd": 170.22679407701207,
+      "avgBps": 41.110531126197536
+    },
+    {
       "key": "meteora",
       "label": "Meteora",
       "fills": 20,
-      "measured": 19,
-      "unmeasured": 1,
+      "measured": 20,
+      "unmeasured": 0,
       "notionalUsd": 19257.609953111645,
-      "measuredNotionalUsd": 17915.469656867826,
-      "costUsd": 55.328344861967764,
-      "avgBps": 30.882999955715846
+      "measuredNotionalUsd": 19257.609953111645,
+      "costUsd": 57.07747515129013,
+      "avgBps": 29.63891951818639
     },
     {
       "key": "raydium-clmm",
       "label": "Raydium (CLMM)",
       "fills": 15,
-      "measured": 10,
-      "unmeasured": 5,
-      "notionalUsd": 7287.808651927531,
-      "measuredNotionalUsd": 3806.951236340097,
-      "costUsd": 5.6095953720155665,
-      "avgBps": 14.735138497356969
-    },
-    {
-      "key": "orca",
-      "label": "Orca",
-      "fills": 38,
       "measured": 11,
-      "unmeasured": 27,
-      "notionalUsd": 41407.101638863445,
-      "measuredNotionalUsd": 2004.8693309752923,
-      "costUsd": 5.289364406672315,
-      "avgBps": 26.38258925383053
+      "unmeasured": 4,
+      "notionalUsd": 7287.808651927531,
+      "measuredNotionalUsd": 4659.358886450916,
+      "costUsd": 8.481000365797565,
+      "avgBps": 18.202075805879026
     },
     {
       "key": "zerofi",
@@ -150,14 +168,14 @@
         "key": "1796828400",
         "label": "12-09 15:00",
         "fills": 51,
-        "measured": 31,
-        "unmeasured": 20,
+        "measured": 48,
+        "unmeasured": 3,
         "notionalUsd": 45674.47579991902,
-        "measuredNotionalUsd": 18683.383655359998,
-        "costUsd": 33.40100476013134,
-        "avgBps": 17.87738526182278,
+        "measuredNotionalUsd": 43762.14365564918,
+        "costUsd": 141.30731672087117,
+        "avgBps": 32.28985257961193,
         "start": 1796828400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796832000",
@@ -170,7 +188,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796832000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796835600",
@@ -183,7 +201,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796835600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796839200",
@@ -196,7 +214,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796839200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796842800",
@@ -209,7 +227,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796842800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796846400",
@@ -222,7 +240,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796846400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796850000",
@@ -235,7 +253,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796850000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796853600",
@@ -248,7 +266,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796853600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796857200",
@@ -261,7 +279,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796857200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796860800",
@@ -274,7 +292,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796860800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796864400",
@@ -287,7 +305,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796864400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796868000",
@@ -300,7 +318,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796868000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796871600",
@@ -313,7 +331,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796871600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796875200",
@@ -326,7 +344,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796875200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796878800",
@@ -339,7 +357,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796878800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796882400",
@@ -352,7 +370,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796882400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796886000",
@@ -365,7 +383,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796886000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796889600",
@@ -378,7 +396,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796889600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796893200",
@@ -391,7 +409,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796893200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796896800",
@@ -404,7 +422,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796896800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796900400",
@@ -417,7 +435,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796900400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796904000",
@@ -430,7 +448,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796904000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796907600",
@@ -443,7 +461,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796907600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796911200",
@@ -456,7 +474,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796911200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796914800",
@@ -469,7 +487,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796914800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796918400",
@@ -482,7 +500,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796918400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796922000",
@@ -495,7 +513,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796922000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796925600",
@@ -508,7 +526,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796925600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796929200",
@@ -521,7 +539,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796929200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796932800",
@@ -534,7 +552,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796932800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796936400",
@@ -547,7 +565,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796936400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796940000",
@@ -560,7 +578,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796940000,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796943600",
@@ -573,7 +591,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796943600,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796947200",
@@ -586,7 +604,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796947200,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796950800",
@@ -599,7 +617,7 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796950800,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796954400",
@@ -612,20 +630,20 @@
         "costUsd": 0,
         "avgBps": null,
         "start": 1796954400,
-        "cumulativeCostUsd": 33.40100476013134
+        "cumulativeCostUsd": 141.30731672087117
       },
       {
         "key": "1796958000",
         "label": "12-11 03:00",
         "fills": 34,
-        "measured": 21,
-        "unmeasured": 13,
+        "measured": 33,
+        "unmeasured": 1,
         "notionalUsd": 36893.37404142908,
-        "measuredNotionalUsd": 19659.236166268704,
-        "costUsd": 35.86515347527691,
-        "avgBps": 18.243411479442067,
+        "measuredNotionalUsd": 36177.256420222315,
+        "costUsd": 97.51680646798124,
+        "avgBps": 26.955279674959385,
         "start": 1796958000,
-        "cumulativeCostUsd": 69.26615823540826
+        "cumulativeCostUsd": 238.8241231888524
       }
     ]
   },
@@ -659,9 +677,10 @@
       "quoteUsd": 1.001813969719824,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 57.58065068012,
-        "sampleSize": 16
+        "sampleSize": 16,
+        "windowSeconds": 60
       },
       "slippageBps": 6.084801232440533,
       "costUsd": 0.6082827530735394
@@ -693,8 +712,18 @@
       "execPrice": 0.0009646198734479723,
       "notionalUsd": 1843.3753564963158,
       "quoteUsd": 57.56865370307446,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009688260046042981,
+        "sampleSize": 455,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05588520838737866,
+        "quoteUsd": 57.68343141264474,
+        "quoteSampleSize": 161
+      },
+      "slippageBps": 43.41472190399891,
+      "costUsd": 8.037858987963842
     },
     {
       "id": "solana_480045119_5pEU2jhiLgA5G6btq7Ezfwx9HQdi66KDmbFd52npCe8H527sLNYg8YTm88nxvLmXFtwZf9Y5X8JdRd4fZUzhz35D_30_1796958384",
@@ -725,9 +754,10 @@
       "quoteUsd": 57.691506017490035,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009713996134496144,
-        "sampleSize": 113
+        "sampleSize": 113,
+        "windowSeconds": 60
       },
       "slippageBps": 58.21117084512249,
       "costUsd": 6.74197701469164
@@ -761,9 +791,10 @@
       "quoteUsd": 1.000002404519947,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.05606647596031044,
-        "sampleSize": 9
+        "sampleSize": 9,
+        "windowSeconds": 60
       },
       "slippageBps": 63.92806182616484,
       "costUsd": 1.49103958011721
@@ -795,8 +826,18 @@
       "execPrice": 0.0009655804968750001,
       "notionalUsd": 1991.9478920118304,
       "quoteUsd": 57.56009303917438,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009692250553690706,
+        "sampleSize": 423,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05590822700479858,
+        "quoteUsd": 57.68343141264474,
+        "quoteSampleSize": 165
+      },
+      "slippageBps": 37.602809315353035,
+      "costUsd": 7.518555556034073
     },
     {
       "id": "solana_480045034_2nWceZETwTcXoJmJZDqTW1H8QnnsPhr2mxJMPTfu6VejuKm4Xt8EmLHPBRwpoHMmHfmXxz6be6HncXH28WUZsUfv_36_1796958370",
@@ -825,8 +866,18 @@
       "execPrice": 0.0009664243316747572,
       "notionalUsd": 1374.9274523723752,
       "quoteUsd": 57.5524029649706,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009701135173341615,
+        "sampleSize": 476,
+        "windowSeconds": 60,
+        "tokenUsd": 0.055966813695047656,
+        "quoteUsd": 57.69099460529375,
+        "quoteSampleSize": 200
+      },
+      "slippageBps": 38.02839145610532,
+      "costUsd": 5.248587472154499
     },
     {
       "id": "solana_480045034_2nWceZETwTcXoJmJZDqTW1H8QnnsPhr2mxJMPTfu6VejuKm4Xt8EmLHPBRwpoHMmHfmXxz6be6HncXH28WUZsUfv_33_1796958370",
@@ -857,9 +908,10 @@
       "quoteUsd": 1.000462761646988,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 705.6438392830973,
-        "sampleSize": 11
+        "sampleSize": 11,
+        "windowSeconds": 60
       },
       "slippageBps": 1.6773771836508213,
       "costUsd": 0.14300490166245006
@@ -891,8 +943,18 @@
       "execPrice": 0.00007903334358638744,
       "notionalUsd": 852.4076501108198,
       "quoteUsd": 705.8519663268738,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.00007929957387821992,
+        "sampleSize": 475,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05596981525898982,
+        "quoteUsd": 705.8022196303662,
+        "quoteSampleSize": 3
+      },
+      "slippageBps": 33.57272666323884,
+      "costUsd": 2.8714049937819985
     },
     {
       "id": "solana_480044961_3jFBL6YWujip9M5euEuAaD29fTcaLBLmmcCTKa3gVtWEJCMH5qnhJwHnxeohvR1478GENNcMA5j7KNz3Xpj1vDzh_29_1796958351",
@@ -923,9 +985,10 @@
       "quoteUsd": 57.69621883410025,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009714004501777006,
-        "sampleSize": 147
+        "sampleSize": 147,
+        "windowSeconds": 60
       },
       "slippageBps": 45.71565884264016,
       "costUsd": 3.951915521896192
@@ -957,8 +1020,18 @@
       "execPrice": 0.0009671120596516928,
       "notionalUsd": 1367.8181544008235,
       "quoteUsd": 57.549342527764686,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000970443555130859,
+        "sampleSize": 497,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05598597756372891,
+        "quoteUsd": 57.691122031491574,
+        "quoteSampleSize": 207
+      },
+      "slippageBps": 34.329616200264276,
+      "costUsd": 4.711842802734797
     },
     {
       "id": "solana_480044912_2x9b6Raqi1SyA4Dne2iqnS4zZKSjkUV3vCkqZv3FbHzFQaXQK6WoR1By3qqoPpAZWv3chpPpvRBb4ubM65p6D3Rz_24_1796958343",
@@ -989,9 +1062,10 @@
       "quoteUsd": 57.732013550803615,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009732565702541861,
-        "sampleSize": 156
+        "sampleSize": 156,
+        "windowSeconds": 60
       },
       "slippageBps": 43.964847477536786,
       "costUsd": 2.543420420806741
@@ -1023,8 +1097,18 @@
       "execPrice": 0.0009678085728178368,
       "notionalUsd": 1408.842480269225,
       "quoteUsd": 57.54679232264591,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000970517870066335,
+        "sampleSize": 520,
+        "windowSeconds": 60,
+        "tokenUsd": 0.055990264875740214,
+        "quoteUsd": 57.691122031491574,
+        "quoteSampleSize": 219
+      },
+      "slippageBps": 27.915995491283766,
+      "costUsd": 3.9439339168565604
     },
     {
       "id": "solana_480044835_2pctnETLg7jqF4iAHzok3z1PXX4DethFoFmrMhL7dPXTA2zoWUELuK5kyWywnz6VRm7B4rstRnEmHeBwyB7g5Dqm_212_1796958329",
@@ -1055,9 +1139,10 @@
       "quoteUsd": 0.9995619947794203,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.05606666616655842,
-        "sampleSize": 12
+        "sampleSize": 12,
+        "windowSeconds": 60
       },
       "slippageBps": 27.417318523026672,
       "costUsd": 0.8284939264030164
@@ -1089,8 +1174,18 @@
       "execPrice": 0.0009684120477842436,
       "notionalUsd": 995.9732578679474,
       "quoteUsd": 57.54589356713994,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009710326421887661,
+        "sampleSize": 581,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05602033552001244,
+        "quoteUsd": 57.69150601749003,
+        "quoteSampleSize": 246
+      },
+      "slippageBps": 26.987706598776445,
+      "costUsd": 2.695177071159588
     },
     {
       "id": "solana_480044835_2pctnETLg7jqF4iAHzok3z1PXX4DethFoFmrMhL7dPXTA2zoWUELuK5kyWywnz6VRm7B4rstRnEmHeBwyB7g5Dqm_21_1796958329",
@@ -1121,9 +1216,10 @@
       "quoteUsd": 57.68343141264473,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009732565817492039,
-        "sampleSize": 167
+        "sampleSize": 167,
+        "windowSeconds": 60
       },
       "slippageBps": 34.23565685722203,
       "costUsd": 3.2166867393142287
@@ -1157,9 +1253,10 @@
       "quoteUsd": 1.0016560947602906,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 57.5898364472637,
-        "sampleSize": 127
+        "sampleSize": 127,
+        "windowSeconds": 60
       },
       "slippageBps": 0.3085076730031658,
       "costUsd": 0.06901289236999329
@@ -1191,8 +1288,18 @@
       "execPrice": 0.0009691604203651685,
       "notionalUsd": 1990.605318807584,
       "quoteUsd": 57.69517467574419,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009723853811631276,
+        "sampleSize": 567,
+        "windowSeconds": 60,
+        "tokenUsd": 0.056100890378010866,
+        "quoteUsd": 57.69409070188332,
+        "quoteSampleSize": 235
+      },
+      "slippageBps": 33.16545950229684,
+      "costUsd": 6.623902485560163
     },
     {
       "id": "solana_480044755_3HpuwviXNUXbFGyVyjsL7XftBhK5ooVeFjR1R6kpSVbrSfsxhMmLE11huZ82x6A3PssBPfqgnPQETwWaWMy8dvcQ_26_1796958337",
@@ -1221,8 +1328,18 @@
       "execPrice": 0.0009699128740335763,
       "notionalUsd": 1013.1849979877763,
       "quoteUsd": 57.688007751360196,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009730700597618784,
+        "sampleSize": 599,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05614039228718883,
+        "quoteUsd": 57.69409070188332,
+        "quoteSampleSize": 246
+      },
+      "slippageBps": 32.44561577688195,
+      "costUsd": 3.2980418153168163
     },
     {
       "id": "solana_480044755_3HpuwviXNUXbFGyVyjsL7XftBhK5ooVeFjR1R6kpSVbrSfsxhMmLE11huZ82x6A3PssBPfqgnPQETwWaWMy8dvcQ_21_1796958337",
@@ -1253,9 +1370,10 @@
       "quoteUsd": 57.69099460529375,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009751328100068359,
-        "sampleSize": 165
+        "sampleSize": 165,
+        "windowSeconds": 60
       },
       "slippageBps": 28.35334937856904,
       "costUsd": 2.790711455296586
@@ -1289,9 +1407,10 @@
       "quoteUsd": 57.759940339297515,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009751328936975069,
-        "sampleSize": 172
+        "sampleSize": 172,
+        "windowSeconds": 60
       },
       "slippageBps": 21.534321486629945,
       "costUsd": 4.851563568781483
@@ -1325,9 +1444,10 @@
       "quoteUsd": 0.9996131482727011,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.056242033883476275,
-        "sampleSize": 118
+        "sampleSize": 118,
+        "windowSeconds": 60
       },
       "slippageBps": 29.6920449093781,
       "costUsd": 0.3398684571755362
@@ -1361,9 +1481,10 @@
       "quoteUsd": 0.995770118519457,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 705.7700969751933,
-        "sampleSize": 35
+        "sampleSize": 35,
+        "windowSeconds": 60
       },
       "slippageBps": 2.1284316607530713,
       "costUsd": 0.15245319039969
@@ -1396,7 +1517,7 @@
       "notionalUsd": 716.1176212067729,
       "quoteUsd": 702.6351901762979,
       "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "reason": "no-quote-conversion"
     },
     {
       "id": "solana_480044627_3xSFuFXYV5RreTuWCsx78XBesJstL8ch4ZA6svs6rkKiug6NxnMcSRJfQdodtAQ5PREvVshzBEvUpPKPmGC6tKML_30_1796958283",
@@ -1425,8 +1546,18 @@
       "execPrice": 0.0009705189418910308,
       "notionalUsd": 1403.171159199589,
       "quoteUsd": 57.58303000132069,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009750059531549883,
+        "sampleSize": 547,
+        "windowSeconds": 60,
+        "tokenUsd": 0.0562491881022209,
+        "quoteUsd": 57.69112272618037,
+        "quoteSampleSize": 237
+      },
+      "slippageBps": 46.0203473572457,
+      "costUsd": 6.487297181774916
     },
     {
       "id": "solana_480044574_3guE8yduc1qtQvzERPaYdNkeVgyMiLqHE4jm3yoMkw93qM1dKN9GkXBwmhH3SvwBMCPHs2UQ4qC5Sg2Uw6yMnKNq_95826411_1796958269",
@@ -1457,9 +1588,10 @@
       "quoteUsd": 1.0011160872017524,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 57.60378448372326,
-        "sampleSize": 7
+        "sampleSize": 7,
+        "windowSeconds": 60
       },
       "slippageBps": 6.6024971598110875,
       "costUsd": 0.6576894975987445
@@ -1493,9 +1625,10 @@
       "quoteUsd": 1.0012515067645689,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 57.57359845375238,
-        "sampleSize": 37
+        "sampleSize": 37,
+        "windowSeconds": 60
       },
       "slippageBps": 2.7152440956095822,
       "costUsd": 0.3379579560109532
@@ -1527,8 +1660,18 @@
       "execPrice": 0.0009711345906957765,
       "notionalUsd": 1096.1435527460505,
       "quoteUsd": 57.57624218589993,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009751329895416117,
+        "sampleSize": 499,
+        "windowSeconds": 60,
+        "tokenUsd": 0.056256516973992275,
+        "quoteUsd": 57.69112272618037,
+        "quoteSampleSize": 231
+      },
+      "slippageBps": 41.00362605632675,
+      "costUsd": 4.513091345072392
     },
     {
       "id": "solana_480044574_3guE8yduc1qtQvzERPaYdNkeVgyMiLqHE4jm3yoMkw93qM1dKN9GkXBwmhH3SvwBMCPHs2UQ4qC5Sg2Uw6yMnKNq_30_1796958271",
@@ -1559,9 +1702,10 @@
       "quoteUsd": 57.702308141869786,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009770281536480702,
-        "sampleSize": 160
+        "sampleSize": 160,
+        "windowSeconds": 60
       },
       "slippageBps": 49.37064768133148,
       "costUsd": 4.45671302543191
@@ -1595,9 +1739,10 @@
       "quoteUsd": 57.5790550008523,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009788791137840477,
-        "sampleSize": 11
+        "sampleSize": 11,
+        "windowSeconds": 60
       },
       "slippageBps": 35.03204635308171,
       "costUsd": 1.2194567139981545
@@ -1629,8 +1774,18 @@
       "execPrice": 0.0009716854162398027,
       "notionalUsd": 1179.6229816832674,
       "quoteUsd": 57.57905500085229,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009763822650163254,
+        "sampleSize": 439,
+        "windowSeconds": 60,
+        "tokenUsd": 0.056331486957562155,
+        "quoteUsd": 57.69409070188332,
+        "quoteSampleSize": 207
+      },
+      "slippageBps": 48.10460968833925,
+      "costUsd": 5.701959364294671
     },
     {
       "id": "solana_480044537_3jxx57iZyfHV82XStQ6pPovVZ6qcTRtRSA99m6GCkDTmvCWukkhvuwopXNUcG7C3WL35NNDHTT6P9XsdVyToZk4m_21_1796958265",
@@ -1661,9 +1816,10 @@
       "quoteUsd": 57.69409070188331,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009770281553836621,
-        "sampleSize": 146
+        "sampleSize": 146,
+        "windowSeconds": 60
       },
       "slippageBps": 34.00509908937957,
       "costUsd": 2.442035003893427
@@ -1697,9 +1853,10 @@
       "quoteUsd": 1.0009637589348095,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 57.60462852532362,
-        "sampleSize": 8
+        "sampleSize": 8,
+        "windowSeconds": 60
       },
       "slippageBps": 10.431035202729367,
       "costUsd": 1.0420482268643274
@@ -1733,9 +1890,10 @@
       "quoteUsd": 1.000947276947652,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.056401254182054,
-        "sampleSize": 7
+        "sampleSize": 7,
+        "windowSeconds": 60
       },
       "slippageBps": 27.805035441522797,
       "costUsd": 0.7026086539771464
@@ -1769,9 +1927,10 @@
       "quoteUsd": 57.6347145782825,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.000977028291971732,
-        "sampleSize": 109
+        "sampleSize": 109,
+        "windowSeconds": 60
       },
       "slippageBps": -13.606324733791597,
       "costUsd": -2.7217860244860574
@@ -1803,8 +1962,18 @@
       "execPrice": 0.0010026827201813182,
       "notionalUsd": 1182.2888416641795,
       "quoteUsd": 62.739599190267754,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009977542578281642,
+        "sampleSize": 138,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06260032695649151,
+        "quoteUsd": 62.74122757717432,
+        "quoteSampleSize": 41
+      },
+      "slippageBps": 49.395553208481346,
+      "costUsd": 5.811276019239923
     },
     {
       "id": "solana_479452739_29aYzdHArFHDpopZQMDXKKhUi64o9E56Cn1zivtjSXCCTqUvbYgY69eLfXAeWKbPTPvZC5aGmNHTbLq1we6yrWG3_30_1796831324",
@@ -1835,9 +2004,10 @@
       "quoteUsd": 1.0020491675951857,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.9996476512317995,
-        "sampleSize": 193
+        "sampleSize": 193,
+        "windowSeconds": 60
       },
       "slippageBps": 0.015860434930375554,
       "costUsd": 0.0022907330021787816
@@ -1871,9 +2041,10 @@
       "quoteUsd": 1.001543069956181,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.06255941428863362,
-        "sampleSize": 26
+        "sampleSize": 26,
+        "windowSeconds": 60
       },
       "slippageBps": 18.370997834293487,
       "costUsd": 0.1543263149330307
@@ -1905,8 +2076,18 @@
       "execPrice": 0.0010021986405921591,
       "notionalUsd": 1098.8425664413062,
       "quoteUsd": 62.728183442203346,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009971791040580549,
+        "sampleSize": 169,
+        "windowSeconds": 60,
+        "tokenUsd": 0.0625909073061505,
+        "quoteUsd": 62.76796921579547,
+        "quoteSampleSize": 58
+      },
+      "slippageBps": 50.33736180067416,
+      "costUsd": 5.50358001306209
     },
     {
       "id": "solana_479452679_oe6WZZLwiWwtj43qiLpvqaGij5SHh1vzLMTKLb9TN2GJGeotR8GLnHpF5AYuT2QvXoxDhFgvL7BwzgAi5FR34xS_21_1796831312",
@@ -1937,9 +2118,10 @@
       "quoteUsd": 1.0018749041007229,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.9996438591215626,
-        "sampleSize": 221
+        "sampleSize": 221,
+        "windowSeconds": 60
       },
       "slippageBps": 0.05841307032824907,
       "costUsd": 0.008435138793977351
@@ -1973,9 +2155,10 @@
       "quoteUsd": 1.0008603606401205,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.06253344465905737,
-        "sampleSize": 29
+        "sampleSize": 29,
+        "windowSeconds": 60
       },
       "slippageBps": 22.522306117891965,
       "costUsd": 0.7079924978214176
@@ -2009,9 +2192,10 @@
       "quoteUsd": 62.75958972626383,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009966204711408713,
-        "sampleSize": 28
+        "sampleSize": 28,
+        "windowSeconds": 60
       },
       "slippageBps": 37.55229381887296,
       "costUsd": 4.220407472464633
@@ -2045,9 +2229,10 @@
       "quoteUsd": 1.0018738492221386,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.9996437667068601,
-        "sampleSize": 219
+        "sampleSize": 219,
+        "windowSeconds": 60
       },
       "slippageBps": 0.04695960392458161,
       "costUsd": 0.001481012917690952
@@ -2079,8 +2264,18 @@
       "execPrice": 0.001001732446508408,
       "notionalUsd": 1171.436519055633,
       "quoteUsd": 62.72666847947332,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009969137951563538,
+        "sampleSize": 183,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06257858694211745,
+        "quoteUsd": 62.772315165227255,
+        "quoteSampleSize": 57
+      },
+      "slippageBps": 48.335687352970446,
+      "costUsd": 5.634981861741627
     },
     {
       "id": "solana_479452560_5GgZYYRP5U1eBEpsz6Qgua6CuVQPGHzbWDjv93xcvp8rZfAz2dYbEqG1Vwskrk4wPJ2UGvXf6SuDYV2NN3zekUCQ_210_1796831285",
@@ -2111,9 +2306,10 @@
       "quoteUsd": 62.726668479473325,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009967635363667567,
-        "sampleSize": 14
+        "sampleSize": 14,
+        "windowSeconds": 60
       },
       "slippageBps": 24.724306336790598,
       "costUsd": 0.6697936240984834
@@ -2147,9 +2343,10 @@
       "quoteUsd": 1.0018488565870025,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.99964408003629,
-        "sampleSize": 228
+        "sampleSize": 228,
+        "windowSeconds": 60
       },
       "slippageBps": 0.042147228792320746,
       "costUsd": 0.006086113230977137
@@ -2181,8 +2378,18 @@
       "execPrice": 0.0010012363431456705,
       "notionalUsd": 1287.376652005547,
       "quoteUsd": 62.72666847947332,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009966005686935743,
+        "sampleSize": 183,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06255699595284175,
+        "quoteUsd": 62.770379546187286,
+        "quoteSampleSize": 60
+      },
+      "slippageBps": 46.51587203259545,
+      "costUsd": 5.960618423860177
     },
     {
       "id": "solana_479452455_1gSDtuLWH5sANKkiNa3yFCuxBZ1vuZRDSc9dE2rtVaQ3ETitXwTYjEqnXX313WQ2krqNZfdYiWdr2H5Jwx4UZHT_27_1796831263",
@@ -2213,9 +2420,10 @@
       "quoteUsd": 62.80507004367664,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009966204711408713,
-        "sampleSize": 28
+        "sampleSize": 28,
+        "windowSeconds": 60
       },
       "slippageBps": 29.41531743970557,
       "costUsd": 1.8637083893120545
@@ -2249,9 +2457,10 @@
       "quoteUsd": 1.0018498953861494,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.99964408003629,
-        "sampleSize": 226
+        "sampleSize": 226,
+        "windowSeconds": 60
       },
       "slippageBps": 0.05251599534519518,
       "costUsd": 0.0101111788280757
@@ -2283,8 +2492,18 @@
       "execPrice": 0.0010001971780892085,
       "notionalUsd": 3775.697419408294,
       "quoteUsd": 62.72769586809873,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009961217128775129,
+        "sampleSize": 176,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06252886610367325,
+        "quoteUsd": 62.772315165227255,
+        "quoteSampleSize": 67
+      },
+      "slippageBps": 40.913325741317074,
+      "costUsd": 15.38468995891834
     },
     {
       "id": "solana_479452357_2UTwUsT3bhfVWPYvQ28yEZreqcJoJf4xWWAXVJ21p3RvQdpt6psWf4iQBzUVZ1Q2zToHMxJYuyLPLbtpcfdaTTbB_33_1796831241",
@@ -2314,7 +2533,7 @@
       "notionalUsd": 944.744771557043,
       "quoteUsd": 728.4708466489967,
       "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "reason": "no-quote-conversion"
     },
     {
       "id": "solana_479452357_2UTwUsT3bhfVWPYvQ28yEZreqcJoJf4xWWAXVJ21p3RvQdpt6psWf4iQBzUVZ1Q2zToHMxJYuyLPLbtpcfdaTTbB_30_1796831241",
@@ -2345,9 +2564,10 @@
       "quoteUsd": 0.9965114265664332,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 731.0359563353021,
-        "sampleSize": 50
+        "sampleSize": 50,
+        "windowSeconds": 60
       },
       "slippageBps": -0.20367002926347322,
       "costUsd": -0.019242011429056707
@@ -2379,8 +2599,18 @@
       "execPrice": 0.0009959212580114383,
       "notionalUsd": 1342.1402962438185,
       "quoteUsd": 62.843755512899605,
-      "status": "unmeasured",
-      "reason": "no-market-data"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009946233340588954,
+        "sampleSize": 132,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06247350906939274,
+        "quoteUsd": 62.81122403839909,
+        "quoteSampleSize": 32
+      },
+      "slippageBps": 13.04940179963667,
+      "costUsd": 1.7491302893223695
     },
     {
       "id": "solana_479452171_3K951M51vmwLPkLwY1yHQQfXFbPCE3X4MYGAhYoRWB4jJZA1awmJDSJwQUCFcPw7ifbNzGu6Lw2vmgXdpAjMKBM1_27_1796831220",
@@ -2411,9 +2641,10 @@
       "quoteUsd": 62.5674404648559,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009939410385480306,
-        "sampleSize": 22
+        "sampleSize": 22,
+        "windowSeconds": 60
       },
       "slippageBps": 21.741587006744926,
       "costUsd": 0.6795455120064507
@@ -2447,9 +2678,10 @@
       "quoteUsd": 0.9971785834646851,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.062340893333333335,
-        "sampleSize": 13
+        "sampleSize": 13,
+        "windowSeconds": 60
       },
       "slippageBps": 23.544844082187318,
       "costUsd": 0.8063585309919665
@@ -2483,9 +2715,10 @@
       "quoteUsd": 62.8824802395752,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.00099395178395731,
-        "sampleSize": 19
+        "sampleSize": 19,
+        "windowSeconds": 60
       },
       "slippageBps": 34.279710095764614,
       "costUsd": 0.6187743087297316
@@ -2517,8 +2750,18 @@
       "execPrice": 0.0009990794589172982,
       "notionalUsd": 1678.4859431969555,
       "quoteUsd": 62.8824802395752,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.00099380923562937,
+        "sampleSize": 120,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06241971285660596,
+        "quoteUsd": 62.80854576389215,
+        "quoteSampleSize": 38
+      },
+      "slippageBps": 53.030532409880855,
+      "costUsd": 8.854146311728963
     },
     {
       "id": "solana_479451952_67ddys1aj9S45SrVvUnxVqPBs8XmyYsjYXfRzi7fwnywr8GQY5zZQh9NvQsfkgLLo5Lk4r8mCWhMhNsMWtZUwipw_30_1796831212",
@@ -2549,9 +2792,10 @@
       "quoteUsd": 1.0035923369224349,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.062310189732098696,
-        "sampleSize": 12
+        "sampleSize": 12,
+        "windowSeconds": 60
       },
       "slippageBps": 36.70636239878639,
       "costUsd": 0.5316685322555512
@@ -2583,8 +2827,18 @@
       "execPrice": 0.0009984703960193753,
       "notionalUsd": 1293.220956911068,
       "quoteUsd": 62.569726764961004,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009936257511963277,
+        "sampleSize": 115,
+        "windowSeconds": 60,
+        "tokenUsd": 0.062408188466196265,
+        "quoteUsd": 62.80854576389215,
+        "quoteSampleSize": 32
+      },
+      "slippageBps": 48.75723900285981,
+      "costUsd": 6.274794164086789
     },
     {
       "id": "solana_479451809_4Xj1e73Kpur6Dhxv1wRX9QSWGRJiX8EZ4zRnhh9teFwwB75L3zEBeLsc7hciodE1GkwmQHq5eG4cjfJvC5o3ge2d_24_1796831199",
@@ -2615,9 +2869,10 @@
       "quoteUsd": 62.770433189653765,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009926728014262214,
-        "sampleSize": 8
+        "sampleSize": 8,
+        "windowSeconds": 60
       },
       "slippageBps": 40.4865364853204,
       "costUsd": 1.787361012003225
@@ -2649,8 +2904,18 @@
       "execPrice": 0.0009978941695237176,
       "notionalUsd": 1518.9352621302442,
       "quoteUsd": 62.89330565091219,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009934026513164745,
+        "sampleSize": 140,
+        "windowSeconds": 60,
+        "tokenUsd": 0.062395239798967855,
+        "quoteUsd": 62.809616741288735,
+        "quoteSampleSize": 34
+      },
+      "slippageBps": 45.21347110651306,
+      "costUsd": 6.836722363793103
     },
     {
       "id": "solana_479451772_2Udc7AQuwqrUTu6nACGNMhYq9ue5eVisf3ENpYzQuAZEhWLUWdnmSjkBCeh1ZZWyf5nML6PQiRzxExCkuL481GkY_33_1796831197",
@@ -2680,7 +2945,7 @@
       "notionalUsd": 483.5984031516315,
       "quoteUsd": 730.3941103211259,
       "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "reason": "no-quote-conversion"
     },
     {
       "id": "solana_479451772_2Udc7AQuwqrUTu6nACGNMhYq9ue5eVisf3ENpYzQuAZEhWLUWdnmSjkBCeh1ZZWyf5nML6PQiRzxExCkuL481GkY_30_1796831197",
@@ -2711,9 +2976,10 @@
       "quoteUsd": 0.9997573020183166,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 730.6200880165458,
-        "sampleSize": 76
+        "sampleSize": 76,
+        "windowSeconds": 60
       },
       "slippageBps": -0.6661394542135712,
       "costUsd": -0.032216543704482244
@@ -2747,9 +3013,10 @@
       "quoteUsd": 62.77703093951197,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009926728014776366,
-        "sampleSize": 11
+        "sampleSize": 11,
+        "windowSeconds": 60
       },
       "slippageBps": 40.480675284414325,
       "costUsd": 3.334642345026655
@@ -2781,8 +3048,18 @@
       "execPrice": 0.0009973433867600599,
       "notionalUsd": 1173.3270118191683,
       "quoteUsd": 62.735467837607885,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009930716261204741,
+        "sampleSize": 141,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06237338467601059,
+        "quoteUsd": 62.80854576389215,
+        "quoteSampleSize": 32
+      },
+      "slippageBps": 43.01563479639196,
+      "costUsd": 5.025523017437626
     },
     {
       "id": "solana_479451535_3qWonepFHEKYNrmk3bzZeFaNFFNHWrjmJ3yYxzqDrzU6sXrZXAPL2UV6vQdwD89SaQqJmR8vzfcZYfUvzxjascSG_210_1796831066",
@@ -2813,9 +3090,10 @@
       "quoteUsd": 62.86670603670455,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009926728024442356,
-        "sampleSize": 16
+        "sampleSize": 16,
+        "windowSeconds": 60
       },
       "slippageBps": 20.345911864996804,
       "costUsd": 0.5611453324308702
@@ -2847,8 +3125,18 @@
       "execPrice": 0.0009968036155962381,
       "notionalUsd": 1462.127958866907,
       "quoteUsd": 62.74056844428125,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009926728013748064,
+        "sampleSize": 99,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06234833507372054,
+        "quoteUsd": 62.80854576389215,
+        "quoteSampleSize": 30
+      },
+      "slippageBps": 41.61304929187947,
+      "costUsd": 6.05914632685974
     },
     {
       "id": "solana_479451101_QMxw6gTCTA3wFtoFqwjg3PXchHTCw857ruuD5E2byeZ8tRahM3mf6s8tp4GEZLPMQs69G6XyBEtrvC4ZqH3sLLe_311_1796830972",
@@ -2877,8 +3165,18 @@
       "execPrice": 0.000996214706757577,
       "notionalUsd": 1414.1966964010808,
       "quoteUsd": 62.739906872185465,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009919521011495056,
+        "sampleSize": 167,
+        "windowSeconds": 60,
+        "tokenUsd": 0.062303390025063014,
+        "quoteUsd": 62.80886945333739,
+        "quoteSampleSize": 55
+      },
+      "slippageBps": 42.9718895008312,
+      "costUsd": 6.051067835181233
     },
     {
       "id": "solana_479451101_QMxw6gTCTA3wFtoFqwjg3PXchHTCw857ruuD5E2byeZ8tRahM3mf6s8tp4GEZLPMQs69G6XyBEtrvC4ZqH3sLLe_36_1796830972",
@@ -2909,9 +3207,10 @@
       "quoteUsd": 62.76683476910308,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009926545021491046,
-        "sampleSize": 31
+        "sampleSize": 31,
+        "windowSeconds": 60
       },
       "slippageBps": 45.21049686309227,
       "costUsd": 2.2524114476890493
@@ -2945,9 +3244,10 @@
       "quoteUsd": 1.0011642182436649,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.06228129531749642,
-        "sampleSize": 60
+        "sampleSize": 60,
+        "windowSeconds": 60
       },
       "slippageBps": 4.8860460665535355,
       "costUsd": 0.04161556672379203
@@ -2981,9 +3281,10 @@
       "quoteUsd": 1.0004435769527695,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.062266671955539324,
-        "sampleSize": 72
+        "sampleSize": 72,
+        "windowSeconds": 60
       },
       "slippageBps": 3.5336691008988077,
       "costUsd": 0.03389235622055652
@@ -3015,8 +3316,18 @@
       "execPrice": 0.0009952213850161985,
       "notionalUsd": 1473.5540034321114,
       "quoteUsd": 62.738740976735045,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009912624733242688,
+        "sampleSize": 200,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06226647344125221,
+        "quoteUsd": 62.81532401043812,
+        "quoteSampleSize": 62
+      },
+      "slippageBps": 39.938076931866775,
+      "costUsd": 5.8616808890036864
     },
     {
       "id": "solana_479451017_2N2ELqn9UgqHf5WP9P9WjJfLdxsx2CwwnViTgHvzBBt1McsYoe3sTDft4m89WKetoC6PwrY9Af7YBrY9LRuHbh1Q_33_1796830954",
@@ -3047,9 +3358,10 @@
       "quoteUsd": 62.80886945333739,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009906992828198195,
-        "sampleSize": 27
+        "sampleSize": 27,
+        "windowSeconds": 60
       },
       "slippageBps": 38.959525935882574,
       "costUsd": 1.6687777243610264
@@ -3083,9 +3395,10 @@
       "quoteUsd": 0.9997359815020981,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.062179743282271716,
-        "sampleSize": 53
+        "sampleSize": 53,
+        "windowSeconds": 60
       },
       "slippageBps": 12.321769362340842,
       "costUsd": 0.13938054010356862
@@ -3118,7 +3431,7 @@
       "notionalUsd": 483.9889695611686,
       "quoteUsd": 728.6416008361392,
       "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "reason": "no-quote-conversion"
     },
     {
       "id": "solana_479450774_4HP1tazECEMtNKWq6ycXDf7r1kwohLf3iSrkDEf45zA8vmG6Z725j8c7Wi4JxwaMu3AgzRAoy1gLe3rfr2RUjGJP_36_1796830902",
@@ -3149,9 +3462,10 @@
       "quoteUsd": 0.9968589362225775,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 730.9385101568955,
-        "sampleSize": 16
+        "sampleSize": 16,
+        "windowSeconds": 60
       },
       "slippageBps": -0.013516132583132497,
       "costUsd": -0.0006541667923167528
@@ -3183,8 +3497,18 @@
       "execPrice": 0.0009946337884608684,
       "notionalUsd": 1398.6583162179272,
       "quoteUsd": 62.74239929345688,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000989786928937328,
+        "sampleSize": 150,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06217378664249474,
+        "quoteUsd": 62.81532401043812,
+        "quoteSampleSize": 49
+      },
+      "slippageBps": 48.968716213945065,
+      "costUsd": 6.815674732536578
     },
     {
       "id": "solana_479450672_48ju8gYBk842479rdeQo1TNAPXq8GFeL8t2zGAhqGa5hVzgMmUiacWFLeYCdd7MxwA7mYHT2gYd4VfeyAQcVqPoi_36_1796830881",
@@ -3213,8 +3537,18 @@
       "execPrice": 0.0009939945542425943,
       "notionalUsd": 1819.2909430287225,
       "quoteUsd": 62.74147422971485,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000989598073191196,
+        "sampleSize": 148,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06215412832374434,
+        "quoteUsd": 62.807446788283926,
+        "quoteSampleSize": 48
+      },
+      "slippageBps": 44.42693625322962,
+      "costUsd": 8.046802795716744
     },
     {
       "id": "solana_479450597_3hJ5Kpv4UbCpiTCTvnA7y311bXEyK4vANnn9q4jiExHs9pioa8oRw9sX9SysHCQAXR96hRKCxoh5ECA24GfgovXb_212_1796830864",
@@ -3243,8 +3577,18 @@
       "execPrice": 0.0009934131994941296,
       "notionalUsd": 1024.3402068878156,
       "quoteUsd": 62.743406333445236,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009892329940803866,
+        "sampleSize": 126,
+        "windowSeconds": 60,
+        "tokenUsd": 0.062138991044975306,
+        "quoteUsd": 62.81532401043812,
+        "quoteSampleSize": 43
+      },
+      "slippageBps": 42.25703589303548,
+      "costUsd": 4.310343853421247
     },
     {
       "id": "solana_479450597_3hJ5Kpv4UbCpiTCTvnA7y311bXEyK4vANnn9q4jiExHs9pioa8oRw9sX9SysHCQAXR96hRKCxoh5ECA24GfgovXb_29_1796830864",
@@ -3275,9 +3619,10 @@
       "quoteUsd": 62.74340633344524,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009885120185953937,
-        "sampleSize": 11
+        "sampleSize": 11,
+        "windowSeconds": 60
       },
       "slippageBps": 36.65328915514394,
       "costUsd": 0.45383221211149005
@@ -3311,9 +3656,10 @@
       "quoteUsd": 62.83324900048491,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.000988722976335996,
-        "sampleSize": 9
+        "sampleSize": 9,
+        "windowSeconds": 60
       },
       "slippageBps": 40.304045619904045,
       "costUsd": 3.4142491388819547
@@ -3345,8 +3691,18 @@
       "execPrice": 0.0009930063712200747,
       "notionalUsd": 964.8404065784039,
       "quoteUsd": 62.74454403763545,
-      "status": "unmeasured",
-      "reason": "candle-is-own-trade"
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009891714635111082,
+        "sampleSize": 119,
+        "windowSeconds": 60,
+        "tokenUsd": 0.06210475241775547,
+        "quoteUsd": 62.78461794410433,
+        "quoteSampleSize": 48
+      },
+      "slippageBps": 38.768887401525696,
+      "costUsd": 3.726133104829618
     },
     {
       "id": "solana_479450524_3VUazmUqTFQoMDzVRrCaVXtodxhdDQXACexMrakdoQ27BBWJh1vwXBBNDmt29M1L3b9J6dEi3yyMA6WgFQxhS2V6_27_1796830847",
@@ -3377,9 +3733,10 @@
       "quoteUsd": 62.863551632211404,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009887217817077176,
-        "sampleSize": 17
+        "sampleSize": 17,
+        "windowSeconds": 60
       },
       "slippageBps": 39.7344135808474,
       "costUsd": 2.8814279770133964
@@ -3413,9 +3770,10 @@
       "quoteUsd": 0.9990890555307552,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.062051244386914,
-        "sampleSize": 5
+        "sampleSize": 5,
+        "windowSeconds": 60
       },
       "slippageBps": 19.446432119895736,
       "costUsd": 0.5935463723751135
@@ -3449,9 +3807,10 @@
       "quoteUsd": 62.78752107812471,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.000988721781664568,
-        "sampleSize": 15
+        "sampleSize": 15,
+        "windowSeconds": 60
       },
       "slippageBps": 29.479129469133195,
       "costUsd": 5.070977297158758
@@ -3485,9 +3844,10 @@
       "quoteUsd": 62.74381425463258,
       "status": "measured",
       "reference": {
-        "method": "trades-median",
+        "method": "same-pool-peers",
         "price": 0.0009883929365886155,
-        "sampleSize": 12
+        "sampleSize": 12,
+        "windowSeconds": 60
       },
       "slippageBps": 34.24772246604902,
       "costUsd": 0.9388788005715207

@@ -1,11 +1,35 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`demo wallet, replayed from a recorded run > replays with every request recorded and internally consistent numbers 1`] = `
+exports[`recorded run demo-6kD1, replayed > replays with every request recorded and internally consistent numbers 1`] = `
 {
-  "avgBps": 18.07,
-  "costUsd": 69.27,
+  "avgBps": 8.8,
+  "costUsd": 96.15,
+  "fills": 82,
+  "measured": 76,
+  "mix": {
+    "cross-pool-peers": 11,
+    "same-pool-candle": 0,
+    "same-pool-peers": 65,
+    "unmeasured": 6,
+  },
+  "unmeasured": 6,
+  "unmeasuredSharePct": 5.2,
+}
+`;
+
+exports[`recorded run demo-76xX, replayed > replays with every request recorded and internally consistent numbers 1`] = `
+{
+  "avgBps": 29.88,
+  "costUsd": 238.82,
   "fills": 85,
-  "measured": 52,
-  "unmeasured": 33,
+  "measured": 81,
+  "mix": {
+    "cross-pool-peers": 29,
+    "same-pool-candle": 0,
+    "same-pool-peers": 52,
+    "unmeasured": 4,
+  },
+  "unmeasured": 4,
+  "unmeasuredSharePct": 3.2,
 }
 `;

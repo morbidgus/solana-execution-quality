@@ -1,4 +1,4 @@
-import type { Candle, Fill, MarketTrade, Reference, UnmeasuredReason } from "./types";
+import type { Candle, Fill, Interval, MarketTrade, Reference, TokenMarket, UnmeasuredReason } from "./types";
 
 export const WINDOW_SECONDS = 60;
 /** Fewer other trades than this in the window and we fall back to the candle. */
@@ -10,6 +10,27 @@ export const MIN_REFERENCE_TRADES = 3;
  * so it is compared with the fills' quoteAmount.
  */
 export const MAX_OWN_SHARE_OF_CANDLE = 0.5;
+
+/**
+ * Fills whose reference trades are spread wider than this (interquartile range / median) were made in a
+ * market moving too fast for a ±60s benchmark to separate execution cost from timing (e.g. a token launch
+ * pumping within the minute). They are still measured, but flagged and totalled separately.
+ */
+export const VOLATILE_SPREAD = 0.05;
+
+/** Interquartile range divided by the median (linear-interpolated quartiles). 0 for fewer than 2 values. */
+export function relativeSpread(xs: number[]): number {
+  if (xs.length < 2) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const q = (p: number) => {
+    const i = (s.length - 1) * p;
+    const lo = Math.floor(i);
+    const hi = Math.ceil(i);
+    return s[lo]! + (s[hi]! - s[lo]!) * (i - lo);
+  };
+  const m = q(0.5);
+  return m > 0 ? (q(0.75) - q(0.25)) / m : 0;
+}
 
 export function median(xs: number[]): number {
   if (xs.length === 0) throw new Error("median of empty list");
@@ -45,10 +66,13 @@ export type ReferenceResult =
   | { ok: false; reason: UnmeasuredReason };
 
 /**
- * Reference price for a fill, in quote per base:
- * 1. median of other trades in the pool within ±60s (needs MIN_REFERENCE_TRADES);
- * 2. else the close of the fill's own minute candle (unless that candle is mostly the wallet's own trades);
- * 3. else unmeasured. Missing data is never treated as zero slippage.
+ * Reference price for a fill, in quote per base. Tiers, in order:
+ * 1. same-pool peers: median of other traders' trades in the pool within ±60s (needs MIN_REFERENCE_TRADES);
+ * 2. same-pool candle: close of the fill's own minute, unless that minute is mostly the wallet's own volume;
+ * 3. cross-pool peers: median USD price of other traders' trades of the same base token in OTHER pools
+ *    within ±60s (needs MIN_REFERENCE_TRADES), converted into the fill's quote with the quote token's
+ *    market USD price observed in those same trades;
+ * 4. else unmeasured. Missing data is never treated as zero slippage.
  */
 export function pickReference(
   fill: Fill,
@@ -56,26 +80,96 @@ export function pickReference(
   candles: Candle[] | undefined,
   /** All of this wallet's fills (any pool); the ones in this pool and minute count as "own volume". */
   walletFills: Fill[] = [fill],
+  tokenMarket?: TokenMarket,
 ): ReferenceResult {
   const others = referenceTrades(fill, trades ?? []);
   if (others.length >= MIN_REFERENCE_TRADES) {
     return {
       ok: true,
-      reference: { method: "trades-median", price: median(others.map((t) => t.price)), sampleSize: others.length },
+      reference: {
+        method: "same-pool-peers",
+        price: median(others.map((t) => t.price)),
+        sampleSize: others.length,
+        windowSeconds: WINDOW_SECONDS,
+        spread: relativeSpread(others.map((t) => t.price)),
+      },
     };
   }
 
+  let failure: UnmeasuredReason = "no-market-data";
   const minute = minuteOf(fill.ts);
   const candle = (candles ?? []).find((c) => c.t === minute);
   if (candle && Number.isFinite(candle.close) && candle.close > 0) {
     const own = ownQuoteVolume(fill, walletFills);
-    if (!(candle.volume > 0) || own / candle.volume > MAX_OWN_SHARE_OF_CANDLE) {
-      return { ok: false, reason: "candle-is-own-trade" };
+    if (candle.volume > 0 && own / candle.volume <= MAX_OWN_SHARE_OF_CANDLE) {
+      return { ok: true, reference: { method: "same-pool-candle", price: candle.close, sampleSize: 1 } };
     }
-    return { ok: true, reference: { method: "ohlcv-close", price: candle.close, sampleSize: 1 } };
+    failure = "candle-is-own-trade";
   }
 
-  return { ok: false, reason: "no-market-data" };
+  if (tokenMarket) {
+    const cross = crossPoolReference(fill, tokenMarket);
+    if (cross.ok) return cross;
+    if (cross.reason === "no-quote-conversion") failure = cross.reason;
+  }
+  return { ok: false, reason: failure };
+}
+
+/**
+ * Largest half-width d <= WINDOW_SECONDS such that [ts - d, ts + d] is inside the covered intervals.
+ * Busy tokens can have hundreds of trades a minute; when we could not fetch the whole ±60s, the window
+ * shrinks symmetrically so the sample is not lopsided toward one side of the fill. -1 if ts itself isn't covered.
+ */
+export function coveredHalfWidth(ts: number, covered: Interval[]): number {
+  const sorted = [...covered].sort((a, b) => a.from - b.from);
+  // merge touching/overlapping intervals
+  const merged: Interval[] = [];
+  for (const iv of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && iv.from <= last.to + 1) last.to = Math.max(last.to, iv.to);
+    else merged.push({ ...iv });
+  }
+  const hit = merged.find((iv) => iv.from <= ts && ts <= iv.to);
+  if (!hit) return -1;
+  return Math.min(WINDOW_SECONDS, ts - hit.from, hit.to - ts);
+}
+
+/** Tier 3: other traders' trades of the same base token, in other pools. */
+export function crossPoolReference(fill: Fill, market: TokenMarket): ReferenceResult {
+  const d = coveredHalfWidth(fill.ts, market.covered);
+  if (d < 0) return { ok: false, reason: "no-market-data" };
+  const near = market.trades.filter(
+    (t) =>
+      Math.abs(t.ts - fill.ts) <= d &&
+      t.txHash !== fill.txHash &&
+      t.trader !== fill.wallet &&
+      !t.anomalous,
+  );
+  const peers = near.filter((t) => t.pool !== fill.pool.address && Number.isFinite(t.tokenUsd) && t.tokenUsd > 0);
+  if (peers.length < MIN_REFERENCE_TRADES) return { ok: false, reason: "no-market-data" };
+
+  // The fill's quote token priced by the market (other trades in the window that have it on the other side),
+  // never by the fill itself, whose USD figures are worked out from its own (possibly bad) price.
+  const quoteObs = near
+    .filter((t) => t.otherAddress === fill.pool.quote.address && Number.isFinite(t.otherUsd) && t.otherUsd > 0)
+    .map((t) => t.otherUsd);
+  if (quoteObs.length < MIN_REFERENCE_TRADES) return { ok: false, reason: "no-quote-conversion" };
+
+  const tokenUsd = median(peers.map((t) => t.tokenUsd));
+  const quoteUsd = median(quoteObs);
+  return {
+    ok: true,
+    reference: {
+      method: "cross-pool-peers",
+      price: tokenUsd / quoteUsd,
+      sampleSize: peers.length,
+      windowSeconds: d,
+      tokenUsd,
+      quoteUsd,
+      quoteSampleSize: quoteObs.length,
+      spread: relativeSpread(peers.map((t) => t.tokenUsd)),
+    },
+  };
 }
 
 /** Quote-token volume the wallet itself traded in the fill's pool and minute (the fill included, counted once per leg id). */

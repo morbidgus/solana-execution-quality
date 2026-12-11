@@ -49,17 +49,55 @@ export interface Candle {
   volume: number; // QUOTE-token units (currency=token series), not USD
 }
 
-export type ReferenceMethod = "trades-median" | "ohlcv-close";
+/**
+ * A trade of the fill's base token in ANY pool (from /tokens/{t}/trades/range), reduced to USD prices.
+ * Used by the cross-pool tier.
+ */
+export interface TokenTrade {
+  ts: number;
+  txHash: string;
+  trader: string;
+  pool: string;
+  /** USD per 1 token, from this trade's own amounts: volume_in_usd / token amount. */
+  tokenUsd: number;
+  /** USD price the API gave for the OTHER side of this trade, keyed by its mint. Used to price the fill's quote token. */
+  otherAddress: string;
+  otherUsd: number;
+  anomalous: boolean;
+}
+
+/** Closed time interval [from, to] in unix seconds for which we hold every token trade. */
+export interface Interval {
+  from: number;
+  to: number;
+}
+
+export interface TokenMarket {
+  trades: TokenTrade[];
+  covered: Interval[];
+}
+
+/** Reference tiers, tried in this order. */
+export type ReferenceMethod = "same-pool-peers" | "same-pool-candle" | "cross-pool-peers";
 
 export type UnmeasuredReason =
-  | "no-market-data" // no trades in window, no candle for that minute
-  | "candle-is-own-trade" // the minute's candle is (mostly) this wallet's own trades
+  | "no-market-data" // no usable peers in the pool or across pools, no candle for that minute
+  | "candle-is-own-trade" // the minute's candle is (mostly) this wallet's own trades, and no cross-pool peers
+  | "no-quote-conversion" // cross-pool peers exist, but no market USD price for the fill's quote token
   | "bad-fill-data"; // zero / non-finite amounts
 
 export interface Reference {
   method: ReferenceMethod;
-  price: number;
+  price: number; // quote per base
   sampleSize: number; // trades used (or 1 for a candle)
+  /** Half-width of the time window actually used (seconds). 60 unless a busy cross-pool window was cut short. */
+  windowSeconds?: number;
+  /** cross-pool only: median token USD price of the peers, and the quote token's USD price used to convert it. */
+  tokenUsd?: number;
+  quoteUsd?: number;
+  quoteSampleSize?: number;
+  /** Peer tiers: interquartile range / median of the reference prices. Above VOLATILE_SPREAD = fast market. */
+  spread?: number;
 }
 
 export type MeasuredFill = Fill & {
@@ -111,10 +149,16 @@ export interface Report {
     grossCostUsd: number; // only the losing fills
     improvementUsd: number; // only the improving fills (as positive number)
     avgBps: number | null;
+    /** How each fill was priced (count and USD notional per tier, plus unmeasured). */
+    referenceMix: Record<ReferenceMethod | "unmeasured", { fills: number; notionalUsd: number }>;
+    /** Measured fills whose reference window moved too fast to trust (spread > VOLATILE_SPREAD). Included in costUsd. */
+    volatile: { fills: number; notionalUsd: number; costUsd: number };
   };
   byToken: Bucket[];
   byDex: Bucket[];
   overTime: { granularity: "hour" | "day"; buckets: TimeBucket[] };
   fills: FillResult[];
   notes: string[];
+  /** Set when the report was replayed from recorded API responses (offline demo). */
+  source?: { kind: "recording"; recordedAt: number };
 }

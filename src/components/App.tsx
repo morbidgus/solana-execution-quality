@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { bps, price, short, time, usd } from "@/lib/format";
-import type { Bucket, FillResult, MeasuredFill, Report, UnmeasuredReason } from "@/lib/engine/types";
+import type { Bucket, FillResult, MeasuredFill, Reference, ReferenceMethod, Report, UnmeasuredReason } from "@/lib/engine/types";
+import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
+import { VOLATILE_SPREAD } from "@/lib/engine/reference";
 import { CostChart } from "./CostChart";
-
-const DEMO_WALLET = "76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j";
+import { Methodology } from "./Methodology";
 
 type State =
   | { kind: "idle" }
@@ -16,10 +17,33 @@ type State =
 const REASON: Record<UnmeasuredReason, string> = {
   "no-market-data": "No other trades in the pool within ±60s and no candle for that minute",
   "candle-is-own-trade": "The only market data that minute is this wallet's own trading",
+  "no-quote-conversion": "Other pools traded the token, but nobody priced this pool's quote token to convert with",
   "bad-fill-data": "Swap amounts were zero or unreadable",
 };
 
-export function App({ initialWallet }: { initialWallet: string }) {
+export const TIER_LABEL: Record<ReferenceMethod | "unmeasured", string> = {
+  "same-pool-peers": "Same-pool peers",
+  "same-pool-candle": "Same-pool candle",
+  "cross-pool-peers": "Cross-pool peers",
+  unmeasured: "Unmeasured",
+};
+
+/** Categorical slots 1-3 in fixed order (validated on the dark surface); neutral gray = no reference. */
+const TIER_COLOR: Record<ReferenceMethod | "unmeasured", string> = {
+  "same-pool-peers": "#338ced",
+  "same-pool-candle": "#e76624",
+  "cross-pool-peers": "#00a888",
+  unmeasured: "#6b6b6b",
+};
+
+function referenceDetail(r: Reference): string {
+  if (r.method === "same-pool-candle") return "1-min close";
+  return `${r.sampleSize} trades ±${r.windowSeconds ?? 60}s`;
+}
+
+const isFast = (f: MeasuredFill) => (f.reference.spread ?? 0) > VOLATILE_SPREAD;
+
+export function App({ initialWallet, demo }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
   const [state, setState] = useState<State>({ kind: "idle" });
   const started = useRef(false);
@@ -33,21 +57,23 @@ export function App({ initialWallet }: { initialWallet: string }) {
     url.searchParams.set("wallet", addr);
     window.history.replaceState(null, "", url);
     try {
-      const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}`);
+      const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${demo ? "&demo=1" : ""}`);
       const body = await res.json();
       if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
       else setState({ kind: "done", report: body as Report });
     } catch {
       setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
     }
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
-    if (initialWallet && !started.current) {
+    if (started.current) return;
+    const first = initialWallet || (demo ? DEFAULT_DEMO.wallet : "");
+    if (first) {
       started.current = true;
-      void run(initialWallet);
+      void run(first);
     }
-  }, [initialWallet, run]);
+  }, [initialWallet, demo, run]);
 
   return (
     <Main>
@@ -58,6 +84,13 @@ export function App({ initialWallet }: { initialWallet: string }) {
           else in the same pool was paying at that moment. The gap is the cost your DEX receipt never shows.
         </p>
       </Header>
+
+      {demo && (
+        <DemoBanner>
+          <b>Offline demo.</b> Reports are replayed from CoinGecko responses recorded earlier. No live API calls are made,
+          and only the recorded wallets below are available. <a href="/">Switch to live mode</a>
+        </DemoBanner>
+      )}
 
       <Form
         onSubmit={(e) => {
@@ -80,18 +113,31 @@ export function App({ initialWallet }: { initialWallet: string }) {
           </button>
         </div>
         <small>
-          No wallet handy?{" "}
-          <button type="button" className="link" onClick={() => void run(DEMO_WALLET)}>
-            Try an active trader
-          </button>
+          {demo ? "Recorded wallets: " : "No wallet handy? Try "}
+          {DEMO_WALLETS.map((d, i) => (
+            <span key={d.wallet}>
+              {i > 0 && " · "}
+              <button type="button" className="link" title={d.blurb} onClick={() => void run(d.wallet)}>
+                {d.label}
+              </button>
+            </span>
+          ))}
+          {!demo && (
+            <>
+              {" "}
+              · <a href={`/?demo=1&wallet=${DEFAULT_DEMO.wallet}`}>offline demo</a>
+            </>
+          )}
         </small>
       </Form>
 
       {state.kind === "loading" && (
         <Panel aria-live="polite">
           <Loading>
-            <span className="dot" /> Pulling swaps for {short(state.wallet)}, then every other trade in the same pools
-            around each fill. Usually 10–40 seconds for an active wallet.
+            <span className="dot" />{" "}
+            {demo
+              ? `Replaying the recorded run for ${short(state.wallet)}…`
+              : `Pulling swaps for ${short(state.wallet)}, then every other trade in the same pools (and, where needed, other pools) around each fill. Usually 10–40 seconds for an active wallet.`}
           </Loading>
         </Panel>
       )}
@@ -165,6 +211,22 @@ function ReportView({ report }: { report: Report }) {
             <div className="s">sum of the fills that came in better</div>
           </Tile>
         </Tiles>
+        {t.volatile.fills > 0 && (
+          <Callout role="note">
+            <b>⚠ {t.volatile.fills} fills were made in a very fast market</b> ({usd(t.volatile.notionalUsd)} of volume,{" "}
+            {usd(t.volatile.costUsd)} of the net figure above). Other traders&apos; prices around them spread more than{" "}
+            {VOLATILE_SPREAD * 100}% within the window, typical of a token launch pumping or dumping within the minute. A
+            ±60s benchmark can&apos;t tell execution cost from timing there, so read those fills as timing, not
+            execution. They are marked in the tables below.
+          </Callout>
+        )}
+        <ReferenceMix mix={t.referenceMix} total={t.notionalUsd} />
+        {report.source?.kind === "recording" && (
+          <p className="muted small">
+            Offline demo: replayed from CoinGecko responses recorded{" "}
+            {new Date(report.source.recordedAt * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC.
+          </p>
+        )}
         <Attribution />
       </Panel>
 
@@ -216,10 +278,14 @@ function ReportView({ report }: { report: Report }) {
                   <td className="n">{price(f.reference.price)}</td>
                   <td className={`n ${f.slippageBps > 0 ? "cost" : "gain"}`}>{bps(f.slippageBps)}</td>
                   <td className={`n ${f.costUsd > 0 ? "cost" : "gain"}`}>{usd(f.costUsd)}</td>
-                  <td className="muted">
-                    {f.reference.method === "trades-median"
-                      ? `median of ${f.reference.sampleSize} trades ±60s`
-                      : "1-min candle close"}
+                  <td>
+                    <TierTag $color={TIER_COLOR[f.reference.method]}>{TIER_LABEL[f.reference.method]}</TierTag>{" "}
+                    <span className="muted">{referenceDetail(f.reference)}</span>
+                    {isFast(f) && (
+                      <FastTag title={`Reference prices spread ${(f.reference.spread! * 100).toFixed(0)}% within the window`}>
+                        ⚠ fast market
+                      </FastTag>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -272,7 +338,10 @@ function ReportView({ report }: { report: Report }) {
                       <td>{f.pool.name}</td>
                       <td>{f.pool.dexName}</td>
                       <td className="n">{usd(f.notionalUsd)}</td>
-                      <td className="muted">{f.status === "unmeasured" ? REASON[f.reason] : ""}</td>
+                      <td>
+                        <TierTag $color={TIER_COLOR.unmeasured}>Unmeasured</TierTag>{" "}
+                        <span className="muted">{f.status === "unmeasured" ? REASON[f.reason] : ""}</span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -283,31 +352,7 @@ function ReportView({ report }: { report: Report }) {
       )}
 
       <Panel>
-        <h2>How this is measured</h2>
-        <Method>
-          <li>
-            <b>Your price</b> for each swap leg = quote tokens paid ÷ base tokens received (or the reverse for a sell),
-            straight from the onchain amounts. Multi-hop routes count each pool leg separately.
-          </li>
-          <li>
-            <b>Market price</b> = the median price of everyone else&apos;s trades in the same pool within ±60 seconds
-            (at least 3 trades; your own transactions excluded). If there are fewer, we use that minute&apos;s
-            closing price, unless that minute was mostly your own trading. Otherwise the fill is unmeasured.
-          </li>
-          <li>
-            <b>Cost</b> = how much worse your price was than the market, times the size. Negative means you beat
-            the market. Fees charged inside the pool are part of your price, so they count as cost too.
-          </li>
-          <li>
-            Per-trade USD prices from the API are worked out from each trade itself, so we compare in the
-            pool&apos;s own token units and use USD only to convert the result.
-          </li>
-          {report.notes.map((n) => (
-            <li key={n} className="note">
-              {n}
-            </li>
-          ))}
-        </Method>
+        <Methodology notes={report.notes} />
         <p className="muted">
           Report for{" "}
           <a href={`https://solscan.io/account/${report.wallet}`} target="_blank" rel="noreferrer">
@@ -317,6 +362,34 @@ function ReportView({ report }: { report: Report }) {
         </p>
       </Panel>
     </>
+  );
+}
+
+function ReferenceMix({ mix, total }: { mix: Report["totals"]["referenceMix"]; total: number }) {
+  const order = ["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unmeasured"] as const;
+  return (
+    <MixWrap>
+      <div className="title">How each fill was priced (share of volume)</div>
+      <div className="bar" role="img" aria-label="Reference mix by volume">
+        {order.map((k) =>
+          mix[k].notionalUsd > 0 ? (
+            <span key={k} style={{ flexGrow: mix[k].notionalUsd, background: TIER_COLOR[k] }} />
+          ) : null,
+        )}
+      </div>
+      <ul>
+        {order.map((k) => (
+          <li key={k}>
+            <i style={{ background: TIER_COLOR[k] }} />
+            {TIER_LABEL[k]} <b>{total > 0 ? ((mix[k].notionalUsd / total) * 100).toFixed(0) : 0}%</b>
+            <span className="muted">
+              {" "}
+              ({mix[k].fills} {mix[k].fills === 1 ? "fill" : "fills"})
+            </span>
+          </li>
+        ))}
+      </ul>
+    </MixWrap>
   );
 }
 
@@ -378,6 +451,10 @@ const Main = styled.main`
   }
   .muted {
     color: #9c9c9c;
+  }
+  .small {
+    font-size: 12px;
+    margin-top: 10px;
   }
   .cost {
     color: #eb6263;
@@ -549,17 +626,6 @@ const TableWrap = styled.div`
 
 const Split = styled.div``;
 
-const Method = styled.ul`
-  padding-left: 18px;
-  color: #c9c9c9;
-  li {
-    margin-bottom: 8px;
-  }
-  .note {
-    color: #e0c068;
-  }
-`;
-
 const Attr = styled.div`
   margin-top: 10px;
   font-size: 11px;
@@ -601,4 +667,82 @@ const Footer = styled.footer`
   margin-top: 28px;
   font-size: 12px;
   color: #7a7a7a;
+`;
+
+const DemoBanner = styled.div`
+  border: 1px solid #1b64be;
+  background: #0e1a2b;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-size: 14px;
+`;
+
+const Callout = styled.div`
+  margin-top: 12px;
+  border: 1px solid #6b5a1e;
+  background: #1f1a0b;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #e6dcc0;
+`;
+
+const MixWrap = styled.div`
+  margin-top: 16px;
+  .title {
+    font-size: 13px;
+    color: #9c9c9c;
+    margin-bottom: 6px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar span {
+    flex-basis: 0;
+    min-width: 3px;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+`;
+
+const TierTag = styled.span<{ $color: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: ${(p) => p.$color};
+  }
+`;
+
+const FastTag = styled.span`
+  margin-left: 8px;
+  color: #e0c068;
+  font-size: 12px;
 `;

@@ -1,0 +1,3666 @@
+{
+  "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+  "generatedAt": 1796959877,
+  "window": {
+    "from": 1796860343,
+    "to": 1796957841
+  },
+  "totals": {
+    "fills": 82,
+    "txs": 29,
+    "measured": 76,
+    "unmeasured": 6,
+    "notionalUsd": 115218.63367512453,
+    "measuredNotionalUsd": 109276.19588694502,
+    "unmeasuredNotionalUsd": 5942.437788179508,
+    "costUsd": 96.14758759536531,
+    "grossCostUsd": 140.34852785168997,
+    "improvementUsd": 44.20094025632469,
+    "avgBps": 8.798584798361547,
+    "referenceMix": {
+      "same-pool-peers": {
+        "fills": 65,
+        "notionalUsd": 89702.11820783131
+      },
+      "same-pool-candle": {
+        "fills": 0,
+        "notionalUsd": 0
+      },
+      "cross-pool-peers": {
+        "fills": 11,
+        "notionalUsd": 19574.077679113718
+      },
+      "unmeasured": {
+        "fills": 6,
+        "notionalUsd": 5942.437788179512
+      }
+    },
+    "volatile": {
+      "fills": 0,
+      "notionalUsd": 0,
+      "costUsd": 0
+    }
+  },
+  "byToken": [
+    {
+      "key": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "label": "STONK",
+      "fills": 58,
+      "measured": 52,
+      "unmeasured": 6,
+      "notionalUsd": 80553.73928984931,
+      "measuredNotionalUsd": 74611.30150166979,
+      "costUsd": 88.44411703937476,
+      "avgBps": 11.853983948717929
+    },
+    {
+      "key": "So11111111111111111111111111111111111111112",
+      "label": "SOL",
+      "fills": 11,
+      "measured": 11,
+      "unmeasured": 0,
+      "notionalUsd": 19859.451406948036,
+      "measuredNotionalUsd": 19859.451406948036,
+      "costUsd": 5.494299884615787,
+      "avgBps": 2.7665919727740054
+    },
+    {
+      "key": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "label": "SPYx",
+      "fills": 8,
+      "measured": 8,
+      "unmeasured": 0,
+      "notionalUsd": 7768.4487872191885,
+      "measuredNotionalUsd": 7768.4487872191885,
+      "costUsd": 2.2259206084231438,
+      "avgBps": 2.8653347269087672
+    },
+    {
+      "key": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "label": "USDT",
+      "fills": 3,
+      "measured": 3,
+      "unmeasured": 0,
+      "notionalUsd": 6536.6094545737615,
+      "measuredNotionalUsd": 6536.6094545737615,
+      "costUsd": 0.01957678364884826,
+      "avgBps": 0.029949446704591015
+    },
+    {
+      "key": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "label": "PUMP",
+      "fills": 2,
+      "measured": 2,
+      "unmeasured": 0,
+      "notionalUsd": 500.3847365342518,
+      "measuredNotionalUsd": 500.3847365342518,
+      "costUsd": -0.03632672069724929,
+      "avgBps": -0.7259757951222539
+    }
+  ],
+  "byDex": [
+    {
+      "key": "orca",
+      "label": "Orca",
+      "fills": 29,
+      "measured": 29,
+      "unmeasured": 0,
+      "notionalUsd": 53120.40774247373,
+      "measuredNotionalUsd": 53120.40774247373,
+      "costUsd": 54.08325562669996,
+      "avgBps": 10.18125762303898
+    },
+    {
+      "key": "meteora",
+      "label": "Meteora",
+      "fills": 15,
+      "measured": 15,
+      "unmeasured": 0,
+      "notionalUsd": 17847.37651493961,
+      "measuredNotionalUsd": 17847.37651493961,
+      "costUsd": 23.181441937732224,
+      "avgBps": 12.988711208242622
+    },
+    {
+      "key": "raydium-clmm",
+      "label": "Raydium (CLMM)",
+      "fills": 17,
+      "measured": 11,
+      "unmeasured": 6,
+      "notionalUsd": 14022.460530357603,
+      "measuredNotionalUsd": 8080.022742178093,
+      "costUsd": 12.602143609599308,
+      "avgBps": 15.596668489329286
+    },
+    {
+      "key": "humidifi",
+      "label": "Humidifi",
+      "fills": 8,
+      "measured": 8,
+      "unmeasured": 0,
+      "notionalUsd": 15435.653240037418,
+      "measuredNotionalUsd": 15435.653240037418,
+      "costUsd": 5.082007961151372,
+      "avgBps": 3.2923828244401867
+    },
+    {
+      "key": "pancakeswap-v3-solana",
+      "label": "Pancakeswap V3 (Solana)",
+      "fills": 5,
+      "measured": 5,
+      "unmeasured": 0,
+      "notionalUsd": 3431.6489632171406,
+      "measuredNotionalUsd": 3431.6489632171406,
+      "costUsd": 0.8498164576875358,
+      "avgBps": 2.4764084753320468
+    },
+    {
+      "key": "zerofi",
+      "label": "ZeroFi",
+      "fills": 4,
+      "measured": 4,
+      "unmeasured": 0,
+      "notionalUsd": 4674.1744996200005,
+      "measuredNotionalUsd": 4674.1744996200005,
+      "costUsd": 0.3535705208754753,
+      "avgBps": 0.756434148755507
+    },
+    {
+      "key": "byreal",
+      "label": "Byreal",
+      "fills": 3,
+      "measured": 3,
+      "unmeasured": 0,
+      "notionalUsd": 6536.6094545737615,
+      "measuredNotionalUsd": 6536.6094545737615,
+      "costUsd": 0.01957678364884826,
+      "avgBps": 0.029949446704591015
+    },
+    {
+      "key": "meteora-dlmm-pro",
+      "label": "Meteora DLMM Pro",
+      "fills": 1,
+      "measured": 1,
+      "unmeasured": 0,
+      "notionalUsd": 150.3027299052601,
+      "measuredNotionalUsd": 150.3027299052601,
+      "costUsd": -0.024225302029413063,
+      "avgBps": -1.6117672676126995
+    }
+  ],
+  "overTime": {
+    "granularity": "hour",
+    "buckets": [
+      {
+        "key": "1796857200",
+        "label": "12-09 23:00",
+        "fills": 40,
+        "measured": 39,
+        "unmeasured": 1,
+        "notionalUsd": 64766.11593039969,
+        "measuredNotionalUsd": 62255.32710543731,
+        "costUsd": 5.258080301545795,
+        "avgBps": 0.844599256966487,
+        "start": 1796857200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796860800",
+        "label": "12-10 00:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796860800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796864400",
+        "label": "12-10 01:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796864400,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796868000",
+        "label": "12-10 02:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796868000,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796871600",
+        "label": "12-10 03:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796871600,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796875200",
+        "label": "12-10 04:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796875200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796878800",
+        "label": "12-10 05:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796878800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796882400",
+        "label": "12-10 06:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796882400,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796886000",
+        "label": "12-10 07:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796886000,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796889600",
+        "label": "12-10 08:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796889600,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796893200",
+        "label": "12-10 09:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796893200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796896800",
+        "label": "12-10 10:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796896800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796900400",
+        "label": "12-10 11:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796900400,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796904000",
+        "label": "12-10 12:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796904000,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796907600",
+        "label": "12-10 13:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796907600,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796911200",
+        "label": "12-10 14:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796911200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796914800",
+        "label": "12-10 15:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796914800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796918400",
+        "label": "12-10 16:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796918400,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796922000",
+        "label": "12-10 17:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796922000,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796925600",
+        "label": "12-10 18:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796925600,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796929200",
+        "label": "12-10 19:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796929200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796932800",
+        "label": "12-10 20:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796932800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796936400",
+        "label": "12-10 21:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796936400,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796940000",
+        "label": "12-10 22:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796940000,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796943600",
+        "label": "12-10 23:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796943600,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796947200",
+        "label": "12-11 00:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796947200,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796950800",
+        "label": "12-11 01:00",
+        "fills": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "notionalUsd": 0,
+        "measuredNotionalUsd": 0,
+        "costUsd": 0,
+        "avgBps": null,
+        "start": 1796950800,
+        "cumulativeCostUsd": 5.258080301545795
+      },
+      {
+        "key": "1796954400",
+        "label": "12-11 02:00",
+        "fills": 42,
+        "measured": 37,
+        "unmeasured": 5,
+        "notionalUsd": 50452.517744724835,
+        "measuredNotionalUsd": 47020.86878150769,
+        "costUsd": 90.8895072938195,
+        "avgBps": 19.329610372823314,
+        "start": 1796954400,
+        "cumulativeCostUsd": 96.1475875953653
+      }
+    ]
+  },
+  "fills": [
+    {
+      "id": "solana_480042598_2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f_36_1796957846",
+      "txHash": "2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f",
+      "ts": 1796957841,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfoA6WEkkEnNzaxWe3dbGLSD1M8cFhWTCTkiBTNGdz7m",
+        "name": "STONK / SOL",
+        "dexId": "meteora-dlmm-pro",
+        "dexName": "Meteora DLMM Pro",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 2626.610601967,
+      "quoteAmount": 2.588803102,
+      "execPrice": 0.0009856059745061993,
+      "notionalUsd": 150.3027299052601,
+      "quoteUsd": 58.05877232963084,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000985447117761352,
+        "sampleSize": 223,
+        "windowSeconds": 60,
+        "tokenUsd": 0.057204850370666485,
+        "quoteUsd": 58.04963994477876,
+        "quoteSampleSize": 111,
+        "spread": 0.003253780385710352
+      },
+      "slippageBps": -1.612027088862333,
+      "costUsd": -0.024225302029413063
+    },
+    {
+      "id": "solana_480042598_2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f_33_1796957845",
+      "txHash": "2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f",
+      "ts": 1796957841,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a",
+        "name": "SPYx / USDC",
+        "dexId": "pancakeswap-v3-solana",
+        "dexName": "Pancakeswap V3 (Solana)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 0.70279522,
+      "quoteAmount": 495.954244,
+      "execPrice": 705.6881291822104,
+      "notionalUsd": 497.36400040855074,
+      "quoteUsd": 1.0028425130455194,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 705.9234864396014,
+        "sampleSize": 34,
+        "windowSeconds": 60,
+        "spread": 0.0002032796491983778
+      },
+      "slippageBps": 3.334033530716626,
+      "costUsd": 0.16587812975800917
+    },
+    {
+      "id": "solana_480042598_2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f_30_1796957845",
+      "txHash": "2rY1fZLr3hEPS72r8Wkew2eiUXYkEPc815fCH26WWW4RhP4SrmqVeQrXSyTRLBFv3FAtqFXZmu27oP7Qj7NaAL6f",
+      "ts": 1796957841,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 8714.540529151,
+      "quoteAmount": 0.70279522,
+      "execPrice": 0.00008064627362155017,
+      "notionalUsd": 497.3640004085508,
+      "quoteUsd": 707.6940568954791,
+      "status": "unmeasured",
+      "reason": "no-quote-conversion"
+    },
+    {
+      "id": "solana_480042562_2HMuhfKjpo4ACDrAB3pCZ2QgGJYi4v8duDdX8BEThYMnfLKos2e2Agu9dNX1hrCfbrAVe3JMR3x8Wfiw3dAZDTka_33_1796957841",
+      "txHash": "2HMuhfKjpo4ACDrAB3pCZ2QgGJYi4v8duDdX8BEThYMnfLKos2e2Agu9dNX1hrCfbrAVe3JMR3x8Wfiw3dAZDTka",
+      "ts": 1796957834,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 3550,
+      "quoteAmount": 3.493220063,
+      "execPrice": 0.0009840056515492957,
+      "notionalUsd": 202.57749329785761,
+      "quoteUsd": 57.991620809564104,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009887749431873346,
+        "sampleSize": 6,
+        "windowSeconds": 60,
+        "spread": 0.002568557935638758
+      },
+      "slippageBps": 48.23434969604989,
+      "costUsd": 0.9818552803220032
+    },
+    {
+      "id": "solana_480042562_2HMuhfKjpo4ACDrAB3pCZ2QgGJYi4v8duDdX8BEThYMnfLKos2e2Agu9dNX1hrCfbrAVe3JMR3x8Wfiw3dAZDTka_30_1796957841",
+      "txHash": "2HMuhfKjpo4ACDrAB3pCZ2QgGJYi4v8duDdX8BEThYMnfLKos2e2Agu9dNX1hrCfbrAVe3JMR3x8Wfiw3dAZDTka",
+      "ts": 1796957834,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 46450,
+      "quoteAmount": 45.618138343,
+      "execPrice": 0.0009820912452744887,
+      "notionalUsd": 2645.469780825493,
+      "quoteUsd": 57.99162080956411,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009865050418509998,
+        "sampleSize": 293,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05725975607845437,
+        "quoteUsd": 58.043044535298776,
+        "quoteSampleSize": 154,
+        "spread": 0.004108305533968866
+      },
+      "slippageBps": 44.74175386097796,
+      "costUsd": 11.889491448024925
+    },
+    {
+      "id": "solana_480042501_purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ_212_1796957835",
+      "txHash": "purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ",
+      "ts": 1796957821,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 49.162548434,
+      "quoteAmount": 2847.330305,
+      "execPrice": 57.91665395097447,
+      "notionalUsd": 2853.289423474954,
+      "quoteUsd": 1.002092879236557,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.934259068187686,
+        "sampleSize": 171,
+        "windowSeconds": 60,
+        "spread": 0.0004904300186714774
+      },
+      "slippageBps": 3.0388094188783605,
+      "costUsd": 0.8673238406697944
+    },
+    {
+      "id": "solana_480042501_purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ_24_1796957835",
+      "txHash": "purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ",
+      "ts": 1796957821,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 13215,
+      "quoteAmount": 12.998579236,
+      "execPrice": 0.0009836230976920167,
+      "notionalUsd": 754.4098065638522,
+      "quoteUsd": 58.03786651347934,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009867762760546715,
+        "sampleSize": 110,
+        "windowSeconds": 60,
+        "spread": 0.0020885478462919107
+      },
+      "slippageBps": 31.954338984129784,
+      "costUsd": 2.4183944889189384
+    },
+    {
+      "id": "solana_480042501_purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ_21_1796957835",
+      "txHash": "purTsLCFET4FWcJB9gUu5heurWfwUeSj2wuCbmx15VC9dEp7LY2H2TFRcDJSUaf2pLFea2ySKaH6T2G93vn3ciQ",
+      "ts": 1796957821,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 32425,
+      "quoteAmount": 31.87782854,
+      "execPrice": 0.0009831250127987664,
+      "notionalUsd": 1848.4325078426098,
+      "quoteUsd": 57.98489396864702,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.000986775452376134,
+        "sampleSize": 287,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05727038185589729,
+        "quoteUsd": 58.03790691994966,
+        "quoteSampleSize": 148,
+        "spread": 0.003960175635681378
+      },
+      "slippageBps": 36.99361965863043,
+      "costUsd": 6.863411158172415
+    },
+    {
+      "id": "solana_480042398_3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij_39_1796957823",
+      "txHash": "3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij",
+      "ts": 1796957799,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a",
+        "name": "SPYx / USDC",
+        "dexId": "pancakeswap-v3-solana",
+        "dexName": "Pancakeswap V3 (Solana)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 0.9298469,
+      "quoteAmount": 656.206692,
+      "execPrice": 705.7147708940041,
+      "notionalUsd": 656.3289997583381,
+      "quoteUsd": 1.0001863860271911,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 705.8860261737143,
+        "sampleSize": 35,
+        "windowSeconds": 60,
+        "spread": 0.00009500761900340648
+      },
+      "slippageBps": 2.4261038377325215,
+      "costUsd": 0.15927087128009026
+    },
+    {
+      "id": "solana_480042398_3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij_36_1796957823",
+      "txHash": "3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij",
+      "ts": 1796957799,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 11505,
+      "quoteAmount": 0.9298469,
+      "execPrice": 0.00008082111255975663,
+      "notionalUsd": 656.3289997583381,
+      "quoteUsd": 705.8463062664812,
+      "status": "unmeasured",
+      "reason": "no-quote-conversion"
+    },
+    {
+      "id": "solana_480042398_3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij_33_1796957822",
+      "txHash": "3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij",
+      "ts": 1796957799,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 37.881234781,
+      "quoteAmount": 2193.723747,
+      "execPrice": 57.91056600140977,
+      "notionalUsd": 2197.64010133582,
+      "quoteUsd": 1.0017852541101293,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.93141156141664,
+        "sampleSize": 183,
+        "windowSeconds": 60,
+        "spread": 0.00038940534066762747
+      },
+      "slippageBps": 3.598317293679133,
+      "costUsd": 0.7910652885827781
+    },
+    {
+      "id": "solana_480042398_3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij_30_1796957822",
+      "txHash": "3j2jgHQguTBLUNzo4Vxc1EM145rWodeyL2ukLq5UimdV9XFwLjJaUZ31GAQ7Uauk1ydhccvRcyph7fVsCJDtRYij",
+      "ts": 1796957799,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 38495,
+      "quoteAmount": 37.881234781,
+      "execPrice": 0.0009840559756072217,
+      "notionalUsd": 2191.0595219178263,
+      "quoteUsd": 57.84023500249761,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009876325998381544,
+        "sampleSize": 239,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05732008899376735,
+        "quoteUsd": 58.03786651347933,
+        "quoteSampleSize": 121,
+        "spread": 0.0031201586520198947
+      },
+      "slippageBps": 36.21411678309142,
+      "costUsd": 7.9635678983316875
+    },
+    {
+      "id": "solana_480042304_mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v_29_1796957782",
+      "txHash": "mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v",
+      "ts": 1796957780,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 32895,
+      "quoteAmount": 32.416289738,
+      "execPrice": 0.0009854473244566044,
+      "notionalUsd": 1879.3416455933054,
+      "quoteUsd": 57.97522359229924,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009886189963214632,
+        "sampleSize": 239,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05736625865256564,
+        "quoteUsd": 58.026660286742256,
+        "quoteSampleSize": 110,
+        "spread": 0.004278104007150371
+      },
+      "slippageBps": 32.08184221282675,
+      "costUsd": 6.04867949189736
+    },
+    {
+      "id": "solana_480042304_mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v_26_1796957782",
+      "txHash": "mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v",
+      "ts": 1796957780,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 5300,
+      "quoteAmount": 303.245936,
+      "execPrice": 0.05721621433962264,
+      "notionalUsd": 303.6168797665129,
+      "quoteUsd": 1.0012232439827748,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.057304318751742,
+        "sampleSize": 239,
+        "windowSeconds": 60,
+        "tokenUsd": 0.057366257780431,
+        "quoteUsd": 1.0010808788942651,
+        "quoteSampleSize": 66,
+        "spread": 0.00437915838203782
+      },
+      "slippageBps": 15.374829338964387,
+      "costUsd": 0.46752458215013337
+    },
+    {
+      "id": "solana_480042304_mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v_21_1796957782",
+      "txHash": "mVD2fF3jCCFMFTVySexmZEwtV8GKEQqXTdMDcMkChKgfJ2Y3B8uSsNQsQkRYDp2g6zWppBGNNViTvJans5xxu1v",
+      "ts": 1796957780,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 11805,
+      "quoteAmount": 11.633090635,
+      "execPrice": 0.0009854375802626006,
+      "notionalUsd": 674.8893206135185,
+      "quoteUsd": 58.01461896832531,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009888370407893597,
+        "sampleSize": 84,
+        "windowSeconds": 60,
+        "spread": 0.0025723947695869957
+      },
+      "slippageBps": 34.37836960522298,
+      "costUsd": 2.328163296497768
+    },
+    {
+      "id": "solana_480042250_57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf_95776816_1796957773",
+      "txHash": "57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf",
+      "ts": 1796957768,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "BwNJma5cJzn9jobrsc4d7UuWHekjai1B7oUdRzRnVqAM",
+        "name": "SOL / USDC",
+        "dexId": "zerofi",
+        "dexName": "ZeroFi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 21.193689,
+      "quoteAmount": 1227.5888687295,
+      "execPrice": 57.92237815368057,
+      "notionalUsd": 1227.53846688,
+      "quoteUsd": 0.9999589424026366,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.9175105035075,
+        "sampleSize": 49,
+        "windowSeconds": 60,
+        "spread": 0.00028025725043295314
+      },
+      "slippageBps": -0.8404453386810264,
+      "costUsd": -0.10315922828483959
+    },
+    {
+      "id": "solana_480042250_57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf_95776815_1796957773",
+      "txHash": "57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf",
+      "ts": 1796957768,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7DyH4hFA9KY2Uf3ZC2fUGP9ATsLqAEq3pUpyJPA2Mjft",
+        "name": "SOL / USDC",
+        "dexId": "zerofi",
+        "dexName": "ZeroFi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 16.954951,
+      "quoteAmount": 982.201814354297,
+      "execPrice": 57.93008864220822,
+      "notionalUsd": 982.03076192,
+      "quoteUsd": 0.999825847975643,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.920536378767316,
+        "sampleSize": 8,
+        "windowSeconds": 60,
+        "spread": 0.00018869576455611965
+      },
+      "slippageBps": -1.6492014815670644,
+      "costUsd": -0.1619299532384106
+    },
+    {
+      "id": "solana_480042250_57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf_312_1796957774",
+      "txHash": "57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf",
+      "ts": 1796957768,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a",
+        "name": "SPYx / USDC",
+        "dexId": "pancakeswap-v3-solana",
+        "dexName": "Pancakeswap V3 (Solana)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 0.91754235,
+      "quoteAmount": 647.517774,
+      "execPrice": 705.7088689148791,
+      "notionalUsd": 649.1380934235169,
+      "quoteUsd": 1.0025023551299719,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 705.8750569644006,
+        "sampleSize": 21,
+        "windowSeconds": 60,
+        "spread": 0.0000627753191153548
+      },
+      "slippageBps": 2.3543550360917043,
+      "costUsd": 0.15286614405467272
+    },
+    {
+      "id": "solana_480042250_57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf_39_1796957774",
+      "txHash": "57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf",
+      "ts": 1796957768,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 11325,
+      "quoteAmount": 0.91754235,
+      "execPrice": 0.00008101919205298013,
+      "notionalUsd": 649.1380934235169,
+      "quoteUsd": 707.4748031232749,
+      "status": "unmeasured",
+      "reason": "no-quote-conversion"
+    },
+    {
+      "id": "solana_480042250_57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf_30_1796957775",
+      "txHash": "57aU7jsYC9n4ZDVU7nseDeMrawv8JzqsadM5Bt2UAwKgFDjBfwraoamZ7qq2ouV5oA89jeBx4eDDBY7k7Lb67wAf",
+      "ts": 1796957768,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 38675,
+      "quoteAmount": 38.148639308,
+      "execPrice": 0.0009863901566386554,
+      "notionalUsd": 2211.6170607685863,
+      "quoteUsd": 57.97368139169244,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009886283316251976,
+        "sampleSize": 276,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05736700492791178,
+        "quoteUsd": 58.026867218752116,
+        "quoteSampleSize": 124,
+        "spread": 0.004220241097498954
+      },
+      "slippageBps": 22.63919528649332,
+      "costUsd": 5.018284045017864
+    },
+    {
+      "id": "solana_480042115_4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK_314_1796957742",
+      "txHash": "4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK",
+      "ts": 1796957739,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 7.054573115,
+      "quoteAmount": 408.584651,
+      "execPrice": 57.91770024060485,
+      "notionalUsd": 409.3190027289071,
+      "quoteUsd": 1.0017973062059717,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.92016302908678,
+        "sampleSize": 79,
+        "windowSeconds": 60,
+        "spread": 0.00029665969364038103
+      },
+      "slippageBps": 0.425203996869169,
+      "costUsd": 0.01740514766931887
+    },
+    {
+      "id": "solana_480042115_4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK_33_1796957742",
+      "txHash": "4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK",
+      "ts": 1796957739,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 7435,
+      "quoteAmount": 7.35069131,
+      "execPrice": 0.0009886605662407532,
+      "notionalUsd": 426.5003122555692,
+      "quoteUsd": 58.0217960826829,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.000990767062097859,
+        "sampleSize": 80,
+        "windowSeconds": 60,
+        "spread": 0.003970089819600367
+      },
+      "slippageBps": 21.26126248732451,
+      "costUsd": 0.9087255742755141
+    },
+    {
+      "id": "solana_480042115_4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK_30_1796957742",
+      "txHash": "4acbBQtn6UVWe8A8G6dvK8aEs644BDLULQe3XhrukYjhhFZ7hWE97eBakddfHXFr64HtMTGEjCQ2PdcpME3qEfhK",
+      "ts": 1796957739,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 42565,
+      "quoteAmount": 42.031320501,
+      "execPrice": 0.0009874620110654293,
+      "notionalUsd": 2436.673499182835,
+      "quoteUsd": 57.97280385527887,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009909940445664098,
+        "sampleSize": 240,
+        "windowSeconds": 60,
+        "tokenUsd": 0.0574992543729854,
+        "quoteUsd": 58.0217960826829,
+        "quoteSampleSize": 111,
+        "spread": 0.004552587337438497
+      },
+      "slippageBps": 35.64131914158871,
+      "costUsd": 8.715689650459819
+    },
+    {
+      "id": "solana_480042061_5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp_312_1796957736",
+      "txHash": "5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp",
+      "ts": 1796957727,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "5BQCndqT4ZHv4PDqVX4kXD2rZNLfDb64akKd1ATrVwsz",
+        "name": "STONK / USDC",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 1440,
+      "quoteAmount": 82.617242,
+      "execPrice": 0.057373084722222224,
+      "notionalUsd": 82.70654123318019,
+      "quoteUsd": 1.0010808788942651,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.057474069494930766,
+        "sampleSize": 41,
+        "windowSeconds": 60,
+        "spread": 0.0014415846630965593
+      },
+      "slippageBps": 17.57049284937937,
+      "costUsd": 0.14557525202592608
+    },
+    {
+      "id": "solana_480042061_5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp_39_1796957737",
+      "txHash": "5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp",
+      "ts": 1796957727,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a",
+        "name": "SPYx / USDC",
+        "dexId": "pancakeswap-v3-solana",
+        "dexName": "Pancakeswap V3 (Solana)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 1.18617743,
+      "quoteAmount": 837.214705,
+      "execPrice": 705.808999417566,
+      "notionalUsd": 839.1076503312421,
+      "quoteUsd": 1.0022610034438444,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 705.9093511401862,
+        "sampleSize": 22,
+        "windowSeconds": 60,
+        "spread": 0.0001601788469446615
+      },
+      "slippageBps": 1.4215950314031258,
+      "costUsd": 0.11930408686203546
+    },
+    {
+      "id": "solana_480042061_5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp_36_1796957737",
+      "txHash": "5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp",
+      "ts": 1796957727,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 14600,
+      "quoteAmount": 1.18617743,
+      "execPrice": 0.0000812450294520548,
+      "notionalUsd": 839.1076503312422,
+      "quoteUsd": 707.4048359959455,
+      "status": "unmeasured",
+      "reason": "no-quote-conversion"
+    },
+    {
+      "id": "solana_480042061_5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp_30_1796957736",
+      "txHash": "5QjLrX3XfXWWNZE2c2VRVgfMWBYjJnoi79izyGJnbcYbHzUdA4Q1b2ynQetKfLsKMTZ9PD1w9hfGbpTeBJYnmtVp",
+      "ts": 1796957727,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 33960,
+      "quoteAmount": 33.568550338,
+      "execPrice": 0.0009884732137220259,
+      "notionalUsd": 1945.8999793947203,
+      "quoteUsd": 57.96794796920194,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009911747134922536,
+        "sampleSize": 238,
+        "windowSeconds": 60,
+        "tokenUsd": 0.057510824532329786,
+        "quoteUsd": 58.02289318872869,
+        "quoteSampleSize": 110,
+        "spread": 0.00458868488965768
+      },
+      "slippageBps": 27.25553561298392,
+      "costUsd": 5.318149520133865
+    },
+    {
+      "id": "solana_480041993_2yu9mELDHSHesqDwzSKJFeZNpLJySSifZSmZ7YsuUxz892icAhKVgjxsPw5nXgr5N4JZrKwiBNnsi3w9ZD8szpv4_35_1796957718",
+      "txHash": "2yu9mELDHSHesqDwzSKJFeZNpLJySSifZSmZ7YsuUxz892icAhKVgjxsPw5nXgr5N4JZrKwiBNnsi3w9ZD8szpv4",
+      "ts": 1796957712,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 27480,
+      "quoteAmount": 27.18558514,
+      "execPrice": 0.000989286213245997,
+      "notionalUsd": 1575.867072296809,
+      "quoteUsd": 57.96700950821649,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009931407977572465,
+        "sampleSize": 160,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05762881490711812,
+        "quoteUsd": 58.02683268803174,
+        "quoteSampleSize": 61,
+        "spread": 0.0036938042320384347
+      },
+      "slippageBps": 38.812064915207095,
+      "costUsd": 6.140096493139848
+    },
+    {
+      "id": "solana_480041993_2yu9mELDHSHesqDwzSKJFeZNpLJySSifZSmZ7YsuUxz892icAhKVgjxsPw5nXgr5N4JZrKwiBNnsi3w9ZD8szpv4_30_1796957717",
+      "txHash": "2yu9mELDHSHesqDwzSKJFeZNpLJySSifZSmZ7YsuUxz892icAhKVgjxsPw5nXgr5N4JZrKwiBNnsi3w9ZD8szpv4",
+      "ts": 1796957712,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 22520,
+      "quoteAmount": 22.337566355,
+      "execPrice": 0.0009918990388543517,
+      "notionalUsd": 1296.9233059341602,
+      "quoteUsd": 58.06018817461103,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009947161442072543,
+        "sampleSize": 38,
+        "windowSeconds": 60,
+        "spread": 0.003776335976959524
+      },
+      "slippageBps": 28.320696002654493,
+      "costUsd": 3.6834087385256327
+    },
+    {
+      "id": "solana_480041905_RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts_27_1796957697",
+      "txHash": "RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts",
+      "ts": 1796957693,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 4095,
+      "quoteAmount": 4.063852066,
+      "execPrice": 0.0009923936669108669,
+      "notionalUsd": 235.54179009539652,
+      "quoteUsd": 57.96022745661543,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009952034924968513,
+        "sampleSize": 11,
+        "windowSeconds": 60,
+        "spread": 0.00026921953528059796
+      },
+      "slippageBps": 28.233678912590165,
+      "costUsd": 0.6669040426656265
+    },
+    {
+      "id": "solana_480041905_RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts_24_1796957697",
+      "txHash": "RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts",
+      "ts": 1796957693,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 4335,
+      "quoteAmount": 249.142329,
+      "execPrice": 0.05747227889273356,
+      "notionalUsd": 249.24588087425008,
+      "quoteUsd": 1.000415633403869,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.05768312180713767,
+        "sampleSize": 13,
+        "windowSeconds": 60,
+        "spread": 0.001733753997151703
+      },
+      "slippageBps": 36.55192503433841,
+      "costUsd": 0.9143839245495973
+    },
+    {
+      "id": "solana_480041905_RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts_21_1796957697",
+      "txHash": "RN7hgFzavPWXWcq25tcurXWeaV8rA2Kr6kUH2XxhfdmL37mHCLasKe8F7mTcMc8xtQYa2xb8Vq6zwB1zcrv88ts",
+      "ts": 1796957693,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 41570,
+      "quoteAmount": 41.162657676,
+      "execPrice": 0.0009902010506615349,
+      "notionalUsd": 2385.7970016197573,
+      "quoteUsd": 57.960227456615435,
+      "status": "measured",
+      "reference": {
+        "method": "cross-pool-peers",
+        "price": 0.0009933492850603815,
+        "sampleSize": 160,
+        "windowSeconds": 60,
+        "tokenUsd": 0.05764083897756833,
+        "quoteUsd": 58.02675840660075,
+        "quoteSampleSize": 64,
+        "spread": 0.004007136445928933
+      },
+      "slippageBps": 31.693125934602428,
+      "costUsd": 7.585376913250493
+    },
+    {
+      "id": "solana_480041860_24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW_95768419_1796957688",
+      "txHash": "24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW",
+      "ts": 1796957684,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7DyH4hFA9KY2Uf3ZC2fUGP9ATsLqAEq3pUpyJPA2Mjft",
+        "name": "SOL / USDC",
+        "dexId": "zerofi",
+        "dexName": "ZeroFi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 21.286969,
+      "quoteAmount": 1232.70409998445,
+      "execPrice": 57.90885964011363,
+      "notionalUsd": 1232.30263541,
+      "quoteUsd": 0.9996743220254924,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.922364016950304,
+        "sampleSize": 12,
+        "windowSeconds": 60,
+        "spread": 0.00033300023990080583
+      },
+      "slippageBps": 2.3314616151922745,
+      "costUsd": 0.2873736293344707
+    },
+    {
+      "id": "solana_480041860_24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW_57684110_1796957688",
+      "txHash": "24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW",
+      "ts": 1796957684,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "BwNJma5cJzn9jobrsc4d7UuWHekjai1B7oUdRzRnVqAM",
+        "name": "SOL / USDC",
+        "dexId": "zerofi",
+        "dexName": "ZeroFi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 21.286969,
+      "quoteAmount": 1232.58324310016,
+      "execPrice": 57.90318213458008,
+      "notionalUsd": 1232.30263541,
+      "quoteUsd": 0.9997723417937646,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.91874853627077,
+        "sampleSize": 28,
+        "windowSeconds": 60,
+        "spread": 0.00036164966517913293
+      },
+      "slippageBps": 2.6876274236041016,
+      "costUsd": 0.33128607306425484
+    },
+    {
+      "id": "solana_480041860_24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW_30_1796957686",
+      "txHash": "24rL9nzwpe2Xyt1GumV7e2hfZL4Q67akEqixLPpHVayPq2Uqzh2x2ToR4dvUU3EuA3Qp6v274BoHF73x3yNgd3oW",
+      "ts": 1796957684,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 45670,
+      "quoteAmount": 45.376576778,
+      "execPrice": 0.0009935751429384716,
+      "notionalUsd": 2633.417258086862,
+      "quoteUsd": 58.03472727725962,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009947161508498715,
+        "sampleSize": 37,
+        "windowSeconds": 60,
+        "spread": 0.003931886756399944
+      },
+      "slippageBps": 11.470688501690145,
+      "costUsd": 3.024179848750746
+    },
+    {
+      "id": "solana_480041758_2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh_311_1796957665",
+      "txHash": "2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh",
+      "ts": 1796957662,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a",
+        "name": "SPYx / USDC",
+        "dexId": "pancakeswap-v3-solana",
+        "dexName": "Pancakeswap V3 (Solana)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 1.11644873,
+      "quoteAmount": 787.947553,
+      "execPrice": 705.7624159776688,
+      "notionalUsd": 789.7102192954926,
+      "quoteUsd": 1.002237035052373,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 705.9880722344914,
+        "sampleSize": 17,
+        "windowSeconds": 60,
+        "spread": 0.00004072255809899347
+      },
+      "slippageBps": 3.196318262267558,
+      "costUsd": 0.2524972257327282
+    },
+    {
+      "id": "solana_480041758_2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh_38_1796957665",
+      "txHash": "2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh",
+      "ts": 1796957662,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 13700,
+      "quoteAmount": 1.11644873,
+      "execPrice": 0.00008149260802919707,
+      "notionalUsd": 789.7102192954925,
+      "quoteUsd": 707.3412312408583,
+      "status": "unmeasured",
+      "reason": "no-quote-conversion"
+    },
+    {
+      "id": "solana_480041758_2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh_35_1796957665",
+      "txHash": "2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh",
+      "ts": 1796957662,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 36.089131383,
+      "quoteAmount": 2088.755933,
+      "execPrice": 57.87770037557404,
+      "notionalUsd": 2092.906791014387,
+      "quoteUsd": 1.0019872393652165,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 57.920163024960665,
+        "sampleSize": 97,
+        "windowSeconds": 60,
+        "spread": 0.0002680661184886113
+      },
+      "slippageBps": 7.331237891773408,
+      "costUsd": 1.5354854579406085
+    },
+    {
+      "id": "solana_480041758_2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh_30_1796957665",
+      "txHash": "2xTnJ8dwPvtHw2BEVQ9ZChXxZn7b5xqbUqf1snq7Lrp36aYK4o7mxQcNRNkquMZ48AnJSk7DV6jgDtBdmXTHUyAh",
+      "ts": 1796957662,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 36300,
+      "quoteAmount": 36.089131383,
+      "execPrice": 0.0009941909471900827,
+      "notionalUsd": 2092.9067910143876,
+      "quoteUsd": 57.9927172201286,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009947162196797049,
+        "sampleSize": 35,
+        "windowSeconds": 60,
+        "spread": 0.003931854395135445
+      },
+      "slippageBps": 5.280626566954772,
+      "costUsd": 1.1057698360363746
+    },
+    {
+      "id": "solana_480041680_21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C_215_1796957649",
+      "txHash": "21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C",
+      "ts": 1796957645,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "HyKbc1vUxNL9xJC2Q44qdGiuKC1Ey95KNdokfHivrFnZ",
+        "name": "PUMP / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+          "symbol": "PUMP",
+          "name": "Pump"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 105753.160368,
+      "quoteAmount": 249.781931,
+      "execPrice": 0.00236193348861451,
+      "notionalUsd": 250.376332709383,
+      "quoteUsd": 1.0023796825775322,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.002361379538303902,
+        "sampleSize": 14,
+        "windowSeconds": 60,
+        "spread": 0.00030212856765421327
+      },
+      "slippageBps": -2.3458757968479387,
+      "costUsd": -0.05872140258893981
+    },
+    {
+      "id": "solana_480041680_21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C_212_1796957649",
+      "txHash": "21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C",
+      "ts": 1796957645,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+        "name": "PUMP / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+          "symbol": "PUMP",
+          "name": "Pump"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 105753.160368,
+      "quoteAmount": 4.313449566,
+      "execPrice": 0.00004078790223374935,
+      "notionalUsd": 250.00840382486876,
+      "quoteUsd": 57.96020099446985,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.00004078424862818418,
+        "sampleSize": 12,
+        "windowSeconds": 60,
+        "spread": 0.000889350839151033
+      },
+      "slippageBps": 0.8958374098000857,
+      "costUsd": 0.022394681891690516
+    },
+    {
+      "id": "solana_480041680_21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C_21_1796957649",
+      "txHash": "21u3DZmANSfBcR4NBJpDKQQ8pvn92RGRN3kduDJwF9Ss4sQjGsJyvnk36tdyGguDfQkAj7QSfGEQvcX2cm5YNq1C",
+      "ts": 1796957645,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 45675,
+      "quoteAmount": 45.448384153,
+      "execPrice": 0.0009950385145703338,
+      "notionalUsd": 2638.3090844994917,
+      "quoteUsd": 58.05066854781326,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0009966782730777592,
+        "sampleSize": 23,
+        "windowSeconds": 60,
+        "spread": 0.002027084203647368
+      },
+      "slippageBps": 16.452234905871695,
+      "costUsd": 4.347761119974136
+    },
+    {
+      "id": "solana_479588988_4r1d3AaRuwJWweQgTRowVcoq8a3chQryWcmmSCBoiD4ukLDccANyQ6q5WvzLXNRop2TSAMU7domHtXFbssi5MvY8_37_1796860572",
+      "txHash": "4r1d3AaRuwJWweQgTRowVcoq8a3chQryWcmmSCBoiD4ukLDccANyQ6q5WvzLXNRop2TSAMU7domHtXFbssi5MvY8",
+      "ts": 1796860547,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 27843.602100268,
+      "quoteAmount": 30.122750586,
+      "execPrice": 0.0010818553748011672,
+      "notionalUsd": 1882.827753637663,
+      "quoteUsd": 62.5051735651503,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010838330551818684,
+        "sampleSize": 138,
+        "windowSeconds": 60,
+        "spread": 0.0022347515807487387
+      },
+      "slippageBps": -18.24709415574495,
+      "costUsd": -3.4418939863318885
+    },
+    {
+      "id": "solana_479588988_4r1d3AaRuwJWweQgTRowVcoq8a3chQryWcmmSCBoiD4ukLDccANyQ6q5WvzLXNRop2TSAMU7domHtXFbssi5MvY8_34_1796860572",
+      "txHash": "4r1d3AaRuwJWweQgTRowVcoq8a3chQryWcmmSCBoiD4ukLDccANyQ6q5WvzLXNRop2TSAMU7domHtXFbssi5MvY8",
+      "ts": 1796860547,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 30.122750586,
+      "quoteAmount": 1879.393621,
+      "execPrice": 62.39116894834552,
+      "notionalUsd": 1882.8277536376622,
+      "quoteUsd": 1.0018272556633638,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 62.37227226591055,
+        "sampleSize": 62,
+        "windowSeconds": 60,
+        "spread": 0.00021685779970404857
+      },
+      "slippageBps": 3.0296607368108512,
+      "costUsd": 0.5702601624549842
+    },
+    {
+      "id": "solana_479588930_H4MiuJozv7vVmRDSGQP7Tk2vpAUmVZzyVF67Msu1EdkvtRmGNJgQd8rRTeRoQ3qwCdxcLERsje4wEikshubXAGJ_216_1796860539",
+      "txHash": "H4MiuJozv7vVmRDSGQP7Tk2vpAUmVZzyVF67Msu1EdkvtRmGNJgQd8rRTeRoQ3qwCdxcLERsje4wEikshubXAGJ",
+      "ts": 1796860535,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 34731.733666227,
+      "quoteAmount": 37.893940109,
+      "execPrice": 0.0010910466051928733,
+      "notionalUsd": 2365.2410190788196,
+      "quoteUsd": 62.41739476748323,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001086646471337202,
+        "sampleSize": 14,
+        "windowSeconds": 60,
+        "spread": 0.012479075411484483
+      },
+      "slippageBps": 40.49278189121183,
+      "costUsd": 9.538893238232692
+    },
+    {
+      "id": "solana_479588930_H4MiuJozv7vVmRDSGQP7Tk2vpAUmVZzyVF67Msu1EdkvtRmGNJgQd8rRTeRoQ3qwCdxcLERsje4wEikshubXAGJ_211_1796860539",
+      "txHash": "H4MiuJozv7vVmRDSGQP7Tk2vpAUmVZzyVF67Msu1EdkvtRmGNJgQd8rRTeRoQ3qwCdxcLERsje4wEikshubXAGJ",
+      "ts": 1796860535,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 9287.680907602,
+      "quoteAmount": 10.127780976,
+      "execPrice": 0.0010904531579794452,
+      "notionalUsd": 633.0383222203441,
+      "quoteUsd": 62.505135500112736,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.00108383290433472,
+        "sampleSize": 187,
+        "windowSeconds": 60,
+        "spread": 0.004011014967509288
+      },
+      "slippageBps": 61.081866201403244,
+      "costUsd": 3.8432409767104674
+    },
+    {
+      "id": "solana_479588842_3mAWWD7fzciPHds9XVPrEq41b7f8myqWnvHx3d6Ku895ADtgsQkBNbCzELtmtPVQLt4Qq6W7MUFXmgUF9fLuEyCA_210_1796860529",
+      "txHash": "3mAWWD7fzciPHds9XVPrEq41b7f8myqWnvHx3d6Ku895ADtgsQkBNbCzELtmtPVQLt4Qq6W7MUFXmgUF9fLuEyCA",
+      "ts": 1796860516,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 12157.314210489,
+      "quoteAmount": 13.231276563,
+      "execPrice": 0.0010883387838725445,
+      "notionalUsd": 826.5437847756514,
+      "quoteUsd": 62.46893720648256,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010838328083200778,
+        "sampleSize": 192,
+        "windowSeconds": 60,
+        "spread": 0.004008859659039807
+      },
+      "slippageBps": 41.574452423624436,
+      "costUsd": 3.422083401264226
+    },
+    {
+      "id": "solana_479588842_3mAWWD7fzciPHds9XVPrEq41b7f8myqWnvHx3d6Ku895ADtgsQkBNbCzELtmtPVQLt4Qq6W7MUFXmgUF9fLuEyCA_27_1796860529",
+      "txHash": "3mAWWD7fzciPHds9XVPrEq41b7f8myqWnvHx3d6Ku895ADtgsQkBNbCzELtmtPVQLt4Qq6W7MUFXmgUF9fLuEyCA",
+      "ts": 1796860516,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 31944.717539552,
+      "quoteAmount": 34.795135641,
+      "execPrice": 0.0010892297168669214,
+      "notionalUsd": 2172.1000248614027,
+      "quoteUsd": 62.4253932294479,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010866339186401178,
+        "sampleSize": 13,
+        "windowSeconds": 60,
+        "spread": 0.01284219723707304
+      },
+      "slippageBps": 23.888433650701753,
+      "costUsd": 5.176441025859623
+    },
+    {
+      "id": "solana_479588745_3VpCM1Usy87jKMQUAyfFPr5EeqJdbUVUr3wMy6hvfmiy4ULyW1fwFyLzthn2YEAoMh97g1rEfvrfMo1Pah6wM75o_39_1796860522",
+      "txHash": "3VpCM1Usy87jKMQUAyfFPr5EeqJdbUVUr3wMy6hvfmiy4ULyW1fwFyLzthn2YEAoMh97g1rEfvrfMo1Pah6wM75o",
+      "ts": 1796860495,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 44145.883009736,
+      "quoteAmount": 48.010783093,
+      "execPrice": 0.0010875483696273927,
+      "notionalUsd": 3005.0296076038344,
+      "quoteUsd": 62.5907226254339,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001086488767598007,
+        "sampleSize": 13,
+        "windowSeconds": 60,
+        "spread": 0.012843912909031687
+      },
+      "slippageBps": 9.752535516113987,
+      "costUsd": 2.9278104399830087
+    },
+    {
+      "id": "solana_479588745_3VpCM1Usy87jKMQUAyfFPr5EeqJdbUVUr3wMy6hvfmiy4ULyW1fwFyLzthn2YEAoMh97g1rEfvrfMo1Pah6wM75o_30_1796860522",
+      "txHash": "3VpCM1Usy87jKMQUAyfFPr5EeqJdbUVUr3wMy6hvfmiy4ULyW1fwFyLzthn2YEAoMh97g1rEfvrfMo1Pah6wM75o",
+      "ts": 1796860495,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+        "name": "USDT / USDC",
+        "dexId": "byreal",
+        "dexName": "Byreal",
+        "base": {
+          "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "symbol": "USDT",
+          "name": "USDT"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 552.9465,
+      "quoteAmount": 552.842589,
+      "execPrice": 0.9998120776603161,
+      "notionalUsd": 554.4989254785813,
+      "quoteUsd": 1.002996036324874,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.9998137844301644,
+        "sampleSize": 172,
+        "windowSeconds": 60,
+        "spread": 0.000005260709612922264
+      },
+      "slippageBps": 0.017070877346572175,
+      "costUsd": 0.0009465799304600819
+    },
+    {
+      "id": "solana_479588651_tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss_312_1796860510",
+      "txHash": "tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss",
+      "ts": 1796860475,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 20358.451127215,
+      "quoteAmount": 22.043266832,
+      "execPrice": 0.001082757558237461,
+      "notionalUsd": 1378.1002913704954,
+      "quoteUsd": 62.517969857803486,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001082146029430357,
+        "sampleSize": 209,
+        "windowSeconds": 60,
+        "spread": 0.001960871020409247
+      },
+      "slippageBps": 5.651074720718504,
+      "costUsd": 0.7783349290336896
+    },
+    {
+      "id": "solana_479588651_tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss_39_1796860510",
+      "txHash": "tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss",
+      "ts": 1796860475,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 23907.287901446,
+      "quoteAmount": 25.960363027,
+      "execPrice": 0.0010858765383182515,
+      "notionalUsd": 1616.5818921846374,
+      "quoteUsd": 62.271158939623305,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001086488767598007,
+        "sampleSize": 11,
+        "windowSeconds": 60,
+        "spread": 0.008692716744385182
+      },
+      "slippageBps": -5.634934276485345,
+      "costUsd": -0.9114468658202155
+    },
+    {
+      "id": "solana_479588651_tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss_30_1796860511",
+      "txHash": "tB594dMgPNLGVr6mkL72RMS87oeDV7FGzCkmLY5mNTU4mc9gH1B1NASEfeaG5gsgS2TLpopGr9ydbpN1aWdF6ss",
+      "ts": 1796860475,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+        "name": "USDT / USDC",
+        "dexId": "byreal",
+        "dexName": "Byreal",
+        "base": {
+          "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "symbol": "USDT",
+          "name": "USDT"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 2997,
+      "quoteAmount": 2996.423513,
+      "execPrice": 0.9998076453119787,
+      "notionalUsd": 2991.1927034547834,
+      "quoteUsd": 0.9982543156791679,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.9998129383234737,
+        "sampleSize": 206,
+        "windowSeconds": 60,
+        "spread": 0.000005760628950640671
+      },
+      "slippageBps": 0.052940017998411644,
+      "costUsd": 0.015835463388733064
+    },
+    {
+      "id": "solana_479588612_25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ_29_1796860508",
+      "txHash": "25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ",
+      "ts": 1796860467,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 37254.100834798,
+      "quoteAmount": 3.43638947,
+      "execPrice": 0.00009224191144052967,
+      "notionalUsd": 2510.7888249623707,
+      "quoteUsd": 730.647339855331,
+      "status": "unmeasured",
+      "reason": "candle-is-own-trade"
+    },
+    {
+      "id": "solana_479588612_25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ_26_1796860508",
+      "txHash": "25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ",
+      "ts": 1796860467,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+        "name": "SPYx / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 3.43638947,
+      "quoteAmount": 2521.500473,
+      "execPrice": 733.7644626759958,
+      "notionalUsd": 2510.788824962371,
+      "quoteUsd": 0.9957518754597399,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 733.5082808404145,
+        "sampleSize": 76,
+        "windowSeconds": 60,
+        "spread": 0.00004028619688981147
+      },
+      "slippageBps": 3.492555466282781,
+      "costUsd": 0.876600765850753
+    },
+    {
+      "id": "solana_479588612_25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ_23_1796860508",
+      "txHash": "25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ",
+      "ts": 1796860467,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 7016.425820574,
+      "quoteAmount": 474.935026,
+      "execPrice": 0.06768902545899737,
+      "notionalUsd": 473.773097318784,
+      "quoteUsd": 0.9975534997049975,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.06740527452167233,
+        "sampleSize": 37,
+        "windowSeconds": 60,
+        "spread": 0.00010535052358774919
+      },
+      "slippageBps": 42.09625127093042,
+      "costUsd": 1.9860466232450595
+    },
+    {
+      "id": "solana_479588612_25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ_20_1796860508",
+      "txHash": "25yzsWxV4JXiSPTEjoAxspMcxWy3ZaBLB2kP8T953qZBviKVLmecZzqpwnSsyPz8oiVuJqRqWcBZ1VCyDfMuWPAQ",
+      "ts": 1796860467,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+        "name": "USDT / USDC",
+        "dexId": "byreal",
+        "dexName": "Byreal",
+        "base": {
+          "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "symbol": "USDT",
+          "name": "USDT"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "sell",
+      "baseAmount": 2997,
+      "quoteAmount": 2996.435499,
+      "execPrice": 0.9998116446446447,
+      "notionalUsd": 2990.9178256403966,
+      "quoteUsd": 0.998158587641401,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.9998125788775752,
+        "sampleSize": 216,
+        "windowSeconds": 60,
+        "spread": 0.000005595214870273332
+      },
+      "slippageBps": 0.009344080583788142,
+      "costUsd": 0.0027947403296551127
+    },
+    {
+      "id": "solana_479588394_2vPAqqGtaAerVo6MLm9oBMqFEShtofWsyVh1oVRqzU62cAgHv1UFy9Fq8pYzMnPWtq5CVmFkmATyZJCGkakhFHoE_215_1796860497",
+      "txHash": "2vPAqqGtaAerVo6MLm9oBMqFEShtofWsyVh1oVRqzU62cAgHv1UFy9Fq8pYzMnPWtq5CVmFkmATyZJCGkakhFHoE",
+      "ts": 1796860421,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 5911.189496388,
+      "quoteAmount": 6.401958766,
+      "execPrice": 0.0010830237754874685,
+      "notionalUsd": 400.10357498169833,
+      "quoteUsd": 62.497055917729156,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010770687600805285,
+        "sampleSize": 190,
+        "windowSeconds": 60,
+        "spread": 0.008124002960407106
+      },
+      "slippageBps": 55.289092281302366,
+      "costUsd": 2.199972897469753
+    },
+    {
+      "id": "solana_479588394_2vPAqqGtaAerVo6MLm9oBMqFEShtofWsyVh1oVRqzU62cAgHv1UFy9Fq8pYzMnPWtq5CVmFkmATyZJCGkakhFHoE_211_1796860497",
+      "txHash": "2vPAqqGtaAerVo6MLm9oBMqFEShtofWsyVh1oVRqzU62cAgHv1UFy9Fq8pYzMnPWtq5CVmFkmATyZJCGkakhFHoE",
+      "ts": 1796860421,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 38373.832298086,
+      "quoteAmount": 41.616128689,
+      "execPrice": 0.0010844923792267605,
+      "notionalUsd": 2591.339229163757,
+      "quoteUsd": 62.2676666666667,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010827589646669415,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.004869226045517679
+      },
+      "slippageBps": 16.009237664010072,
+      "costUsd": 4.141905683528572
+    },
+    {
+      "id": "solana_479588356_iPq4wL6fqQ6YDFM2BmjdTV8mf7zVo6n7qw656NqHcUYEAyzaTMmoWsJvmbL665bjYQEgJnZ2CrSyLkE4vprJWYS_215_1796860493",
+      "txHash": "iPq4wL6fqQ6YDFM2BmjdTV8mf7zVo6n7qw656NqHcUYEAyzaTMmoWsJvmbL665bjYQEgJnZ2CrSyLkE4vprJWYS",
+      "ts": 1796860413,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 40346.010972931,
+      "quoteAmount": 43.685782909,
+      "execPrice": 0.0010827782438841283,
+      "notionalUsd": 2720.2265562213647,
+      "quoteUsd": 62.2680051743093,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010827589646669415,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.004869226045517679
+      },
+      "slippageBps": 0.1780564078988633,
+      "costUsd": 0.04843451451961978
+    },
+    {
+      "id": "solana_479588356_iPq4wL6fqQ6YDFM2BmjdTV8mf7zVo6n7qw656NqHcUYEAyzaTMmoWsJvmbL665bjYQEgJnZ2CrSyLkE4vprJWYS_211_1796860493",
+      "txHash": "iPq4wL6fqQ6YDFM2BmjdTV8mf7zVo6n7qw656NqHcUYEAyzaTMmoWsJvmbL665bjYQEgJnZ2CrSyLkE4vprJWYS",
+      "ts": 1796860413,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 3992.8958503,
+      "quoteAmount": 269.73,
+      "execPrice": 0.06755247572503909,
+      "notionalUsd": 269.03685131220163,
+      "quoteUsd": 0.9974302128506344,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.06699342758253658,
+        "sampleSize": 81,
+        "windowSeconds": 60,
+        "spread": 0.006525025988366674
+      },
+      "slippageBps": 83.44820718625708,
+      "costUsd": 2.22648467545445
+    },
+    {
+      "id": "solana_479588317_4ip9yccTty2hVxt8fecoxhs7dPXkt7Xb1TaZZPLvspktTk5BQTXUSWeXw6k1x8ix1HTZmCE1iWyYuQGzScegPJnt_39_1796860411",
+      "txHash": "4ip9yccTty2hVxt8fecoxhs7dPXkt7Xb1TaZZPLvspktTk5BQTXUSWeXw6k1x8ix1HTZmCE1iWyYuQGzScegPJnt",
+      "ts": 1796860405,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 42399.533080265,
+      "quoteAmount": 45.83778601,
+      "execPrice": 0.0010810917639877348,
+      "notionalUsd": 2861.3691834679676,
+      "quoteUsd": 62.42380866396403,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010827589646669415,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.004869226045517679
+      },
+      "slippageBps": -15.397708387660352,
+      "costUsd": -4.412647293271697
+    },
+    {
+      "id": "solana_479588317_4ip9yccTty2hVxt8fecoxhs7dPXkt7Xb1TaZZPLvspktTk5BQTXUSWeXw6k1x8ix1HTZmCE1iWyYuQGzScegPJnt_30_1796860411",
+      "txHash": "4ip9yccTty2hVxt8fecoxhs7dPXkt7Xb1TaZZPLvspktTk5BQTXUSWeXw6k1x8ix1HTZmCE1iWyYuQGzScegPJnt",
+      "ts": 1796860405,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "5BQCndqT4ZHv4PDqVX4kXD2rZNLfDb64akKd1ATrVwsz",
+        "name": "STONK / USDC",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 1995.914727227,
+      "quoteAmount": 134.5653,
+      "execPrice": 0.0674203652913352,
+      "notionalUsd": 134.5456849060407,
+      "quoteUsd": 0.9998542336400297,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.06716330627506432,
+        "sampleSize": 158,
+        "windowSeconds": 60,
+        "spread": 0.005813983990987081
+      },
+      "slippageBps": 38.273728696157946,
+      "costUsd": 0.5129930883047773
+    },
+    {
+      "id": "solana_479588281_3AShsrhFix3rnz3SwuquYLG3jpenULZgQZapWi68m9kdA1CpXdzbbB7ECuTEaid1PaHb7Z5bMX63Tsg63vpYy1Cz_212_1796860400",
+      "txHash": "3AShsrhFix3rnz3SwuquYLG3jpenULZgQZapWi68m9kdA1CpXdzbbB7ECuTEaid1PaHb7Z5bMX63Tsg63vpYy1Cz",
+      "ts": 1796860397,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 15876.628214996,
+      "quoteAmount": 17.131296937,
+      "execPrice": 0.0010790261449102224,
+      "notionalUsd": 1069.3157455371363,
+      "quoteUsd": 62.418843679467095,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010827589646669415,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.004869226045517679
+      },
+      "slippageBps": -34.47507597286274,
+      "costUsd": -3.699227270757137
+    },
+    {
+      "id": "solana_479588281_3AShsrhFix3rnz3SwuquYLG3jpenULZgQZapWi68m9kdA1CpXdzbbB7ECuTEaid1PaHb7Z5bMX63Tsg63vpYy1Cz_27_1796860400",
+      "txHash": "3AShsrhFix3rnz3SwuquYLG3jpenULZgQZapWi68m9kdA1CpXdzbbB7ECuTEaid1PaHb7Z5bMX63Tsg63vpYy1Cz",
+      "ts": 1796860397,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 24657.567985745,
+      "quoteAmount": 26.483929352,
+      "execPrice": 0.0010740689985042665,
+      "notionalUsd": 1657.096600319507,
+      "quoteUsd": 62.5698920388627,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010750224381304812,
+        "sampleSize": 137,
+        "windowSeconds": 60,
+        "spread": 0.005747856757451482
+      },
+      "slippageBps": -8.869020705026282,
+      "costUsd": -1.4709870272864194
+    },
+    {
+      "id": "solana_479588244_35Hm81RcxqvdWC26EWkGjjto6sWGPz5AZe1NKpn4ereUzBKgGEBHTwo3Y38do6xzBzaHqrUUU7NfWK2EwWtFVbg5_215_1796860391",
+      "txHash": "35Hm81RcxqvdWC26EWkGjjto6sWGPz5AZe1NKpn4ereUzBKgGEBHTwo3Y38do6xzBzaHqrUUU7NfWK2EwWtFVbg5",
+      "ts": 1796860388,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 39009.331002116,
+      "quoteAmount": 42.049249491,
+      "execPrice": 0.0010779279831463684,
+      "notionalUsd": 2624.790618187488,
+      "quoteUsd": 62.42181846192723,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001079955632133834,
+        "sampleSize": 6,
+        "windowSeconds": 60,
+        "spread": 0.01070764394135942
+      },
+      "slippageBps": -18.775298976489978,
+      "costUsd": -4.937392963621244
+    },
+    {
+      "id": "solana_479588244_35Hm81RcxqvdWC26EWkGjjto6sWGPz5AZe1NKpn4ereUzBKgGEBHTwo3Y38do6xzBzaHqrUUU7NfWK2EwWtFVbg5_211_1796860391",
+      "txHash": "35Hm81RcxqvdWC26EWkGjjto6sWGPz5AZe1NKpn4ereUzBKgGEBHTwo3Y38do6xzBzaHqrUUU7NfWK2EwWtFVbg5",
+      "ts": 1796860388,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 5511.669578552,
+      "quoteAmount": 370.4292,
+      "execPrice": 0.06720816527926143,
+      "notionalUsd": 370.3452473016156,
+      "quoteUsd": 0.99977336371327,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.06697590915886417,
+        "sampleSize": 51,
+        "windowSeconds": 60,
+        "spread": 0.002431283440036973
+      },
+      "slippageBps": 34.67756142680491,
+      "costUsd": 1.2798288718109008
+    },
+    {
+      "id": "solana_479588215_2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM_39_1796860389",
+      "txHash": "2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM",
+      "ts": 1796860382,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 26123.233689164,
+      "quoteAmount": 28.124972534,
+      "execPrice": 0.0010766267633117077,
+      "notionalUsd": 1755.6292450507806,
+      "quoteUsd": 62.422434117168216,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001079731483315949,
+        "sampleSize": 5,
+        "windowSeconds": 60,
+        "spread": 0.009363970600407613
+      },
+      "slippageBps": -28.754556593147992,
+      "costUsd": -5.062791881908603
+    },
+    {
+      "id": "solana_479588215_2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM_33_1796860388",
+      "txHash": "2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM",
+      "ts": 1796860382,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 18473.701689052,
+      "quoteAmount": 1.68985834,
+      "execPrice": 0.00009147372673022291,
+      "notionalUsd": 1237.7914722827074,
+      "quoteUsd": 732.4823880105284,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.00009126412123521822,
+        "sampleSize": 5,
+        "windowSeconds": 60,
+        "spread": 0.00839797654502062
+      },
+      "slippageBps": 22.966911001582748,
+      "costUsd": 2.836310529094047
+    },
+    {
+      "id": "solana_479588215_2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM_30_1796860388",
+      "txHash": "2C1M4LwXQPHzirvz6Z8D2G4EXG7UpzVpFPWqcusMHCPi11LtW53ecr5KhwJyWJvjFYWaphYFYaQREVP1Si9qnSpM",
+      "ts": 1796860382,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+        "name": "SPYx / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 1.68985834,
+      "quoteAmount": 1240.1586,
+      "execPrice": 733.8831727161224,
+      "notionalUsd": 1237.8036803988107,
+      "quoteUsd": 0.9981011141629874,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 733.6107889489642,
+        "sampleSize": 84,
+        "windowSeconds": 60,
+        "spread": 0.00025002008575009593
+      },
+      "slippageBps": 3.7129193199086448,
+      "costUsd": 0.45941594248780315
+    },
+    {
+      "id": "solana_479588182_4gosVs4VvPR9QciUM6huDk1w5ANdpzQjXSPvvLoW73WzFB59cuv4mDfKzLmFCBYLj3wJhsMNPb1WoEEUMCYWx1xA_215_1796860382",
+      "txHash": "4gosVs4VvPR9QciUM6huDk1w5ANdpzQjXSPvvLoW73WzFB59cuv4mDfKzLmFCBYLj3wJhsMNPb1WoEEUMCYWx1xA",
+      "ts": 1796860375,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 5766.124943467,
+      "quoteAmount": 6.193515904,
+      "execPrice": 0.001074121002358305,
+      "notionalUsd": 387.6189215942348,
+      "quoteUsd": 62.5846332846092,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010731994103123134,
+        "sampleSize": 120,
+        "windowSeconds": 60,
+        "spread": 0.005757545393765627
+      },
+      "slippageBps": 8.587332765338983,
+      "costUsd": 0.3325756727899631
+    },
+    {
+      "id": "solana_479588182_4gosVs4VvPR9QciUM6huDk1w5ANdpzQjXSPvvLoW73WzFB59cuv4mDfKzLmFCBYLj3wJhsMNPb1WoEEUMCYWx1xA_211_1796860382",
+      "txHash": "4gosVs4VvPR9QciUM6huDk1w5ANdpzQjXSPvvLoW73WzFB59cuv4mDfKzLmFCBYLj3wJhsMNPb1WoEEUMCYWx1xA",
+      "ts": 1796860375,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 38844.423863662,
+      "quoteAmount": 41.770626263,
+      "execPrice": 0.0010753313373782689,
+      "notionalUsd": 2607.4241659349736,
+      "quoteUsd": 62.422434117168216,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.001079731483315949,
+        "sampleSize": 5,
+        "windowSeconds": 60,
+        "spread": 0.009363970600407613
+      },
+      "slippageBps": -40.75222410081799,
+      "costUsd": -10.66931321793295
+    },
+    {
+      "id": "solana_479588120_4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7_27_1796860366",
+      "txHash": "4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7",
+      "ts": 1796860361,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+        "name": "STONK / SOL",
+        "dexId": "meteora",
+        "dexName": "Meteora",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 2458.944373763,
+      "quoteAmount": 2.633585434,
+      "execPrice": 0.0010710227779450502,
+      "notionalUsd": 164.69138707217297,
+      "quoteUsd": 62.53504630834504,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010729626065226802,
+        "sampleSize": 92,
+        "windowSeconds": 60,
+        "spread": 0.003851482943357622
+      },
+      "slippageBps": -18.079181565485076,
+      "costUsd": -0.29828782889667943
+    },
+    {
+      "id": "solana_479588120_4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7_24_1796860366",
+      "txHash": "4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7",
+      "ts": 1796860361,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 38155.823160655,
+      "quoteAmount": 40.971681599,
+      "execPrice": 0.0010737989173104413,
+      "notionalUsd": 2557.3823547869315,
+      "quoteUsd": 62.418291243612266,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010749003452007815,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.00923931613399809
+      },
+      "slippageBps": -10.2467907397917,
+      "costUsd": -2.6231841049733036
+    },
+    {
+      "id": "solana_479588120_4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7_21_1796860366",
+      "txHash": "4eC1zcwNKZXWM8DXuwNN4HQhNoJhqPokMuficKAzG8MjpKtsMDixuCeJ6s2ZPB3g6huzSmyvPGecrVqX6qQywNQ7",
+      "ts": 1796860361,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 47.970590797,
+      "quoteAmount": 2997,
+      "execPrice": 62.47577839269445,
+      "notionalUsd": 2999.843116929065,
+      "quoteUsd": 1.0009486542973192,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 62.46431343736161,
+        "sampleSize": 36,
+        "windowSeconds": 60,
+        "spread": 0.0005294707086482188
+      },
+      "slippageBps": 1.8354408624594005,
+      "costUsd": 0.5505024223138383
+    },
+    {
+      "id": "solana_479588079_5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T_39_1796860360",
+      "txHash": "5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T",
+      "ts": 1796860353,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 37379.72875426,
+      "quoteAmount": 40.08297674,
+      "execPrice": 0.0010723185554264334,
+      "notionalUsd": 2502.1806369971328,
+      "quoteUsd": 62.42502030793866,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010749003452007815,
+        "sampleSize": 4,
+        "windowSeconds": 60,
+        "spread": 0.00923931613399809
+      },
+      "slippageBps": -24.018875664849283,
+      "costUsd": -6.024426556343634
+    },
+    {
+      "id": "solana_479588079_5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T_36_1796860360",
+      "txHash": "5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T",
+      "ts": 1796860353,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 3603.046336431,
+      "quoteAmount": 3.858019466,
+      "execPrice": 0.0010707659868236844,
+      "notionalUsd": 240.83694351347265,
+      "quoteUsd": 62.42502030793865,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010679279727121333,
+        "sampleSize": 36,
+        "windowSeconds": 60,
+        "spread": 0.00019427225663044668
+      },
+      "slippageBps": 26.574958087703735,
+      "costUsd": 0.6383268171429377
+    },
+    {
+      "id": "solana_479588079_5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T_33_1796860360",
+      "txHash": "5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T",
+      "ts": 1796860353,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+        "name": "SOL / USDC",
+        "dexId": "humidifi",
+        "dexName": "Humidifi",
+        "base": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 43.940996206,
+      "quoteAmount": 2745.5517,
+      "execPrice": 62.48269126918665,
+      "notionalUsd": 2749.45071820724,
+      "quoteUsd": 1.0014201219402423,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 62.46431343736161,
+        "sampleSize": 36,
+        "windowSeconds": 60,
+        "spread": 0.0005294707086482188
+      },
+      "slippageBps": 2.9421330058275386,
+      "costUsd": 0.8086870441089893
+    },
+    {
+      "id": "solana_479588079_5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T_30_1796860360",
+      "txHash": "5iAAhJcGZYFUbXGT4qv9bS3mz116ZkK4whqV8h92KB5pmmoVs1Eg1U3o1gE5nWzD2ktDAiFmy4QihWEqVtfDtH3T",
+      "ts": 1796860353,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+        "name": "STONK / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 3758.857174895,
+      "quoteAmount": 251.4483,
+      "execPrice": 0.06689488009265049,
+      "notionalUsd": 251.20617067910771,
+      "quoteUsd": 0.9990370612134094,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.06697511612644794,
+        "sampleSize": 52,
+        "windowSeconds": 60,
+        "spread": 0.003961365204546378
+      },
+      "slippageBps": -11.979976808993364,
+      "costUsd": -0.30130537303931754
+    },
+    {
+      "id": "solana_479588031_5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23_39_1796860349",
+      "txHash": "5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23",
+      "ts": 1796860343,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+        "name": "STONK / SOL",
+        "dexId": "orca",
+        "dexName": "Orca",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "So11111111111111111111111111111111111111112",
+          "symbol": "SOL",
+          "name": "Wrapped SOL"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 35979.71360965,
+      "quoteAmount": 38.534095014,
+      "execPrice": 0.0010709950454876576,
+      "notionalUsd": 2405.4225370847503,
+      "quoteUsd": 62.42322639757921,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0010700692070856142,
+        "sampleSize": 3,
+        "windowSeconds": 60,
+        "spread": 0.004808217081896162
+      },
+      "slippageBps": 8.65213573022095,
+      "costUsd": 2.079405098424002
+    },
+    {
+      "id": "solana_479588031_5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23_33_1796860349",
+      "txHash": "5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23",
+      "ts": 1796860343,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+        "name": "STONK / SPYx",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "symbol": "STONK",
+          "name": "STONK"
+        },
+        "quote": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 8809.279268318,
+      "quoteAmount": 0.8030146,
+      "execPrice": 0.00009115553901077809,
+      "notionalUsd": 588.2073186408659,
+      "quoteUsd": 732.4989092861647,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 0.0000908739915961006,
+        "sampleSize": 7,
+        "windowSeconds": 60,
+        "spread": 0.003034217139837732
+      },
+      "slippageBps": 30.982177599159414,
+      "costUsd": 1.8167656255988305
+    },
+    {
+      "id": "solana_479588031_5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23_30_1796860349",
+      "txHash": "5NXow1vKGGQWA3StzVGZkjADyQr6ZPfMjLHR6NvJGZ3xquo4zoYEHLxKcsiCU2fnwzSUKuJg9D3XoqDcnB5EsT23",
+      "ts": 1796860343,
+      "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
+      "pool": {
+        "address": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+        "name": "SPYx / USDC",
+        "dexId": "raydium-clmm",
+        "dexName": "Raydium (CLMM)",
+        "base": {
+          "address": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "symbol": "SPYx",
+          "name": "SP500 xStock"
+        },
+        "quote": {
+          "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "symbol": "USDC",
+          "name": "USD Coin"
+        }
+      },
+      "side": "buy",
+      "baseAmount": 0.8030146,
+      "quoteAmount": 589.2102,
+      "execPrice": 733.7478048344326,
+      "notionalUsd": 588.2073186408658,
+      "quoteUsd": 0.9982979226104127,
+      "status": "measured",
+      "reference": {
+        "method": "same-pool-peers",
+        "price": 733.6977985323549,
+        "sampleSize": 89,
+        "windowSeconds": 60,
+        "spread": 0.00010478674979631379
+      },
+      "slippageBps": 0.6815653826101188,
+      "costUsd": 0.04008744239705186
+    }
+  ],
+  "notes": [
+    "1 cross-pool window(s) had too many trades to fetch in full; those fills used a narrower window centred on the fill."
+  ]
+}

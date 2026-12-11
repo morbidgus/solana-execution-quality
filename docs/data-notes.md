@@ -63,6 +63,15 @@ as zero by construction. Instead the engine:
   so a ±60s window can need several pages.
 - Windows of 10 min, 3 days ago and 23 h long all worked (the long one simply pages). Max lookback not tested.
 
+## Token trades in a time window: `/tokens/{token}/trades/range` (checked 2026-12-11, second session)
+
+- Works on Analyst (200). Same params and paging as the pool version (`from`, `to`, `cursor`; 100 per page, newest
+  first). Each item has `pool_address` and `pool_dex`, like wallet trades, covering **every pool** that traded the token.
+- Busy: STONK returned 100 trades for ~23 seconds across 30+ pools, so a ±60s window can need 5+ pages.
+- `price_*_in_currency_token` is relative to SOL in every trade we looked at (SOL side = `"1.0"` in SOL pools;
+  in USDC pools neither side is 1.0), so the field doesn't reliably say which side's USD price is the anchor. We price
+  the fill's quote token with the **median** of its USD price over many trades in the window instead.
+
 ## Minute OHLCV: `/pools/{pool}/ohlcv/minute`
 
 - Params used: `aggregate=1`, `before_timestamp=<unix s>`, `limit=<n>` (docs say max 1000), `currency=usd|token`, `token=base|quote`.

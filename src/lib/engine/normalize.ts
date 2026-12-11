@@ -1,5 +1,5 @@
-import type { CgCandle, CgTradeAttributes, CgWalletTrade } from "../cg/types";
-import type { Candle, Fill, MarketTrade, PoolInfo, Side } from "./types";
+import type { CgCandle, CgTradeAttributes, CgWalletTrade, CgWalletTradeAttributes } from "../cg/types";
+import type { Candle, Fill, MarketTrade, PoolInfo, Side, TokenTrade } from "./types";
 
 export const toUnix = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 
@@ -67,4 +67,33 @@ export function toMarketTrade(a: CgTradeAttributes, baseAddress: string): Market
  */
 export function toCandle(row: CgCandle): Candle {
   return { t: row[0], close: row[4], volume: row[5] };
+}
+
+/**
+ * Token trade (any pool) -> TokenTrade. The token's USD price comes from the trade's own amounts
+ * (volume_in_usd / token amount), i.e. what that trader actually got. Null when unusable.
+ */
+export function toTokenTrade(a: CgWalletTradeAttributes, token: string): TokenTrade | null {
+  let amount: number, otherAddress: string, otherUsd: number;
+  if (a.from_token_address === token) {
+    amount = num(a.from_token_amount);
+    otherAddress = a.to_token_address;
+    otherUsd = num(a.price_to_in_usd);
+  } else if (a.to_token_address === token) {
+    amount = num(a.to_token_amount);
+    otherAddress = a.from_token_address;
+    otherUsd = num(a.price_from_in_usd);
+  } else return null;
+  const vol = num(a.volume_in_usd);
+  if (!usable(amount) || !usable(vol)) return null;
+  return {
+    ts: toUnix(a.block_timestamp),
+    txHash: a.tx_hash,
+    trader: a.tx_from_address,
+    pool: a.pool_address,
+    tokenUsd: vol / amount,
+    otherAddress,
+    otherUsd,
+    anomalous: a.is_anomalous,
+  };
 }
