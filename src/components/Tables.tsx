@@ -22,15 +22,17 @@ const PoolName = ({ pool, dex = true }: { pool: PoolInfo; dex?: boolean }) => (
   <span className="tok">
     <TokenPair base={pool.base} quote={pool.quote} />
     <span>
-      {pool.name}
+      <span className="name" title={pool.name}>
+        {pool.name}
+      </span>
       {dex && <span className="sub">{pool.dexName}</span>}
     </span>
   </span>
 );
 
-/** Pool name with its DEX underneath: one column instead of two. */
+/** Pool name with its DEX underneath: one column instead of two. On phones it takes two of the card's three columns. */
 const PoolCell = ({ pool }: { pool: PoolInfo }) => (
-  <td data-label="Pool · DEX" className="txt">
+  <td data-label="Pool · DEX" className="txt span2">
     <PoolName pool={pool} />
   </td>
 );
@@ -95,7 +97,7 @@ export function WorstFills({ fills, outlierRanks }: { fills: MeasuredFill[]; out
               <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · market" />
               <td className={`n num ${signed(f.slippageBps)}`} data-label="Slippage">{bps(f.slippageBps)}</td>
               <td className={`n num ${signed(f.costUsd)}`} data-label="Cost">{usd(f.costUsd)}</td>
-              <td data-label="Reference" className="wide txt">
+              <td data-label="Reference" className="txt span2">
                 <RefLabel r={f.reference} />
                 {f.worseThanAllPeers && (
                   <Chip
@@ -267,12 +269,12 @@ export function UnmeasuredFills({ fills }: { fills: UnmeasuredFill[] }) {
               <td data-label="Time (UTC)" className="lead">
                 <TxLink hash={f.txHash} ts={f.ts} />
               </td>
-              <td data-label="Pool" className="txt">
+              <td data-label="Pool" className="txt span2">
                 <PoolName pool={f.pool} dex={false} />
               </td>
               <td data-label="DEX" className="txt">{f.pool.dexName}</td>
               <td className="n num" data-label="Size">{usd(f.notionalUsd)}</td>
-              <td data-label="Why" className="wide txt">
+              <td data-label="Why" className="txt span2">
                 <span className="ref">
                   <Swatch $bg={TIER_COLOR.unmeasured} />
                   <span className="muted">{REASON[f.reason]}</span>
@@ -484,17 +486,19 @@ const Table = styled.div`
       margin-right: 0;
       margin-bottom: 6px;
     }
-    /* Card columns are narrow: logos flow inline with the name, and the DEX line below gets the full width. */
+    /* Card columns are narrow: the pair stays on one line (long symbols end in an ellipsis), and the DEX line
+       lines up with the text, not the logos. */
     .tok {
-      display: block;
+      gap: 6px;
     }
     .tok > span {
-      display: inline;
+      min-width: 0;
     }
-    .tok > .tlogo,
-    .tok > .tpair {
-      margin: 0 6px 0 0;
-      vertical-align: -4px;
+    .tok .name {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     /* A long unmeasured reason wraps on phones instead of pushing the page sideways. */
     .ref .muted {
