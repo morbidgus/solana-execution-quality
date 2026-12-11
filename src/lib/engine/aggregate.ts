@@ -1,3 +1,4 @@
+import { RISK_MIN_FILLS, RISK_MIN_MEASURED_USD } from "./reference";
 import type { Bucket, FillResult, MeasuredFill, MixKey, Report, RiskItem, TimeBucket, UnreliableTotal } from "./types";
 
 const zero = (): UnreliableTotal => ({ fills: 0, notionalUsd: 0, costUsd: 0 });
@@ -153,9 +154,16 @@ export function referenceMix(fills: FillResult[]): Report["totals"]["referenceMi
   return mix;
 }
 
-/** The bucket with the highest volume-weighted bps among those with measured fills (ties: more volume). */
+/**
+ * The bucket with the highest volume-weighted bps among those with enough measured data to rank
+ * (>= RISK_MIN_FILLS measured fills and >= RISK_MIN_MEASURED_USD measured volume; ties: more volume).
+ * null when no bucket qualifies.
+ */
 export function worstBucket(buckets: Bucket[]): RiskItem | null {
-  const scored = buckets.filter((b): b is Bucket & { avgBps: number } => b.measured > 0 && b.avgBps !== null);
+  const scored = buckets.filter(
+    (b): b is Bucket & { avgBps: number } =>
+      b.measured >= RISK_MIN_FILLS && b.measuredNotionalUsd >= RISK_MIN_MEASURED_USD && b.avgBps !== null,
+  );
   if (scored.length === 0) return null;
   const w = scored.reduce((a, b) =>
     b.avgBps > a.avgBps || (b.avgBps === a.avgBps && b.measuredNotionalUsd > a.measuredNotionalUsd) ? b : a,

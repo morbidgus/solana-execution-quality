@@ -5,7 +5,7 @@ import { analyzeWallet, mergeWindows, parsePools, subtractIntervals } from "./an
 import type { CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { ttlSeconds } from "./cg/client";
 import { toFill, toMarketTrade, toUnix } from "./engine/normalize";
-import { pickReference, VOLATILE_SPREAD } from "./engine/reference";
+import { PEER_OUTLIER_MIN_BPS, PEER_OUTLIER_MIN_PEERS, pickReference, VOLATILE_SPREAD } from "./engine/reference";
 import { measure } from "./engine/slippage";
 import type { Fill, PoolInfo } from "./engine/types";
 import { loadRecording } from "./replay";
@@ -156,12 +156,19 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
         if (f.reference.method !== "same-pool-candle") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
         const fast = (f.reference.spread ?? 0) > VOLATILE_SPREAD;
         expect(fast).toBe(f.status === "unreliable" && f.reason === "fast-market");
-        if (f.status === "unreliable" && f.reason === "beats-all-peers") {
-          // Better than every peer: a buy below the lowest peer price, a sell above the highest.
-          const { peerMin, peerMax } = f.reference;
-          expect(f.side === "buy" ? f.execPrice < peerMin! : f.execPrice > peerMax!).toBe(true);
-          expect(f.slippageBps).toBeLessThan(0);
+        // Outlier tags, both directions: set exactly when the window has >= PEER_OUTLIER_MIN_PEERS peers and the
+        // price is more than PEER_OUTLIER_MIN_BPS past the best (beats-all) or worst (worse-than-all) peer.
+        const { peerMin, peerMax, sampleSize } = f.reference;
+        if (peerMin !== undefined && peerMax !== undefined && !fast) {
+          const below = (edge: number) => ((edge - f.execPrice) * 1e4) / edge;
+          const above = (edge: number) => ((f.execPrice - edge) * 1e4) / edge;
+          const judged = sampleSize >= PEER_OUTLIER_MIN_PEERS;
+          const beats = judged && (f.side === "buy" ? below(peerMin) : above(peerMax)) > PEER_OUTLIER_MIN_BPS;
+          const worse = judged && (f.side === "buy" ? above(peerMax) : below(peerMin)) > PEER_OUTLIER_MIN_BPS;
+          expect(f.status === "unreliable" && f.reason === "beats-all-peers").toBe(beats);
+          expect(f.status === "measured" && f.worseThanAllPeers === true).toBe(worse);
         }
+        if (f.status === "unreliable" && f.reason === "beats-all-peers") expect(f.slippageBps).toBeLessThan(0);
         if (f.status === "measured" && f.worseThanAllPeers) expect(f.slippageBps).toBeGreaterThan(0);
       } else {
         expect("costUsd" in f).toBe(false);

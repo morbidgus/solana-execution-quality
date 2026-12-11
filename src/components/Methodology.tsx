@@ -1,6 +1,15 @@
 "use client";
 import styled from "styled-components";
-import { MAX_OWN_SHARE_OF_CANDLE, MIN_REFERENCE_TRADES, VOLATILE_SPREAD, WINDOW_SECONDS } from "@/lib/engine/reference";
+import {
+  MAX_OWN_SHARE_OF_CANDLE,
+  MIN_REFERENCE_TRADES,
+  PEER_OUTLIER_MIN_BPS,
+  PEER_OUTLIER_MIN_PEERS,
+  RISK_MIN_FILLS,
+  RISK_MIN_MEASURED_USD,
+  VOLATILE_SPREAD,
+  WINDOW_SECONDS,
+} from "@/lib/engine/reference";
 
 /** Short, expandable explanation of how every number on the page is produced. Mirrors README "Methodology". */
 export function Methodology({ notes }: { notes: string[] }) {
@@ -55,14 +64,18 @@ export function Methodology({ notes }: { notes: string[] }) {
         </li>
         <li>
           <b>Outliers (one-directional)</b>: on the peer tiers, a fill whose price is <i>better</i> than every peer
-          price in its window (a buy below the lowest, a sell above the highest) gets the same treatment as a
-          fast-market fill: priced and listed, but not counted. A fill <i>worse</i> than every peer (e.g. a
-          sandwiched trade) stays measured and counted, tagged &ldquo;worse than all peers&rdquo;. The rule is
+          price in its window by more than {PEER_OUTLIER_MIN_BPS} bps (a buy below the lowest, a sell above the
+          highest) gets the same treatment as a fast-market fill: priced and listed, but not counted. A fill{" "}
+          <i>worse</i> than every peer by more than {PEER_OUTLIER_MIN_BPS} bps (e.g. a sandwiched trade) stays measured
+          and counted, tagged &ldquo;worse than all peers&rdquo;. Both tags need at least {PEER_OUTLIER_MIN_PEERS} peer
+          trades in the window. The thresholds are symmetric and small samples aren&apos;t judged; the rule is
           one-directional so it can only remove implausible gains, never hide real costs.
         </li>
         <li>
           <b>Worst DEX / token</b>: the DEX and the token with the highest volume-weighted slippage (cost ÷ measured
-          volume, in bps), counting measured fills only.
+          volume, in bps), counting measured fills only. A DEX or token is only ranked with at least {RISK_MIN_FILLS}{" "}
+          measured fills and ${RISK_MIN_MEASURED_USD.toLocaleString("en-US")} of measured volume; if none qualifies the
+          line says there isn&apos;t enough measured volume to rank.
         </li>
         <li>
           The API&apos;s per-trade USD prices are worked out from each trade itself, so we compare in the pool&apos;s

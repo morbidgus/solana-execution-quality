@@ -51,16 +51,22 @@ old rule (count everything) would have shown. Candle references have no spread a
 
 **Outliers: one-directional.** On the peer tiers the reference also keeps the lowest and highest peer
 price in the window (cross-pool: converted into the fill's quote). A fill whose price is **better than every
-peer** (a buy below the lowest, a sell above the highest, strictly) gets status `unreliable` with reason
-`beats-all-peers`: the same exclusions and display as a fast-market fill. A fill **worse than every peer**
-stays `measured` and counted in full, tagged "worse than all peers" (`worseThanAllPeers`) for visibility.
+peer** by more than 100 bps (a buy below the lowest, a sell above the highest) gets status `unreliable` with
+reason `beats-all-peers`: the same exclusions and display as a fast-market fill. A fill **worse than every
+peer** by more than 100 bps stays `measured` and counted in full, tagged "worse than all peers"
+(`worseThanAllPeers`) for visibility. Both tags need at least 10 peer trades in the window
+(`PEER_OUTLIER_MIN_PEERS`, `PEER_OUTLIER_MIN_BPS` in `src/lib/engine/reference.ts`). The thresholds are
+symmetric, and small samples aren't judged.
 The asymmetry is deliberate: the rule can only remove implausible gains, never hide real costs (a sandwiched
 fill is exactly the cost this tool exists to show). Candle references have no peer range and are never flagged. On
 the launch-stage demo this catches one $1,912 PumpSwap sniper buy at −1,230 bps (−$268, reference spread only
-3.4 %), which moves the headline from −$235 to **+$33**; on the liquid demo one $1,069 buy (−$3.70) is set aside.
+3.4 %), which moves the headline from −$235 to **+$33** (96 peers, 554 bps below the lowest). No other demo fill
+crosses either threshold.
 
 **Risk line.** Under the headline: the DEX and the token with the highest volume-weighted bps
-(cost ÷ measured volume), measured fills only, with their volume and fill count.
+(cost ÷ measured volume), measured fills only, with their volume and fill count. A DEX or token is only
+ranked with at least 5 measured fills and $1,000 of measured volume (`RISK_MIN_FILLS`,
+`RISK_MIN_MEASURED_USD`); if none qualifies the line reads "not enough measured volume to rank".
 
 Limits: at most the 150 most recent legs, 4 pages per same-pool window, and 60 requests for the cross-pool tier
 per report. Notes in the report say when any limit was hit.

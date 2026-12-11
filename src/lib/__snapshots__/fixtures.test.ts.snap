@@ -2,28 +2,28 @@
 
 exports[`recorded run demo-6kD1, replayed > replays with every request recorded and internally consistent numbers 1`] = `
 {
-  "avgBps": 9.23,
-  "costUsd": 99.85,
+  "avgBps": 8.8,
+  "costUsd": 96.15,
   "fills": 82,
-  "measured": 75,
+  "measured": 76,
   "mix": {
     "cross-pool-peers": 11,
     "same-pool-candle": 0,
-    "same-pool-peers": 64,
+    "same-pool-peers": 65,
     "unmeasured": 6,
-    "unreliable": 1,
+    "unreliable": 0,
   },
   "risk": {
-    "worstDex": "Raydium (CLMM) 15.6 bps (11 fills, worst of 8)",
-    "worstToken": "STONK 12.5 bps (51 fills, worst of 5)",
+    "worstDex": "Raydium (CLMM) 15.6 bps (11 fills, worst of 5)",
+    "worstToken": "STONK 11.9 bps (52 fills, worst of 3)",
   },
   "unmeasured": 6,
   "unmeasuredSharePct": 5.2,
   "unreliable": {
     "beats-all-peers": {
-      "costUsd": -3.7,
-      "fills": 1,
-      "notionalUsd": 1069.32,
+      "costUsd": 0,
+      "fills": 0,
+      "notionalUsd": 0,
     },
     "fast-market": {
       "costUsd": 0,
@@ -32,9 +32,9 @@ exports[`recorded run demo-6kD1, replayed > replays with every request recorded 
     },
   },
   "worseThanAllPeers": {
-    "costUsd": 23.23,
-    "fills": 13,
-    "notionalUsd": 10552.82,
+    "costUsd": 0,
+    "fills": 0,
+    "notionalUsd": 0,
   },
 }
 `;
@@ -53,7 +53,7 @@ exports[`recorded run demo-76xX, replayed > replays with every request recorded 
     "unreliable": 0,
   },
   "risk": {
-    "worstDex": "Orca 41.1 bps (38 fills, worst of 7)",
+    "worstDex": "Orca 41.1 bps (38 fills, worst of 4)",
     "worstToken": "STONK 37.2 bps (66 fills, worst of 4)",
   },
   "unmeasured": 4,
@@ -71,9 +71,9 @@ exports[`recorded run demo-76xX, replayed > replays with every request recorded 
     },
   },
   "worseThanAllPeers": {
-    "costUsd": 41.24,
-    "fills": 21,
-    "notionalUsd": 12150.04,
+    "costUsd": 0,
+    "fills": 0,
+    "notionalUsd": 0,
   },
 }
 `;
@@ -92,8 +92,8 @@ exports[`recorded run demo-Ctd7, replayed > replays with every request recorded 
     "unreliable": 110,
   },
   "risk": {
-    "worstDex": "PumpSwap 207.2 bps (2 fills, worst of 4)",
-    "worstToken": "bun 207.2 bps (2 fills, worst of 4)",
+    "worstDex": "Raydium (CLMM) 79.2 bps (13 fills, worst of 2)",
+    "worstToken": "FRONTIER 79.2 bps (13 fills, worst of 2)",
   },
   "unmeasured": 0,
   "unmeasuredSharePct": 0,
@@ -110,9 +110,9 @@ exports[`recorded run demo-Ctd7, replayed > replays with every request recorded 
     },
   },
   "worseThanAllPeers": {
-    "costUsd": 0.07,
-    "fills": 2,
-    "notionalUsd": 57.15,
+    "costUsd": 0,
+    "fills": 0,
+    "notionalUsd": 0,
   },
 }
 `;

@@ -1,4 +1,4 @@
-import { pickReference, VOLATILE_SPREAD } from "./reference";
+import { PEER_OUTLIER_MIN_BPS, PEER_OUTLIER_MIN_PEERS, pickReference, VOLATILE_SPREAD } from "./reference";
 import type { Candle, Fill, FillResult, MarketTrade, Reference, TokenMarket } from "./types";
 
 /**
@@ -28,16 +28,24 @@ export function slippage(fill: Fill, ref: number): { slippageBps: number; costUs
 /** A fill whose reference prices spread more than VOLATILE_SPREAD was made in a fast market. */
 export const isFastMarket = (reference: Reference) => (reference.spread ?? 0) > VOLATILE_SPREAD;
 
+/** How far (bps) `price` lies beyond the peer edge `edge`, positive in the given direction ("below" or "above"). */
+const bpsBeyond = (price: number, edge: number, dir: "below" | "above") =>
+  ((dir === "below" ? edge - price : price - edge) * 1e4) / edge;
+
 /**
  * Where the fill's price sits against the peer range (peer tiers only; candles have no range).
- * "better": buy below the lowest peer price, sell above the highest. "worse": the opposite. Strict.
+ * "better": buy more than PEER_OUTLIER_MIN_BPS below the lowest peer price, sell that far above the highest.
+ * "worse": the mirror image. Both need at least PEER_OUTLIER_MIN_PEERS peers; otherwise "inside" (not judged).
  */
 export function versusPeers(fill: Fill, reference: Reference): "better" | "worse" | "inside" {
-  const { peerMin, peerMax } = reference;
+  const { peerMin, peerMax, sampleSize } = reference;
   if (peerMin === undefined || peerMax === undefined) return "inside";
-  const [best, worst] = fill.side === "buy" ? [fill.execPrice < peerMin, fill.execPrice > peerMax]
-    : [fill.execPrice > peerMax, fill.execPrice < peerMin];
-  return best ? "better" : worst ? "worse" : "inside";
+  if (sampleSize < PEER_OUTLIER_MIN_PEERS) return "inside";
+  const p = fill.execPrice;
+  const [better, worse] = fill.side === "buy"
+    ? [bpsBeyond(p, peerMin, "below"), bpsBeyond(p, peerMax, "above")]
+    : [bpsBeyond(p, peerMax, "above"), bpsBeyond(p, peerMin, "below")];
+  return better > PEER_OUTLIER_MIN_BPS ? "better" : worse > PEER_OUTLIER_MIN_BPS ? "worse" : "inside";
 }
 
 /**

@@ -19,6 +19,22 @@ export const MAX_OWN_SHARE_OF_CANDLE = 0.5;
  */
 export const VOLATILE_SPREAD = 0.05;
 
+/**
+ * Outlier rule thresholds (symmetric: the same for "beats every peer" and "worse than every peer").
+ * A fill is only judged against the peer range when the window holds at least PEER_OUTLIER_MIN_PEERS
+ * peer trades, and it must sit more than PEER_OUTLIER_MIN_BPS beyond the best (or worst) peer price.
+ * Below either threshold the fill stays plainly measured: small samples aren't judged.
+ */
+export const PEER_OUTLIER_MIN_PEERS = 10;
+export const PEER_OUTLIER_MIN_BPS = 100;
+
+/**
+ * Risk line (worst DEX / token): a bucket is only ranked with at least RISK_MIN_FILLS measured fills and
+ * at least RISK_MIN_MEASURED_USD of measured volume, so a 2-fill bucket can't lead the report.
+ */
+export const RISK_MIN_FILLS = 5;
+export const RISK_MIN_MEASURED_USD = 1000;
+
 /** Interquartile range divided by the median (linear-interpolated quartiles). 0 for fewer than 2 values. */
 export function relativeSpread(xs: number[]): number {
   if (xs.length < 2) return 0;

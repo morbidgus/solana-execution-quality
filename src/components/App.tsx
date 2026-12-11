@@ -4,7 +4,14 @@ import styled from "styled-components";
 import { bps, price, short, time, usd } from "@/lib/format";
 import type { Bucket, FillResult, MeasuredFill, MixKey, Reference, Report, RiskItem, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
 import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
-import { VOLATILE_SPREAD, WINDOW_SECONDS } from "@/lib/engine/reference";
+import {
+  PEER_OUTLIER_MIN_BPS,
+  PEER_OUTLIER_MIN_PEERS,
+  RISK_MIN_FILLS,
+  RISK_MIN_MEASURED_USD,
+  VOLATILE_SPREAD,
+  WINDOW_SECONDS,
+} from "@/lib/engine/reference";
 import { CostChart } from "./CostChart";
 import { Methodology } from "./Methodology";
 
@@ -205,7 +212,7 @@ function ReportView({ report }: { report: Report }) {
             {t.avgBps !== null ? <>{bps(t.avgBps)} on </> : null}
             {usd(t.measuredNotionalUsd)} of measured volume, across {t.fills} swap legs in {t.txs} transactions
           </div>
-          <RiskLine risk={report.risk} />
+          <RiskLine risk={report.risk} measured={t.measured} />
         </Hero>
         <Tiles>
           <Tile>
@@ -250,8 +257,9 @@ function ReportView({ report }: { report: Report }) {
               {beats.fills > 0 && (
                 <li>
                   <b>Beat every peer</b> ({beats.fills} {beats.fills === 1 ? "fill" : "fills"}, {usd(beats.costUsd)}):
-                  your price was better than every other trade in the window, so the window doesn&apos;t describe the
-                  market you traded in (e.g. a sniper entry just before a pump).
+                  your price was more than {PEER_OUTLIER_MIN_BPS} bps better than every one of at least{" "}
+                  {PEER_OUTLIER_MIN_PEERS} other trades in the window, so the window doesn&apos;t describe the market you
+                  traded in (e.g. a sniper entry just before a pump).
                 </li>
               )}
             </ul>
@@ -321,7 +329,9 @@ function ReportView({ report }: { report: Report }) {
                     {f.worseThanAllPeers && (
                       <>
                         {" "}
-                        <Flag title="Your price was worse than every other trade in the window. Still counted in full.">
+                        <Flag
+                          title={`Your price was more than ${PEER_OUTLIER_MIN_BPS} bps worse than every one of the ${f.reference.sampleSize} other trades in the window. Still counted in full.`}
+                        >
                           worse than all peers
                         </Flag>
                       </>
@@ -355,7 +365,8 @@ function ReportView({ report }: { report: Report }) {
             </summary>
             <p className="muted">
               Priced the same way as every other fill, but either the market prices in the window spread more than{" "}
-              {VOLATILE_SPREAD * 100}% (a fast market), or your price beat every other trade in the window. Either way
+              {VOLATILE_SPREAD * 100}% (a fast market), or your price beat every other trade in the window by more than{" "}
+              {PEER_OUTLIER_MIN_BPS} bps. Either way
               the gap mostly measures when you traded, not how well. These numbers are shown for reference and are
               left out of every cost figure and average above. Fills <i>worse</i> than every peer are not moved here:
               they stay counted.
@@ -535,26 +546,40 @@ function BucketTable({ buckets, showFast }: { buckets: Bucket[]; showFast: boole
   );
 }
 
-/** One line under the headline: where the wallet pays the most, per dollar traded (measured fills only). */
-function RiskLine({ risk }: { risk: Report["risk"] }) {
+/**
+ * One line under the headline: where the wallet pays the most, per dollar traded (measured fills only).
+ * Only buckets with enough measured fills and volume are ranked; otherwise it says so.
+ */
+function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }) {
+  if (measured === 0) return null;
   const part = (kind: string, plural: string, r: RiskItem | null) =>
-    r && (
+    r ? (
       <span>
-        {r.of === 1 ? `Only ${kind}` : `Worst ${kind}`} <b>{r.label}</b>{" "}
-        <span className={r.avgBps > 0 ? "cost" : "gain"}>{bps(r.avgBps)}</span>{" "}
+        Worst {kind} <b>{r.label}</b> <span className={r.avgBps > 0 ? "cost" : "gain"}>{bps(r.avgBps)}</span>{" "}
         <span className="muted">
-          on {usd(r.measuredNotionalUsd)} ({r.measured} {r.measured === 1 ? "fill" : "fills"}
-          {r.of > 1 ? `, of ${r.of} ${plural}` : ""})
+          on {usd(r.measuredNotionalUsd)} ({r.measured} fills, {r.of > 1 ? `of ${r.of} ranked ${plural}` : `only ${kind} ranked`})
         </span>
       </span>
+    ) : (
+      <span>
+        Worst {kind}: <span className="muted">not enough measured volume to rank</span>
+      </span>
     );
-  if (!risk.worstDex && !risk.worstToken) return null;
   return (
     <Risk>
-      {part("DEX", "DEXes", risk.worstDex)}
-      {risk.worstDex && risk.worstToken && <span className="sep"> · </span>}
-      {part("token", "tokens", risk.worstToken)}
-      <span className="muted"> (volume-weighted, measured fills only)</span>
+      {!risk.worstDex && !risk.worstToken ? (
+        <span className="muted">Worst DEX / token: not enough measured volume to rank</span>
+      ) : (
+        <>
+          {part("DEX", "DEXes", risk.worstDex)}
+          <span className="sep"> · </span>
+          {part("token", "tokens", risk.worstToken)}
+        </>
+      )}
+      <span className="muted">
+        {" "}
+        (volume-weighted, measured fills only; ranked with ≥{RISK_MIN_FILLS} fills and ≥{usd(RISK_MIN_MEASURED_USD)})
+      </span>
     </Risk>
   );
 }

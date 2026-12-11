@@ -113,8 +113,8 @@ type PricedFill = Fill & {
 
 /**
  * Priced against a trustworthy reference. The only kind that counts in net cost and averages.
- * worseThanAllPeers: the fill's price was worse than every peer price in the window (buy above the max,
- * sell below the min). Still counted: the outlier rule only removes implausible gains, never real costs.
+ * worseThanAllPeers: the fill's price was more than PEER_OUTLIER_MIN_BPS worse than every peer price in a window
+ * of at least PEER_OUTLIER_MIN_PEERS peers (buy above the max, sell below the min). Still counted: the outlier rule only removes implausible gains, never real costs.
  */
 export type MeasuredFill = PricedFill & { status: "measured"; worseThanAllPeers?: true };
 
@@ -122,8 +122,8 @@ export type MeasuredFill = PricedFill & { status: "measured"; worseThanAllPeers?
  * Why a priced fill's benchmark is unreliable:
  * - fast-market: the reference prices spread more than VOLATILE_SPREAD (IQR / median) inside the window,
  *   so a ±60s median mixes timing with execution;
- * - beats-all-peers: the fill's price was better than every peer price in the window (buy below the min,
- *   sell above the max), i.e. the window doesn't describe the market the fill actually traded in.
+ * - beats-all-peers: the fill's price was more than PEER_OUTLIER_MIN_BPS better than every peer price in a window
+ *   of at least PEER_OUTLIER_MIN_PEERS peers (buy below the min, sell above the max), i.e. the window doesn't describe the market the fill actually traded in.
  */
 export type UnreliableReason = "fast-market" | "beats-all-peers";
 
@@ -168,7 +168,7 @@ export interface RiskItem {
   measured: number;
   measuredNotionalUsd: number;
   costUsd: number;
-  /** How many buckets (DEXes or tokens) had measured fills to choose from. */
+  /** How many buckets (DEXes or tokens) had enough measured fills and volume to be ranked. */
   of: number;
 }
 
