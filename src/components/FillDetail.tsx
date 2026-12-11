@@ -4,7 +4,7 @@ import styled, { keyframes } from "styled-components";
 import { bps, price, usd } from "@/lib/format";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
 import type { Priced } from "./inspect";
-import { TIER_COLOR, TIER_LABEL, HATCH } from "./theme";
+import { TIER_COLOR, TIER_LABEL, hatch } from "./theme";
 import { Swatch, TokenPair, sideLabel, stamp, unreliableWhy } from "./shared";
 
 /** "Dec 05 14:32:07 UTC" */
@@ -123,7 +123,7 @@ export const FillDetail = forwardRef<
           <div>
             <dt>Benchmark</dt>
             <dd className="ref">
-              <Swatch $bg={set ? HATCH : TIER_COLOR[f.reference.method]} />
+              <Swatch $bg={set ? hatch(TIER_COLOR[f.reference.method]) : TIER_COLOR[f.reference.method]} />
               {TIER_LABEL[f.reference.method]}
             </dd>
           </div>

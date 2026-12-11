@@ -6,7 +6,15 @@ import { bps, usd } from "@/lib/format";
 import type { FillResult, ReferenceMethod, Report, UnmeasuredFill } from "@/lib/engine/types";
 import { FillDetail } from "./FillDetail";
 import type { Priced } from "./inspect";
-import { HATCH, TIER_COLOR, TIER_LABEL } from "./theme";
+import {
+  HATCH,
+  SET_ASIDE_GRAY,
+  SET_ASIDE_OUTLINE_OPACITY,
+  SET_ASIDE_STROKE_OPACITY,
+  setAsideOutline,
+  TIER_COLOR,
+  TIER_LABEL,
+} from "./theme";
 import {
   Attribution,
   REASON,
@@ -352,7 +360,7 @@ export function FillPlot({
                     patternUnits="userSpaceOnUse"
                     patternTransform="rotate(45)"
                   >
-                    <line x1={0} y1={0} x2={0} y2={4} stroke={TIER_COLOR[k]} strokeOpacity={0.38} strokeWidth={1.2} />
+                    <line x1={0} y1={0} x2={0} y2={4} stroke={TIER_COLOR[k]} strokeOpacity={SET_ASIDE_STROKE_OPACITY} strokeWidth={1.2} />
                   </pattern>
                 ))}
               </defs>
@@ -420,7 +428,7 @@ export function FillPlot({
                         r={m.r}
                         fill={set ? `url(#${uid}-h-${tier})` : TIER_COLOR[tier]}
                         stroke={on ? "#fff" : set ? TIER_COLOR[tier] : "none"}
-                        strokeOpacity={set && !on ? 0.28 : 1}
+                        strokeOpacity={set && !on ? SET_ASIDE_OUTLINE_OPACITY : 1}
                         strokeWidth={on ? 2 : 1}
                         strokeDasharray={set && !on ? "2 2" : undefined}
                       />
@@ -986,8 +994,8 @@ const Series = styled.div`
     background: ${TIER_COLOR["same-pool-peers"]};
   }
   .k-set {
-    background: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 4px);
-    border: 1px dashed var(--muted);
+    background: ${HATCH};
+    border: 1px dashed ${setAsideOutline(SET_ASIDE_GRAY)};
   }
   .k-rug {
     width: 2px;

@@ -4,7 +4,7 @@ import styled from "styled-components";
 import { bps, price, time, usd } from "@/lib/format";
 import type { Bucket, MeasuredFill, PoolInfo, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
-import { HATCH, TIER_COLOR, TIER_LABEL } from "./theme";
+import { hatch, TIER_COLOR, TIER_LABEL } from "./theme";
 import { Chip, REASON, Swatch, TokenLogo, TokenPair, referenceDetail, sideLabel, unreliableWhy } from "./shared";
 
 const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
@@ -48,7 +48,7 @@ const PriceCell = ({ mine, market, label }: { mine: number; market: number; labe
 /** Tier on the first line, the sample ("17 trades ±60s") on the second. */
 const RefLabel = ({ r, hatched }: { r: MeasuredFill["reference"]; hatched?: boolean }) => (
   <span className="ref">
-    <Swatch $bg={hatched ? HATCH : TIER_COLOR[r.method]} />
+    <Swatch $bg={hatched ? hatch(TIER_COLOR[r.method]) : TIER_COLOR[r.method]} />
     <span>
       <span className={hatched ? "muted" : undefined}>{TIER_LABEL[r.method]}</span>
       <span className="sub">{referenceDetail(r)}</span>

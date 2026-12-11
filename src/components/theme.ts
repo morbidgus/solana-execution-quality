@@ -24,8 +24,20 @@ export const TIER_LABEL: Record<MixKey, string> = {
   unmeasured: "Unmeasured",
 };
 
-/** CSS hatch used wherever a fill is "measured, not counted". */
-export const HATCH = "repeating-linear-gradient(135deg, #8a8cc4 0 1.5px, transparent 1.5px 4.5px)";
+/**
+ * Set-aside fills: diagonal strokes over a transparent ground. A single fill is hatched in its benchmark source's
+ * colour (chart marks, the detail panel, table rows); totals that pool set-aside fills across sources (the legend's
+ * "Set aside" card, the mix bar) use a neutral cool gray. All share the stroke opacity and spacing below.
+ */
+export const SET_ASIDE_STROKE_OPACITY = 0.72;
+export const SET_ASIDE_OUTLINE_OPACITY = 0.5;
+export const SET_ASIDE_GRAY = "#a7abbd";
+const alpha = (color: string, opacity: number) => `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`;
+export const hatch = (color: string) =>
+  `repeating-linear-gradient(135deg, ${alpha(color, SET_ASIDE_STROKE_OPACITY)} 0 1.5px, transparent 1.5px 4.5px)`;
+export const setAsideOutline = (color: string) => alpha(color, SET_ASIDE_OUTLINE_OPACITY);
+/** The pooled (all-sources) set-aside hatch. */
+export const HATCH = hatch(SET_ASIDE_GRAY);
 
 export const GlobalStyle = createGlobalStyle`
   :root {

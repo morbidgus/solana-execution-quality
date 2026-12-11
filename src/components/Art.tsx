@@ -33,11 +33,12 @@ const Frame = styled.div`
     width: 100%;
     height: auto;
   }
+  /* The lit gap sits opposite the headline's middle line; the lower plate stays above and right of the form. */
   &.landing {
     right: -15vw;
     top: 50%;
     width: min(66vw, 1180px);
-    transform: translateY(-38%);
+    transform: translate(4vw, -68%);
   }
   &.report {
     right: -11vw;
@@ -45,10 +46,11 @@ const Frame = styled.div`
     width: min(38vw, 640px);
   }
   @media (max-width: 899px) {
+    /* Pushed off the right edge so the low end of the plates is cropped away above the eyebrow. */
     &.landing {
-      top: 40px;
-      right: -34vw;
-      width: 102vw;
+      top: 12px;
+      right: -46vw;
+      width: 104vw;
       transform: none;
     }
     &.report {

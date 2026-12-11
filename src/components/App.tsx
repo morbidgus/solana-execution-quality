@@ -222,8 +222,8 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           <p className="eyebrow">Execution-quality report for Solana wallets</p>
           <h1>The cost your DEX receipt never shows.</h1>
           <p className="lede">
-            Every swap fills at some price. We rebuild a wallet&apos;s last 7 days of swaps and compare each fill with
-            what other traders paid in the same pool at that moment, using CoinGecko onchain data.
+            See how your Solana swaps compared with the market over the last seven days. We use CoinGecko onchain data to
+            benchmark each fill.
           </p>
           <div className="actions">
             <div className="demo">
@@ -709,7 +709,7 @@ const Landing = styled.section`
     font-family: var(--font-display);
     font-size: clamp(54px, 7.4vw, 128px);
     font-weight: 800;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.03em;
     line-height: 0.9;
     text-wrap: balance;
   }
