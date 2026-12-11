@@ -7,6 +7,7 @@ import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
 import { FillPlot } from "./FillPlot";
 import { Methodology } from "./Methodology";
 import { Paper, Receipt } from "./Receipt";
+import { Backdrop } from "./Backdrop";
 import { Attribution, Section } from "./shared";
 import { BucketTable, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
@@ -60,6 +61,7 @@ export function App({ initialWallet, demo }: { initialWallet: string; demo: bool
   return (
     <>
       <GlobalStyle />
+      <Backdrop />
       <Shell>
         <Top>
           <div className="brand">
