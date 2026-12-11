@@ -1,66 +1,61 @@
-# Morning report: session 5 (2026-12-11)
+# Morning report: session 6 (2026-12-11)
 
-All three threshold changes are done. They're committed on **`fast-market-unreliable`**, and that branch is merged
-into **`main`** locally. Nothing was pushed or deployed. **64 tests pass** (57 before), types check, and
-`next build` passes.
+All five items are done, and they're live. Commit `eb2d398` on **`ui-receipt-redesign`** was fast-forwarded into
+**`main`** and pushed. Vercel built it, and the production deploy is **Ready** at
+**https://solana-execution-quality.vercel.app**. **64 tests pass**, types check, and `next build` passes. The engine
+(`src/lib/**`) is untouched: only `src/components/`, the README, `.gitignore` and `docs/images/` changed.
 
-Try it: `yarn build && yarn start`, then open
-`http://localhost:3000/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`.
+Try it: https://solana-execution-quality.vercel.app/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK
 
 ## What changed
 
-All four thresholds are shared constants in `src/lib/engine/reference.ts`. The Methodology panel and README read
-them from there.
-
-1. **Risk line minimum.** A DEX or token is ranked only with **≥ 5 measured fills** and **≥ $1,000 measured
-   volume** (`RISK_MIN_FILLS`, `RISK_MIN_MEASURED_USD`). `of` now counts the buckets that qualified.
-   - If neither side qualifies, the line reads "Worst DEX / token: not enough measured volume to rank".
-   - If only one side qualifies, the other side says "not enough measured volume to rank" by itself.
-   - With no measured fills at all, the line is hidden, as before.
-2. **Beats-all-peers** needs the window to have **≥ 10 peers** and the fill to be **> 100 bps** past the best
-   peer price (`PEER_OUTLIER_MIN_PEERS`, `PEER_OUTLIER_MIN_BPS`). Otherwise the fill stays measured.
-3. **Worse-than-all-peers** uses the same two thresholds, mirrored.
-4. **Wording updates:**
-   - Methodology: "The thresholds are symmetric and small samples aren't judged", plus a new entry for the
-     risk-line minimum.
-   - README: the same sentence, the constant names and the risk-line rule.
-   - The UI callout, the table intro and the "worse than all peers" chip tooltip now give the 100 bps margin
-     (the tooltip also gives the peer count).
-5. **Tests (+7 net; the outlier and risk tests were rewritten for the new minimums):**
-   - **Outlier edges in both directions**, on a peer range of 100–125 chosen so that 1% is exact in floating
-     point. Buy at 99 and sell at 126.25 are exactly 100 bps out and stay measured; 98.99 and 126.5 are
-     flagged. The same holds for worse-than-all with the sides swapped.
-   - **Peer count:** 9 peers are never judged, however far out the fill is; 10 peers are, in all four cases.
-   - **Risk line:** 4 fills aren't ranked and 5 are; $999.99 isn't ranked and $1,000.00 is; it's null when no
-     bucket qualifies.
-   - **Fixture invariant:** on every replayed fill, each tag is set exactly when its condition holds (both
-     directions, against the constants).
-
-## Numbers now (all three recordings replayed)
-
-| Wallet | Measured / fast / beats-all / unmeasured | Net cost | Avg | Worse-than-all | Risk line |
-|---|---|---|---|---|---|
-| 6kD1 (liquid) | 76 / 0 / **0** / 6 | **$96.15** (was $99.85) | 8.8 bps | **0** (was 13) | Raydium CLMM 15.6 (of 5) · STONK 11.9 (of 3) |
-| 76xX (illiquid) | 81 / 0 / 0 / 4 | $238.82 (unchanged) | 29.9 bps | **0** (was 21) | Orca 41.1 (of 4) · STONK 37.2 (of 4) |
-| Ctd7 (launch-stage) | 40 / 109 / 1 / 0 | +$32.99 (unchanged) | 43.1 bps | **0** (was 2) | **Raydium CLMM 79.2 · FRONTIER 79.2 (13 fills, of 2)** (was PumpSwap/bun 207 bps on 2 fills) |
-
-- **6kD1:** the $1,069 STONK/SOL Orca buy comes back as measured. It had only 4 peers.
-- **Ctd7:** still sets aside the $1,912 bun sniper buy. It had 96 peers and was 554 bps below the lowest, far
-  past both thresholds, so the headline stays +$32.99.
-- **Risk line:** it no longer leads with a 2-fill bucket.
+1. **Desktop tables fit at every width.** Before, Ctd7 overflowed badly: Worst fills was 1251px in a 1160px box,
+   the set-aside table was 1755px, and By token / By DEX were 582 / 617px in 556px. Now:
+   - **Pool / DEX** share one cell, with the DEX on a second, muted line. **Your price / Market** (or Median) do
+     the same, right-aligned so the digits line up.
+   - **Reference** puts the tier on line 1 and the sample ("17 trades ±60s") on line 2.
+   - **Gap (not counted)** puts the bps on line 1 and the dollars on line 2.
+   - Text cells (side, why, pool) may wrap. Numbers never wrap.
+   - "Why" is capped at 28ch.
+   - The timestamp can split into date and clock.
+   - Cell padding went from 10px to 8px.
+   - In the bucket tables, "Unmeasured" is now "Unmeas." (the full word is in the `<abbr>` title), and "set aside
+     only" is now "set aside".
+   - **By token / By DEX** now sit side by side only from 1200px up. Below that they stack, because half of a
+     1024px screen (454px) can't hold 7 numeric columns.
+   - **Verified** by measuring scrollWidth against clientWidth for every table, with all drawers open and all
+     folds expanded. All 3 wallets fit at 1024, 1280 and 1440 locally, and at 1024 and 1440 on production. Phones
+     (390px) still get the card layout, and the page doesn't scroll sideways.
+2. **Axis breaks.** Where consecutive fills are more than 1h apart (`GAP_BREAK_SECONDS` in `FillPlot.tsx`), the
+   time axis is cut with a small `//` mark between the two slots.
+   - The caption now says "fills evenly spaced in time order … // a gap of more than 1 h between fills".
+   - Methodology says that equal spacing isn't equal time and explains the mark. So does the README.
+   - Each demo wallet has exactly one such gap: 6kD1 27h, 76xX 35h, Ctd7 1.1h.
+3. **Bucket order.** Buckets with counted fills come first, in the engine's order. Buckets with only unmeasured
+   fills come next. Buckets where every priced fill was set aside fold behind "+ N set-aside tokens / DEXes", which
+   uses the singular when N is 1. They show dimmed when expanded.
+   - On Ctd7 that leaves 4 tokens and 4 DEXes visible, with **+11 tokens** and **+2 DEXes** folded.
+   - 6kD1 and 76xX have no folds.
+4. **Repo housekeeping.** `AGENTS.md` and `docs/screenshots/` are in `.gitignore`. There are 3 JPGs in
+   `docs/images/`, and the README shows them under the intro:
+   - `liquid-1440.jpg` (139 KB)
+   - `launch-stage-1440.jpg` (140 KB)
+   - `liquid-390.jpg` (56 KB)
+5. **Production check (`?demo=1`, all 3 wallets).** The headline numbers match the replays: 6kD1 **$96.15** /
+   8.8 bps, 76xX **$239** / 29.9 bps, Ctd7 **$32.99** / 43.1 bps. Every table fits, and the break mark and caption
+   both render.
 
 ## Please check
 
-1. **"Worse than all peers" no longer fires on any demo wallet.** The closest fills are 22 bps (6kD1, 13 peers)
-   and 40 bps (76xX, only 8 peers) past the worst peer. Both are well under 100 bps, so the chip and the
-   `worseThanAllPeers` total read 0 everywhere. The code and tests still cover the tag, but the demo won't show
-   it. If you want it visible, a lower bar such as 25 bps for this tag would break the symmetry you asked for.
-2. **I checked the risk line's "not enough measured volume" wording only in code and tests**, not in a browser.
-   None of the three demo wallets reaches that state.
+1. **The Worst fills table lost two columns** because of the merges: there's no separate DEX or Market column
+   any more. The information is all still there, on the second line. If you'd rather keep separate price columns
+   at 1440, they fit there; only 1024 forces the stack.
+2. **The 390px screenshot is at 1× scale** (390×844), so it's small in the README. If you want it sharper,
+   re-shoot it at 2×: it will still be under 300 KB.
+3. Still open from session 5: "worse than all peers" never fires on the demo wallets at the 100 bps threshold.
 
 ## Next 3 steps
 
-1. Push `main` and **deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check `/?demo=1`
-   (all 3 wallets) first, then how long a live 150-leg wallet takes against the 60s `maxDuration`.
-2. A screen recording of the demo: liquid → illiquid → launch-stage.
+1. Time a live 150-leg wallet on production against the 60s `maxDuration` (`CG_KEY` must be set in Vercel).
+2. Record the demo: liquid → illiquid → launch-stage.
 3. Decide on point 1 above.
