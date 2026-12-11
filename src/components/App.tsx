@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { bps, price, short, time, usd } from "@/lib/format";
-import type { Bucket, FillResult, MeasuredFill, Reference, ReferenceMethod, Report, UnmeasuredReason } from "@/lib/engine/types";
+import type { Bucket, FillResult, MeasuredFill, MixKey, Reference, Report, RiskItem, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
 import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
-import { VOLATILE_SPREAD } from "@/lib/engine/reference";
+import { VOLATILE_SPREAD, WINDOW_SECONDS } from "@/lib/engine/reference";
 import { CostChart } from "./CostChart";
 import { Methodology } from "./Methodology";
 
@@ -21,18 +21,24 @@ const REASON: Record<UnmeasuredReason, string> = {
   "bad-fill-data": "Swap amounts were zero or unreadable",
 };
 
-export const TIER_LABEL: Record<ReferenceMethod | "unmeasured", string> = {
+export const TIER_LABEL: Record<MixKey, string> = {
   "same-pool-peers": "Same-pool peers",
   "same-pool-candle": "Same-pool candle",
   "cross-pool-peers": "Cross-pool peers",
+  unreliable: "Fast market (not counted)",
   unmeasured: "Unmeasured",
 };
 
-/** Categorical slots 1-3 in fixed order (validated on the dark surface); neutral gray = no reference. */
-const TIER_COLOR: Record<ReferenceMethod | "unmeasured", string> = {
+/**
+ * Categorical slots 1-3 in fixed order (validated on the dark surface); neutral gray = no reference.
+ * Fast-market fills get the warning amber as diagonal stripes, so they don't read as a fourth tier
+ * (and never as the orange candle tier).
+ */
+const TIER_COLOR: Record<MixKey, string> = {
   "same-pool-peers": "#338ced",
   "same-pool-candle": "#e76624",
   "cross-pool-peers": "#00a888",
+  unreliable: "repeating-linear-gradient(135deg, #e0c068 0 3px, #5c4c18 3px 6px)",
   unmeasured: "#6b6b6b",
 };
 
@@ -41,7 +47,7 @@ function referenceDetail(r: Reference): string {
   return `${r.sampleSize} trades ±${r.windowSeconds ?? 60}s`;
 }
 
-const isFast = (f: MeasuredFill) => (f.reference.spread ?? 0) > VOLATILE_SPREAD;
+const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
 
 export function App({ initialWallet, demo }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
@@ -175,6 +181,10 @@ function ReportView({ report }: { report: Report }) {
   const measured = report.fills.filter((f): f is MeasuredFill => f.status === "measured");
   const worst = [...measured].sort((a, b) => b.costUsd - a.costUsd).slice(0, 15);
   const unmeasured = report.fills.filter((f) => f.status === "unmeasured");
+  const unreliable = report.fills
+    .filter((f): f is UnreliableFill => f.status === "unreliable")
+    .sort((a, b) => Math.abs(b.costUsd) - Math.abs(a.costUsd));
+  const showFastCol = unreliable.length > 0;
 
   return (
     <>
@@ -186,6 +196,7 @@ function ReportView({ report }: { report: Report }) {
             {t.avgBps !== null ? <>{bps(t.avgBps)} on </> : null}
             {usd(t.measuredNotionalUsd)} of measured volume, across {t.fills} swap legs in {t.txs} transactions
           </div>
+          <RiskLine risk={report.risk} />
         </Hero>
         <Tiles>
           <Tile>
@@ -211,13 +222,17 @@ function ReportView({ report }: { report: Report }) {
             <div className="s">sum of the fills that came in better</div>
           </Tile>
         </Tiles>
-        {t.volatile.fills > 0 && (
+        {t.unreliable.fills > 0 && (
           <Callout role="note">
-            <b>⚠ {t.volatile.fills} fills were made in a very fast market</b> ({usd(t.volatile.notionalUsd)} of volume,{" "}
-            {usd(t.volatile.costUsd)} of the net figure above). Other traders&apos; prices around them spread more than{" "}
-            {VOLATILE_SPREAD * 100}% within the window, typical of a token launch pumping or dumping within the minute. A
-            ±60s benchmark can&apos;t tell execution cost from timing there, so read those fills as timing, not
-            execution. They are marked in the tables below.
+            <b>
+              ⚠ {t.unreliable.fills} {t.unreliable.fills === 1 ? "fill was" : "fills were"} made in a fast market:
+              measured, but the benchmark is unreliable.
+            </b>{" "}
+            {usd(t.unreliable.notionalUsd)} of volume, with a gap to the ±{WINDOW_SECONDS}s median of{" "}
+            <b>{usd(t.unreliable.costUsd)}</b> that is <b>not</b> in the figures above. Other traders&apos; prices
+            around these fills spread more than {VOLATILE_SPREAD * 100}% (interquartile range ÷ median), typical of a
+            token launch pumping or dumping within the minute. There the window mixes timing with execution, so we
+            show them apart instead of counting them. They are listed below.
           </Callout>
         )}
         <ReferenceMix mix={t.referenceMix} total={t.notionalUsd} />
@@ -281,11 +296,6 @@ function ReportView({ report }: { report: Report }) {
                   <td>
                     <TierTag $color={TIER_COLOR[f.reference.method]}>{TIER_LABEL[f.reference.method]}</TierTag>{" "}
                     <span className="muted">{referenceDetail(f.reference)}</span>
-                    {isFast(f) && (
-                      <FastTag title={`Reference prices spread ${(f.reference.spread! * 100).toFixed(0)}% within the window`}>
-                        ⚠ fast market
-                      </FastTag>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -298,13 +308,73 @@ function ReportView({ report }: { report: Report }) {
       <Split>
         <Panel>
           <h2>By token</h2>
-          <BucketTable buckets={report.byToken} />
+          <BucketTable buckets={report.byToken} showFast={showFastCol} />
         </Panel>
         <Panel>
           <h2>By DEX</h2>
-          <BucketTable buckets={report.byDex} />
+          <BucketTable buckets={report.byDex} showFast={showFastCol} />
         </Panel>
       </Split>
+
+      {unreliable.length > 0 && (
+        <Panel>
+          <details>
+            <summary>
+              <h2>Fast-market fills ({unreliable.length})</h2>{" "}
+              <span className="muted">measured, unreliable benchmark</span>
+            </summary>
+            <p className="muted">
+              Priced the same way as every other fill, but the market prices in the window spread more than{" "}
+              {VOLATILE_SPREAD * 100}%, so the gap mostly measures when you traded, not how well. These numbers are
+              shown for reference and are left out of every cost figure and average above.
+            </p>
+            <TableWrap>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Pool</th>
+                    <th>DEX</th>
+                    <th>Side</th>
+                    <th className="n">Size</th>
+                    <th className="n">Your price</th>
+                    <th className="n">Median</th>
+                    <th className="n">Spread</th>
+                    <th className="n">Gap (not counted)</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unreliable.map((f) => (
+                    <tr key={f.id}>
+                      <td>
+                        <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
+                          {time(f.ts)}
+                        </a>
+                      </td>
+                      <td>{f.pool.name}</td>
+                      <td>{f.pool.dexName}</td>
+                      <td>{f.side === "buy" ? `Buy ${f.pool.base.symbol}` : `Sell ${f.pool.base.symbol}`}</td>
+                      <td className="n">{usd(f.notionalUsd)}</td>
+                      <td className="n">{price(f.execPrice)}</td>
+                      <td className="n">{price(f.reference.price)}</td>
+                      <td className="n">{pct(f.reference.spread ?? 0)}</td>
+                      <td className="n muted">
+                        {bps(f.slippageBps)} · {usd(f.costUsd)}
+                      </td>
+                      <td>
+                        <span className="muted">
+                          {TIER_LABEL[f.reference.method]}, {referenceDetail(f.reference)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          </details>
+        </Panel>
+      )}
 
       {unmeasured.length > 0 && (
         <Panel>
@@ -366,7 +436,7 @@ function ReportView({ report }: { report: Report }) {
 }
 
 function ReferenceMix({ mix, total }: { mix: Report["totals"]["referenceMix"]; total: number }) {
-  const order = ["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unmeasured"] as const;
+  const order = ["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unreliable", "unmeasured"] as const;
   return (
     <MixWrap>
       <div className="title">How each fill was priced (share of volume)</div>
@@ -378,7 +448,7 @@ function ReferenceMix({ mix, total }: { mix: Report["totals"]["referenceMix"]; t
         )}
       </div>
       <ul>
-        {order.map((k) => (
+        {order.map((k) => (k === "unreliable" && mix[k].fills === 0 ? null : (
           <li key={k}>
             <i style={{ background: TIER_COLOR[k] }} />
             {TIER_LABEL[k]} <b>{total > 0 ? ((mix[k].notionalUsd / total) * 100).toFixed(0) : 0}%</b>
@@ -387,13 +457,13 @@ function ReferenceMix({ mix, total }: { mix: Report["totals"]["referenceMix"]; t
               ({mix[k].fills} {mix[k].fills === 1 ? "fill" : "fills"})
             </span>
           </li>
-        ))}
+        )))}
       </ul>
     </MixWrap>
   );
 }
 
-function BucketTable({ buckets }: { buckets: Bucket[] }) {
+function BucketTable({ buckets, showFast }: { buckets: Bucket[]; showFast: boolean }) {
   return (
     <TableWrap>
       <table>
@@ -402,6 +472,11 @@ function BucketTable({ buckets }: { buckets: Bucket[] }) {
             <th>Name</th>
             <th className="n">Fills</th>
             <th className="n">Unmeasured</th>
+            {showFast && (
+              <th className="n" title="Fast-market fills: measured, unreliable benchmark, not counted">
+                Fast mkt
+              </th>
+            )}
             <th className="n">Volume</th>
             <th className="n">Avg</th>
             <th className="n">Cost</th>
@@ -413,10 +488,11 @@ function BucketTable({ buckets }: { buckets: Bucket[] }) {
               <td>{b.label}</td>
               <td className="n">{b.fills}</td>
               <td className="n">{b.unmeasured || ""}</td>
+              {showFast && <td className="n">{b.unreliable || ""}</td>}
               <td className="n">{usd(b.notionalUsd)}</td>
               <td className="n">{bps(b.avgBps)}</td>
               <td className={`n ${b.measured === 0 ? "muted" : b.costUsd > 0 ? "cost" : "gain"}`}>
-                {b.measured === 0 ? "not measurable" : usd(b.costUsd)}
+                {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "fast market only" : "not measurable"}
               </td>
             </tr>
           ))}
@@ -424,6 +500,30 @@ function BucketTable({ buckets }: { buckets: Bucket[] }) {
       </table>
       <Attribution />
     </TableWrap>
+  );
+}
+
+/** One line under the headline: where the wallet pays the most, per dollar traded (measured fills only). */
+function RiskLine({ risk }: { risk: Report["risk"] }) {
+  const part = (kind: string, plural: string, r: RiskItem | null) =>
+    r && (
+      <span>
+        {r.of === 1 ? `Only ${kind}` : `Worst ${kind}`} <b>{r.label}</b>{" "}
+        <span className={r.avgBps > 0 ? "cost" : "gain"}>{bps(r.avgBps)}</span>{" "}
+        <span className="muted">
+          on {usd(r.measuredNotionalUsd)} ({r.measured} {r.measured === 1 ? "fill" : "fills"}
+          {r.of > 1 ? `, of ${r.of} ${plural}` : ""})
+        </span>
+      </span>
+    );
+  if (!risk.worstDex && !risk.worstToken) return null;
+  return (
+    <Risk>
+      {part("DEX", "DEXes", risk.worstDex)}
+      {risk.worstDex && risk.worstToken && <span className="sep"> · </span>}
+      {part("token", "tokens", risk.worstToken)}
+      <span className="muted"> (volume-weighted, measured fills only)</span>
+    </Risk>
   );
 }
 
@@ -741,8 +841,11 @@ const TierTag = styled.span<{ $color: string }>`
   }
 `;
 
-const FastTag = styled.span`
-  margin-left: 8px;
-  color: #e0c068;
-  font-size: 12px;
+const Risk = styled.div`
+  margin-top: 8px;
+  font-size: 14px;
+  color: #c9c9c9;
+  .sep {
+    color: #6b6b6b;
+  }
 `;

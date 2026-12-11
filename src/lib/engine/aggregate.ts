@@ -1,5 +1,4 @@
-import { VOLATILE_SPREAD } from "./reference";
-import type { Bucket, FillResult, Report, TimeBucket } from "./types";
+import type { Bucket, FillResult, MeasuredFill, MixKey, Report, RiskItem, TimeBucket } from "./types";
 
 function emptyBucket(key: string, label: string): Bucket {
   return {
@@ -8,8 +7,10 @@ function emptyBucket(key: string, label: string): Bucket {
     fills: 0,
     measured: 0,
     unmeasured: 0,
+    unreliable: 0,
     notionalUsd: 0,
     measuredNotionalUsd: 0,
+    unreliableNotionalUsd: 0,
     costUsd: 0,
     avgBps: null,
   };
@@ -22,6 +23,9 @@ function add(b: Bucket, f: FillResult) {
     b.measured += 1;
     b.measuredNotionalUsd += f.notionalUsd;
     b.costUsd += f.costUsd;
+  } else if (f.status === "unreliable") {
+    b.unreliable += 1;
+    b.unreliableNotionalUsd += f.notionalUsd;
   } else {
     b.unmeasured += 1;
   }
@@ -93,39 +97,35 @@ export function overTime(fills: FillResult[]): Report["overTime"] {
 }
 
 export function totals(fills: FillResult[]): Report["totals"] {
-  const measured = fills.filter((f) => f.status === "measured");
-  const notionalUsd = fills.reduce((s, f) => s + f.notionalUsd, 0);
-  const measuredNotionalUsd = measured.reduce((s, f) => s + f.notionalUsd, 0);
+  // Only reliably measured fills count toward cost and averages; fast-market fills are totalled apart.
+  const measured = fills.filter((f): f is MeasuredFill => f.status === "measured");
+  const sum = (xs: { notionalUsd: number }[]) => xs.reduce((s, f) => s + f.notionalUsd, 0);
+  const notionalUsd = sum(fills);
+  const measuredNotionalUsd = sum(measured);
   const costUsd = measured.reduce((s, f) => s + f.costUsd, 0);
+  const unreliable = { fills: 0, notionalUsd: 0, costUsd: 0 };
+  for (const f of fills) {
+    if (f.status !== "unreliable") continue;
+    unreliable.fills += 1;
+    unreliable.notionalUsd += f.notionalUsd;
+    unreliable.costUsd += f.costUsd;
+  }
+  const unmeasured = fills.filter((f) => f.status === "unmeasured");
   return {
     fills: fills.length,
     txs: new Set(fills.map((f) => f.txHash)).size,
     measured: measured.length,
-    unmeasured: fills.length - measured.length,
+    unmeasured: unmeasured.length,
     notionalUsd,
     measuredNotionalUsd,
-    unmeasuredNotionalUsd: notionalUsd - measuredNotionalUsd,
+    unmeasuredNotionalUsd: sum(unmeasured),
     costUsd,
     grossCostUsd: measured.reduce((s, f) => s + Math.max(0, f.costUsd), 0),
     improvementUsd: measured.reduce((s, f) => s + Math.max(0, -f.costUsd), 0),
     avgBps: measuredNotionalUsd > 0 ? (costUsd / measuredNotionalUsd) * 1e4 : null,
     referenceMix: referenceMix(fills),
-    volatile: volatileTotals(measured),
+    unreliable,
   };
-}
-
-export const isVolatile = (f: FillResult): boolean =>
-  f.status === "measured" && (f.reference.spread ?? 0) > VOLATILE_SPREAD;
-
-function volatileTotals(measured: FillResult[]) {
-  const v = { fills: 0, notionalUsd: 0, costUsd: 0 };
-  for (const f of measured) {
-    if (f.status !== "measured" || !isVolatile(f)) continue;
-    v.fills += 1;
-    v.notionalUsd += f.notionalUsd;
-    v.costUsd += f.costUsd;
-  }
-  return v;
 }
 
 export function referenceMix(fills: FillResult[]): Report["totals"]["referenceMix"] {
@@ -133,12 +133,36 @@ export function referenceMix(fills: FillResult[]): Report["totals"]["referenceMi
     "same-pool-peers": { fills: 0, notionalUsd: 0 },
     "same-pool-candle": { fills: 0, notionalUsd: 0 },
     "cross-pool-peers": { fills: 0, notionalUsd: 0 },
+    unreliable: { fills: 0, notionalUsd: 0 },
     unmeasured: { fills: 0, notionalUsd: 0 },
   };
   for (const f of fills) {
-    const m = mix[f.status === "measured" ? f.reference.method : "unmeasured"];
-    m.fills += 1;
-    m.notionalUsd += f.notionalUsd;
+    const key: MixKey = f.status === "measured" ? f.reference.method : f.status;
+    mix[key].fills += 1;
+    mix[key].notionalUsd += f.notionalUsd;
   }
   return mix;
 }
+
+/** The bucket with the highest volume-weighted bps among those with measured fills (ties: more volume). */
+export function worstBucket(buckets: Bucket[]): RiskItem | null {
+  const scored = buckets.filter((b): b is Bucket & { avgBps: number } => b.measured > 0 && b.avgBps !== null);
+  if (scored.length === 0) return null;
+  const w = scored.reduce((a, b) =>
+    b.avgBps > a.avgBps || (b.avgBps === a.avgBps && b.measuredNotionalUsd > a.measuredNotionalUsd) ? b : a,
+  );
+  return {
+    key: w.key,
+    label: w.label,
+    avgBps: w.avgBps,
+    measured: w.measured,
+    measuredNotionalUsd: w.measuredNotionalUsd,
+    costUsd: w.costUsd,
+    of: scored.length,
+  };
+}
+
+export const risk = (dex: Bucket[], token: Bucket[]): Report["risk"] => ({
+  worstDex: worstBucket(dex),
+  worstToken: worstBucket(token),
+});

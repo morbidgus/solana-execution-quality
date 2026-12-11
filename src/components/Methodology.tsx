@@ -32,7 +32,8 @@ export function Methodology({ notes }: { notes: string[] }) {
               fetched in full, the window shrinks evenly around the fill.
             </li>
             <li>
-              <b>Unmeasured</b>: shown and counted, but left out of every cost figure. Never counted as zero.
+              <b>Unmeasured</b>: no reference at all. Shown and counted, but left out of every cost figure. Never
+              counted as zero.
             </li>
           </ol>
           Your own transactions, other trades by your wallet, and trades CoinGecko marks as anomalous are always
@@ -43,8 +44,18 @@ export function Methodology({ notes }: { notes: string[] }) {
           you beat the market. Fees charged inside the pool are part of your price, so they count as cost.
         </li>
         <li>
-          <b>Fast markets</b>: when the market prices spread more than {VOLATILE_SPREAD * 100}% (interquartile range)
-          within the window, the fill is flagged. There a ±{WINDOW_SECONDS}s benchmark mixes execution with timing.
+          <b>Fast markets (measured, unreliable benchmark)</b>: for the peer tiers we take the market prices in the
+          window and divide their interquartile range (75th minus 25th percentile) by their median. Above{" "}
+          {VOLATILE_SPREAD * 100}%, the market moved too fast for a ±{WINDOW_SECONDS}s median to separate execution
+          from timing (e.g. a token launch running up 50% within the minute), so the fill gets its own state. We
+          still price it and show it in its own list, with count, volume and dollar gap, and as its own segment of
+          the reference mix, but it is left out of net cost, paid/improvement totals, every average and the
+          worst-DEX/token line. On calm pools the spread is well under 1%; on the liquid and illiquid demo wallets
+          every fill is under 2%.
+        </li>
+        <li>
+          <b>Worst DEX / token</b>: the DEX and the token with the highest volume-weighted slippage (cost ÷ measured
+          volume, in bps), counting measured fills only.
         </li>
         <li>
           The API&apos;s per-trade USD prices are worked out from each trade itself, so we compare in the pool&apos;s

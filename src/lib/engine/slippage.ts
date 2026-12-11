@@ -1,4 +1,4 @@
-import { pickReference } from "./reference";
+import { pickReference, VOLATILE_SPREAD } from "./reference";
 import type { Candle, Fill, FillResult, MarketTrade, Reference, TokenMarket } from "./types";
 
 /**
@@ -25,8 +25,13 @@ export function slippage(fill: Fill, ref: number): { slippageBps: number; costUs
   };
 }
 
+/** A fill whose reference prices spread more than VOLATILE_SPREAD was made in a fast market. */
+export const isFastMarket = (reference: Reference) => (reference.spread ?? 0) > VOLATILE_SPREAD;
+
+/** Price a fill. Fast-market references give an "unreliable" fill, which never counts toward cost. */
 export function measureWith(fill: Fill, reference: Reference): FillResult {
-  return { ...fill, status: "measured", reference, ...slippage(fill, reference.price) };
+  const status = isFastMarket(reference) ? "unreliable" : "measured";
+  return { ...fill, status, reference, ...slippage(fill, reference.price) };
 }
 
 export function measure(

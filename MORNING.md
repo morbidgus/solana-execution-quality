@@ -1,79 +1,74 @@
-# Morning report: session 2 (2026-12-11)
+# Morning report: session 3 (2026-12-11)
 
-All six decisions from MORNING v1 are done. **39 tests pass**, types check, and `next build` passes. Nothing was
-deployed or pushed.
+All five items are done. **49 tests pass** (39 before), types check, and `next build` passes. Nothing was deployed,
+pushed or committed: the changes are in the working tree, along with the new `fixtures/demo-Ctd7/`.
 
 Try it: `yarn build && yarn start`, then open
-- `http://localhost:3000/?demo=1`: the offline demo (no key, no API calls), with the liquid wallet as default
-- `http://localhost:3000/?wallet=<any address>`: live
+- `http://localhost:3000/?demo=1&wallet=Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`: the new launch-stage demo
+- `http://localhost:3000/?demo=1`: the liquid default, same as before
 
 ## What changed
 
-1. **Cross-pool tier** (`src/lib/engine/reference.ts`, `analyze.ts`). Order: same-pool peers → same-pool candle
-   (own-volume rule kept) → **cross-pool peers** → unmeasured. Data comes from `/tokens/{base}/trades/range` (works on
-   Analyst; notes in `docs/data-notes.md`).
-   - **Who counts:** other traders' trades of the same base token in *other* pools within ±60s, at least 3. The
-     wallet's own trades, its own tx and anomalous trades are left out.
-   - **Price conversion:** each peer's token price in USD = its `volume_in_usd` ÷ token amount. That is converted into the
-     fill's quote token with the **market** USD price of the quote token, i.e. the median over ≥3 trades in the same window.
-     The fill's own USD figures are never used, because they're worked out from its own (possibly bad) price.
-   - **Busy windows:** the API pages newest first, so when a window can't be fetched in full, only the part held in
-     full counts. The window then shrinks **evenly around the fill**, so the sample isn't lopsided. This happened once on
-     the liquid demo, and the report shows a note.
-   - **Request budget:** at most 60 requests per report go to this tier.
-   - **New unmeasured reason:** `no-quote-conversion` (peers exist, but nobody priced the fill's quote token; e.g. STONK/SPYx).
-2. **Rules documented:** a Methodology section in the README (a table of all tiers and exclusions) and a collapsible
-   "Methodology" panel in the UI. Both are built from the same constants.
-3. **Reference column + reference mix:** the worst-fills table shows the tier, sample size and window for each fill. The
-   summary has a stacked bar of volume by tier with % and counts. Colors are validated categorical slots on the dark surface.
-4. **Demo wallets:** the default is now `6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo`, with **5.2% unmeasured volume**
-   (78% same-pool peers, 17% cross-pool), 8 DEXes and $115k. `76xX…` is kept as the "illiquid example". Both were
-   re-recorded (`fixtures/demo-6kD1`, `fixtures/demo-76xX`) and their snapshots updated. A test asserts the liquid
-   one stays under 15%.
-5. **Offline demo:** `?demo=1` → `/api/report?…&demo=1` replays the recordings (`src/lib/replay.ts`). There's a banner,
-   and only recorded wallets are accepted. The recordings are bundled into the function via `outputFileTracingIncludes`
-   (144 files traced). **Verified with `CG_KEY` blanked:** demo returns the recorded numbers, and live mode returns a clear 503.
-6. **Tests:**
-   - Cross-pool unit tests: conversion math, tier order, every exclusion, no cross-pool data → unmeasured with no cost,
-     own-candle reason kept, no-quote-conversion, symmetric narrowing.
-   - **An independently verified cross-pool fill:** STONK/SOL Orca sell at 03:05:11Z. Python on the raw recorded
-     responses gives 567 peers, 235 quote observations, 33.17 bps, $6.62; the TS engine matches to 6+ decimals.
-
-**CG_KEY:** read only in `src/app/api/report/route.ts` (`process.env.CG_KEY`, nodejs runtime) and the local
-scripts. There's no `NEXT_PUBLIC_` anywhere, and I grepped the whole `.next` build output: the key value appears 0 times.
+1. **Fast-market fills are a separate state (option b).**
+   - **New status `"unreliable"`** (`UnreliableFill` in `src/lib/engine/types.ts`) next to `measured` and
+     `unmeasured`. `measureWith()` gives it to any fill whose reference spread is above 5% (IQR ÷ median, strictly
+     greater). Because it's a different status, every `status === "measured"` filter leaves it out without extra code.
+   - **Excluded from:** net cost, paid above market, price improvement, avg bps, every token/DEX/hour cost, the
+     cost-over-time chart and the new risk line. It is still priced (reference, bps, $ gap).
+   - **Shown in four places:**
+     - a callout with count, volume and $ gap
+     - its own striped-amber segment in the reference-mix bar ("Fast market (not counted)")
+     - a collapsible "Fast-market fills" table with the spread per fill
+     - a "Fast mkt" column in the token/DEX tables, which only appears when there are such fills; a bucket with
+       nothing else reads "fast market only"
+   - `totals.volatile` is renamed to `totals.unreliable`, and `referenceMix` gains an `unreliable` key.
+     `unmeasuredNotionalUsd` now covers unmeasured fills only (it used to be "everything not measured").
+   - The Methodology panel and the README explain the rule: which prices, IQR ÷ median, strictly above 5%, what's
+     excluded, and that candles are never flagged.
+2. **Third offline demo: "Launch-stage example"** (`Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK`,
+   `fixtures/demo-Ctd7`, 56 requests, 4.6 MB). It is in the demo wallet picker and in `DEMO_WALLETS`, and it gets a
+   snapshot test. A new test checks that demo wallets and recordings match one to one. The key appears 0 times in
+   the recording and in `.next`. The recording is traced into the function (58 files).
+3. **Risk line under the headline:** worst DEX and worst token by volume-weighted bps, from measured fills only,
+   with volume, fill count and "of N DEXes". It's computed in the engine (`report.risk`, `worstBucket()` in
+   `aggregate.ts`). Ties go to the one with more volume. It reads "Only DEX" when there's just one. There's no
+   minimum size, as you specified, so a small bucket can come out worst; the volume shown next to it makes that
+   visible.
+4. **`maxDuration = 60`** on `/api/report`. The README's deploy section is updated.
+5. **Tests:**
+   - Unreliable status, including the exact-5% edge, which stays measured
+   - Exclusion from totals, buckets and over time
+   - The mix segment
+   - Three risk tests: picks the highest bps, ranks by bps not dollars, ignores fast/unmeasured fills, and gives
+     null with nothing measured
+   - Ctd7 replay invariants and snapshot
+   - Snapshots for the two old demos gained the `unreliable` and `risk` fields. Their **cost and bps did not change**.
 
 ## Numbers now
 
-| Wallet | Fills | Unmeasured vol. | Mix (peers / candle / cross / unmeasured) | Net cost | Avg |
-|---|---|---|---|---|---|
-| 6kD1… (liquid, default) | 82 | 5.2% | 65 / 0 / 11 / 6 | $96.15 | 8.8 bps |
-| 76xX… (illiquid) | 85 | 3.2% | 52 / 0 / 29 / 4 | $238.82 | 29.9 bps |
-
-76xX went from 33 unmeasured fills ($69 net) to 4 ($239). The cross-pool fills were its worst (30–50 bps on
-100–600 peers each, the same size as what the same-pool tier measures for its Meteora fills), so
-the jump is real cost that wasn't measurable before.
+| Wallet | Fills | Measured / fast / unmeasured | Net cost | Avg | Fast-market gap (not counted) | Worst DEX · token |
+|---|---|---|---|---|---|---|
+| 6kD1 (liquid, default) | 82 | 76 / 0 / 6 | $96.15 | 8.8 bps | none | Raydium CLMM 15.6 · STONK 11.9 |
+| 76xX (illiquid) | 85 | 81 / 0 / 4 | $238.82 | 29.9 bps | none | Orca 41.1 · STONK 37.2 |
+| Ctd7 (launch-stage) | 150 | 41 / 109 / 0 | **−$235.26** | −245.8 bps | −$1,239 on $16,977 | Raydium CLMM 79.2 · FRONTIER 79.2 |
 
 ## Found along the way (please check)
 
-1. **Launch-stage memecoins break the ±60s benchmark. This is the one decision you need to make.**
-   - **What I saw:** a sniper wallet (`Ctd7qXMWD9…`, pump.fun / PumpSwap / StonkFun) came out at **−555 bps**, i.e.
-     $1,474 of "price improvement" on $26k. It buys at launch and the price runs +50–100% within the minute, so the
-     median includes the pump.
-   - **What I did, without changing your method:** I added a **fast-market flag**. When the reference prices' IQR ÷ median
-     is above 5%, the fill gets a "⚠ fast market" tag and a callout gives the count and $ amount. Those fills **stay in
-     the net total**. On the demo wallets every fill is ≤2% spread. On Ctd7, the flagged fills hold −$1,239 of the −$1,474.
-   - **Your options:** (a) keep it as is, flagged but counted; (b) exclude flagged fills from the headline and show them
-     apart; or (c) use a before-the-fill-only window for those fills.
-2. **Fixed bug:** the cross-pool fetch could ask for a 1-second window (`from == to`), which the API rejects with
-   HTTP 400 and which failed the whole report for one wallet. It now widens the window by a second; re-checked live
-   (that wallet: 150 fills, 2.1% unmeasured).
-3. **Cost of a live report:** 60–150 requests now (the cross-pool tier adds up to 60), and 10–40 s. Still under the
-   300/min throttle per instance.
+1. **Ctd7's headline is still −$235, and one fill causes all of it.** It's a $1,912 bun/SOL PumpSwap buy at
+   −1,230 bps (−$268), with a reference spread of only 3.4% over 96 peers. Most likely a sniper entry: the price
+   pumped right after the buy, so most of the window is already at the post-pump level, the IQR stays narrow, and
+   the 5% rule doesn't catch it. Without that fill, Ctd7's other 40 measured fills are about +$33. Options:
+   - keep as is (honest to the rule)
+   - also flag fills whose own price sits far outside the peer range, e.g. below the 5th percentile
+   - for fast pools, use only trades before the fill (your old option c)
+   I didn't change anything.
+2. **60s duration:** live reports took 10–40s in testing. A 150-leg wallet on busy tokens that hits the full
+   cross-pool budget could get close to 60s. If it times out on Vercel, raise it again or lower
+   `maxCrossPoolRequests`.
 
 ## Next 3 steps
 
-1. **Decide on fast markets** (point 1 above). Option (b) is about 20 lines and changes no tests except the snapshot of a wallet we don't ship.
-2. **Deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check `/?demo=1` there first (it doesn't
-   need the key), then a live wallet, and the function duration for a 150-leg wallet.
-3. **Judge polish:** a one-line "risk" summary under the headline (worst DEX/token by bps), a screen recording of the
-   demo, and maybe a third recorded wallet showing the fast-market flag (`Ctd7…`; recording is ~56 requests).
+1. Decide on point 1 above, then commit (suggested message: "Fast-market fills as unreliable state, launch-stage demo, risk line").
+2. **Deploy to Vercel** with `CG_KEY` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check `/?demo=1` (all 3 wallets) first,
+   then a live 150-leg wallet's duration against the 60s limit.
+3. A screen recording of the demo: go liquid → illiquid → launch-stage, which shows the fast-market callout and the striped bar segment.

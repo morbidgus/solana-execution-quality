@@ -100,20 +100,31 @@ export interface Reference {
   spread?: number;
 }
 
-export type MeasuredFill = Fill & {
-  status: "measured";
+/** A fill with a reference price, a slippage figure and a USD cost. */
+type PricedFill = Fill & {
   reference: Reference;
   /** Positive = cost to the trader. Negative = price improvement. */
   slippageBps: number;
   costUsd: number;
 };
 
+/** Priced against a trustworthy reference. The only kind that counts in net cost and averages. */
+export type MeasuredFill = PricedFill & { status: "measured" };
+
+/**
+ * Measured, but the benchmark is unreliable: the reference prices spread more than VOLATILE_SPREAD
+ * (IQR / median) inside the window, i.e. a fast market where a ±60s median mixes timing with execution.
+ * Shown apart; excluded from net cost, averages and every bucket's cost.
+ */
+export type UnreliableFill = PricedFill & { status: "unreliable" };
+
 export type UnmeasuredFill = Fill & {
   status: "unmeasured";
   reason: UnmeasuredReason;
 };
 
-export type FillResult = MeasuredFill | UnmeasuredFill;
+export type FillResult = MeasuredFill | UnreliableFill | UnmeasuredFill;
+export type FillStatus = FillResult["status"];
 
 export interface Bucket {
   key: string;
@@ -121,9 +132,12 @@ export interface Bucket {
   fills: number;
   measured: number;
   unmeasured: number;
+  /** Fast-market fills: priced, but not counted in costUsd / avgBps. */
+  unreliable: number;
   notionalUsd: number; // all fills
   measuredNotionalUsd: number;
-  costUsd: number; // sum over measured fills (signed)
+  unreliableNotionalUsd: number;
+  costUsd: number; // sum over measured fills only (signed)
   /** costUsd / measuredNotionalUsd in bps, i.e. notional-weighted. null when nothing measured. */
   avgBps: number | null;
 }
@@ -131,6 +145,19 @@ export interface Bucket {
 export interface TimeBucket extends Bucket {
   start: number; // unix seconds
   cumulativeCostUsd: number;
+}
+
+export type MixKey = ReferenceMethod | "unreliable" | "unmeasured";
+
+export interface RiskItem {
+  key: string;
+  label: string;
+  avgBps: number;
+  measured: number;
+  measuredNotionalUsd: number;
+  costUsd: number;
+  /** How many buckets (DEXes or tokens) had measured fills to choose from. */
+  of: number;
 }
 
 export interface Report {
@@ -149,11 +176,13 @@ export interface Report {
     grossCostUsd: number; // only the losing fills
     improvementUsd: number; // only the improving fills (as positive number)
     avgBps: number | null;
-    /** How each fill was priced (count and USD notional per tier, plus unmeasured). */
-    referenceMix: Record<ReferenceMethod | "unmeasured", { fills: number; notionalUsd: number }>;
-    /** Measured fills whose reference window moved too fast to trust (spread > VOLATILE_SPREAD). Included in costUsd. */
-    volatile: { fills: number; notionalUsd: number; costUsd: number };
+    /** How each fill was priced (count and USD notional per tier; fast-market and unmeasured fills apart). */
+    referenceMix: Record<MixKey, { fills: number; notionalUsd: number }>;
+    /** Fast-market fills (spread > VOLATILE_SPREAD). NOT included in costUsd, gross, improvement or avgBps. */
+    unreliable: { fills: number; notionalUsd: number; costUsd: number };
   };
+  /** Highest volume-weighted bps among DEXes and tokens with measured fills. null when nothing is measured. */
+  risk: { worstDex: RiskItem | null; worstToken: RiskItem | null };
   byToken: Bucket[];
   byDex: Bucket[];
   overTime: { granularity: "hour" | "day"; buckets: TimeBucket[] };

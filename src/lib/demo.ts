@@ -19,6 +19,13 @@ export const DEMO_WALLETS: DemoWallet[] = [
     label: "Illiquid example",
     blurb: "Mostly trades a thin pool where it is the only trader; needs the cross-pool tier.",
   },
+  {
+    wallet: "Ctd7qXMWD9WxJkfXNEhb9DFY6RDsDyfv9MMWKi36t1PK",
+    dir: "demo-Ctd7",
+    label: "Launch-stage example",
+    blurb:
+      "Buys memecoins at launch on pump.fun / PumpSwap. Most fills land in fast markets, where a ±60s benchmark is unreliable.",
+  },
 ];
 
 export const DEFAULT_DEMO = DEMO_WALLETS[0]!;

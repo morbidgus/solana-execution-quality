@@ -5,7 +5,7 @@ import { analyzeWallet, mergeWindows, parsePools, subtractIntervals } from "./an
 import type { CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { ttlSeconds } from "./cg/client";
 import { toFill, toMarketTrade, toUnix } from "./engine/normalize";
-import { pickReference } from "./engine/reference";
+import { pickReference, VOLATILE_SPREAD } from "./engine/reference";
 import { measure } from "./engine/slippage";
 import type { Fill, PoolInfo } from "./engine/types";
 import { loadRecording } from "./replay";
@@ -108,7 +108,16 @@ describe("request planning", () => {
   });
 });
 
-const RECORDINGS = ["demo-6kD1", "demo-76xX"];
+const RECORDINGS = ["demo-6kD1", "demo-76xX", "demo-Ctd7"];
+
+it("every demo wallet has a recording, and every recording is a demo wallet", async () => {
+  const { DEMO_WALLETS } = await import("./demo");
+  expect(DEMO_WALLETS.map((d) => d.dir).sort()).toEqual([...RECORDINGS].sort());
+  for (const d of DEMO_WALLETS) {
+    const { rec } = loadRecording(new URL(`../../fixtures/${d.dir}`, import.meta.url).pathname);
+    expect(rec.wallet).toBe(d.wallet);
+  }
+});
 
 describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
   it("replays with every request recorded and internally consistent numbers", async () => {
@@ -118,7 +127,8 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
 
     const t = r.totals;
     expect(t.fills).toBeGreaterThan(50);
-    expect(t.measured + t.unmeasured).toBe(t.fills);
+    expect(t.measured + t.unreliable.fills + t.unmeasured).toBe(t.fills);
+    expect(t.measuredNotionalUsd + t.unreliable.notionalUsd + t.unmeasuredNotionalUsd).toBeCloseTo(t.notionalUsd, 6);
     expect(r.fills).toHaveLength(t.fills);
     expect(t.measured).toBeGreaterThan(0);
 
@@ -127,17 +137,24 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
     expect(sum(r.byDex)).toBeCloseTo(t.costUsd, 6);
     expect(r.overTime.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(t.costUsd, 6);
     expect(r.byDex.reduce((s, b) => s + b.unmeasured, 0)).toBe(t.unmeasured);
+    expect(r.byDex.reduce((s, b) => s + b.unreliable, 0)).toBe(t.unreliable.fills);
+    // Net cost is the measured fills only: fast-market fills never leak in.
+    const measuredCost = r.fills.reduce((s, f) => s + (f.status === "measured" ? f.costUsd : 0), 0);
+    expect(t.costUsd).toBeCloseTo(measuredCost, 6);
 
     const mix = t.referenceMix;
     expect(Object.values(mix).reduce((s, m) => s + m.fills, 0)).toBe(t.fills);
     expect(mix.unmeasured.fills).toBe(t.unmeasured);
     expect(mix.unmeasured.notionalUsd).toBeCloseTo(t.unmeasuredNotionalUsd, 6);
+    expect(mix.unreliable.fills).toBe(t.unreliable.fills);
+    expect(mix.unreliable.notionalUsd).toBeCloseTo(t.unreliable.notionalUsd, 6);
 
     for (const f of r.fills) {
-      if (f.status === "measured") {
+      if (f.status !== "unmeasured") {
         expect(Number.isFinite(f.slippageBps)).toBe(true);
         expect(f.reference.price).toBeGreaterThan(0);
         if (f.reference.method !== "same-pool-candle") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
+        expect((f.reference.spread ?? 0) > VOLATILE_SPREAD).toBe(f.status === "unreliable");
       } else {
         expect("costUsd" in f).toBe(false);
       }
@@ -149,9 +166,17 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
       measured: t.measured,
       unmeasured: t.unmeasured,
       unmeasuredSharePct: Number(((t.unmeasuredNotionalUsd / t.notionalUsd) * 100).toFixed(1)),
+      unreliable: {
+        fills: t.unreliable.fills,
+        notionalUsd: Number(t.unreliable.notionalUsd.toFixed(2)),
+        costUsd: Number(t.unreliable.costUsd.toFixed(2)),
+      },
       mix: Object.fromEntries(Object.entries(mix).map(([k, m]) => [k, m.fills])),
       costUsd: Number(t.costUsd.toFixed(2)),
       avgBps: t.avgBps === null ? null : Number(t.avgBps.toFixed(2)),
+      risk: Object.fromEntries(
+        Object.entries(r.risk).map(([k, v]) => [k, v && `${v.label} ${v.avgBps.toFixed(1)} bps (${v.measured} fills, worst of ${v.of})`]),
+      ),
     }).toMatchSnapshot();
   });
 });
@@ -167,6 +192,21 @@ describe("demo wallets", () => {
     expect(liquid.referenceMix["same-pool-peers"].notionalUsd / liquid.notionalUsd).toBeGreaterThan(0.5);
     const illiquid = await run("demo-76xX");
     expect(illiquid.referenceMix["cross-pool-peers"].fills).toBeGreaterThan(10);
+    // Liquid and illiquid demos have no fast-market fills: every reference spread is ≤ 5%.
+    expect(liquid.unreliable.fills).toBe(0);
+    expect(illiquid.unreliable.fills).toBe(0);
+  });
+
+  it("the launch-stage demo puts most of its 'price improvement' in the fast-market bucket, out of the headline", async () => {
+    const { rec, get } = loadRecording(new URL("../../fixtures/demo-Ctd7", import.meta.url).pathname);
+    const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
+    const t = r.totals;
+    expect(t.unreliable.fills).toBeGreaterThan(0);
+    expect(t.unreliable.costUsd).toBeLessThan(-1000); // the launch pump, read as fake "improvement"
+    // Under the old rule (counted in the net) the headline was −$1,474. Now it is the measured fills alone.
+    const all = r.fills.reduce((s, f) => s + (f.status === "unmeasured" ? 0 : f.costUsd), 0);
+    expect(all).toBeCloseTo(-1474.47, 1);
+    expect(t.costUsd).toBeCloseTo(all - t.unreliable.costUsd, 6);
   });
 });
 

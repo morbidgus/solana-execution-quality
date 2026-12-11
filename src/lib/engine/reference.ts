@@ -14,7 +14,8 @@ export const MAX_OWN_SHARE_OF_CANDLE = 0.5;
 /**
  * Fills whose reference trades are spread wider than this (interquartile range / median) were made in a
  * market moving too fast for a ±60s benchmark to separate execution cost from timing (e.g. a token launch
- * pumping within the minute). They are still measured, but flagged and totalled separately.
+ * pumping within the minute). They get status "unreliable": priced and shown apart, but left out of net cost
+ * and every average.
  */
 export const VOLATILE_SPREAD = 0.05;
 

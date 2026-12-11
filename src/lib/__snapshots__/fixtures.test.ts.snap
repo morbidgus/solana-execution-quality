@@ -11,9 +11,19 @@ exports[`recorded run demo-6kD1, replayed > replays with every request recorded 
     "same-pool-candle": 0,
     "same-pool-peers": 65,
     "unmeasured": 6,
+    "unreliable": 0,
+  },
+  "risk": {
+    "worstDex": "Raydium (CLMM) 15.6 bps (11 fills, worst of 8)",
+    "worstToken": "STONK 11.9 bps (52 fills, worst of 5)",
   },
   "unmeasured": 6,
   "unmeasuredSharePct": 5.2,
+  "unreliable": {
+    "costUsd": 0,
+    "fills": 0,
+    "notionalUsd": 0,
+  },
 }
 `;
 
@@ -28,8 +38,45 @@ exports[`recorded run demo-76xX, replayed > replays with every request recorded 
     "same-pool-candle": 0,
     "same-pool-peers": 52,
     "unmeasured": 4,
+    "unreliable": 0,
+  },
+  "risk": {
+    "worstDex": "Orca 41.1 bps (38 fills, worst of 7)",
+    "worstToken": "STONK 37.2 bps (66 fills, worst of 4)",
   },
   "unmeasured": 4,
   "unmeasuredSharePct": 3.2,
+  "unreliable": {
+    "costUsd": 0,
+    "fills": 0,
+    "notionalUsd": 0,
+  },
+}
+`;
+
+exports[`recorded run demo-Ctd7, replayed > replays with every request recorded and internally consistent numbers 1`] = `
+{
+  "avgBps": -245.78,
+  "costUsd": -235.26,
+  "fills": 150,
+  "measured": 41,
+  "mix": {
+    "cross-pool-peers": 0,
+    "same-pool-candle": 0,
+    "same-pool-peers": 41,
+    "unmeasured": 0,
+    "unreliable": 109,
+  },
+  "risk": {
+    "worstDex": "Raydium (CLMM) 79.2 bps (13 fills, worst of 4)",
+    "worstToken": "FRONTIER 79.2 bps (13 fills, worst of 4)",
+  },
+  "unmeasured": 0,
+  "unmeasuredSharePct": 0,
+  "unreliable": {
+    "costUsd": -1239.22,
+    "fills": 109,
+    "notionalUsd": 16977.29,
+  },
 }
 `;

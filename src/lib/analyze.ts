@@ -1,5 +1,5 @@
 import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
-import { byDex, byToken, overTime, totals } from "./engine/aggregate";
+import { byDex, byToken, overTime, risk, totals } from "./engine/aggregate";
 import { minuteOf, WINDOW_SECONDS } from "./engine/reference";
 import { toCandle, toFill, toMarketTrade, toTokenTrade } from "./engine/normalize";
 import { measure } from "./engine/slippage";
@@ -173,13 +173,16 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
   });
 
   const ts = results.map((r) => r.ts);
+  const dexBuckets = byDex(results);
+  const tokenBuckets = byToken(results);
   return {
     wallet,
     generatedAt: o.now,
     window: { from: ts.length ? Math.min(...ts) : o.now, to: ts.length ? Math.max(...ts) : o.now },
     totals: totals(results),
-    byToken: byToken(results),
-    byDex: byDex(results),
+    byToken: tokenBuckets,
+    byDex: dexBuckets,
+    risk: risk(dexBuckets, tokenBuckets),
     overTime: overTime(results),
     fills: results.sort((a, b) => b.ts - a.ts),
     notes,

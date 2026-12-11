@@ -33,9 +33,24 @@ and trades CoinGecko marks `is_anomalous`.
 Totals are given per token, per DEX and per hour/day, with unmeasured fills counted apart. The report also
 shows the **reference mix**: the share of volume priced by each tier.
 
-**Fast markets.** When the reference prices spread more than 5% (interquartile range ÷ median) inside the
-window, e.g. a token launch pumping within the minute, a ±60s benchmark can't separate execution from timing.
-Those fills are still measured and included in the net total, but flagged and totalled separately in the UI.
+**Fast markets: measured, unreliable benchmark.** For the peer tiers (same-pool and cross-pool) the engine also
+computes the reference prices' **spread = interquartile range ÷ median** (linear-interpolated quartiles of the
+prices it took the median of). When the spread is **above 5 %** (`VOLATILE_SPREAD`, strictly greater), the
+market moved too fast inside the ±60s window for its median to separate execution from timing: typically a
+token launch pumping +50–100 % within the minute, where a sniper's buy looks like a huge "price improvement".
+Such a fill gets its own status, `unreliable`:
+
+- It is still priced (reference, bps, USD gap), listed in its own table and shown in a callout with count,
+  volume and dollar gap, and it has its **own segment in the reference-mix bar**.
+- It is **excluded from** net cost, paid-above-market, price improvement, the average bps, every per-token /
+  per-DEX / per-hour cost and the worst-DEX/token line. Bucket tables show its count in a "Fast mkt" column.
+
+On the liquid and illiquid demo wallets every fill's spread is ≤ 2 %, so nothing changes there. On the
+launch-stage demo (`Ctd7…`) 109 of 150 fills are above 5 %, and they hold −$1,239 of the −$1,474 the
+old rule (count everything) would have shown. Candle references have no spread and are never flagged.
+
+**Risk line.** Under the headline: the DEX and the token with the highest volume-weighted bps
+(cost ÷ measured volume), measured fills only, with their volume and fill count.
 
 Limits: at most the 150 most recent legs, 4 pages per same-pool window, and 60 requests for the cross-pool tier
 per report. Notes in the report say when any limit was hit.
@@ -55,8 +70,8 @@ yarn typecheck
 
 ### Offline demo
 
-`/?demo=1` replays recorded runs from `fixtures/demo-*` (two wallets: `demo-6kD1` liquid, the default, and
-`demo-76xX` illiquid). It makes no API calls and needs no key. The recordings are bundled into the
+`/?demo=1` replays recorded runs from `fixtures/demo-*` (three wallets: `demo-6kD1` liquid, the default,
+`demo-76xX` illiquid, and `demo-Ctd7` a launch-stage memecoin sniper whose fills are mostly fast-market). It makes no API calls and needs no key. The recordings are bundled into the
 `/api/report` function via `outputFileTracingIncludes`.
 
 The API key (`CG_KEY`) is read only in the server route (`process.env.CG_KEY`). It has no `NEXT_PUBLIC_` prefix, and
@@ -69,4 +84,5 @@ Project environment variables:
 - `CG_KEY`: CoinGecko Pro API key (Analyst plan or higher)
 - `ENABLE_EXPERIMENTAL_COREPACK=1`: otherwise Vercel installs with Yarn 1
 
-The API route sets `maxDuration = 300` (needs Fluid compute, the default for new projects).
+The API route sets `maxDuration = 60`. A live report usually takes 10–40 s (60–150 CoinGecko requests); the
+offline demo replays from disk in well under a second.

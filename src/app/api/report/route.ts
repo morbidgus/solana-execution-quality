@@ -9,7 +9,8 @@ import { loadRecording } from "@/lib/replay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+// Live reports take 10–40 s (60–150 CoinGecko requests); the demo replays from disk in well under a second.
+export const maxDuration = 60;
 
 // One fetcher per server instance, so its memo cache and throttle are shared by all requests.
 // CG_KEY is read here, on the server only; it never reaches the browser bundle.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDex, byToken, overTime, totals } from "./aggregate";
+import { byDex, byToken, overTime, risk, totals } from "./aggregate";
 import { coveredHalfWidth, median, MIN_REFERENCE_TRADES, ownQuoteVolume, pickReference } from "./reference";
 import { measure, slippage } from "./slippage";
 import type { Candle, Fill, FillResult, MarketTrade, PoolInfo, TokenMarket, TokenTrade } from "./types";
@@ -235,7 +235,7 @@ describe("cross-pool peers (tier 3)", () => {
       ],
     };
     const r = measure(f, [], [], [f], market);
-    if (r.status !== "measured") throw new Error(`expected measured, got ${r.reason}`);
+    if (r.status !== "measured") throw new Error(`expected measured, got ${r.status === "unmeasured" ? r.reason : r.status}`);
     expect(r.reference.method).toBe("cross-pool-peers");
     expect(r.reference.sampleSize).toBe(4);
     expect(r.reference.quoteSampleSize).toBe(3);
@@ -308,16 +308,87 @@ describe("cross-pool peers (tier 3)", () => {
   });
 });
 
-describe("fast-market flag", () => {
-  it("flags fills whose reference prices spread more than 5% and totals them separately", () => {
-    const calm = [mkt(1.0, -1), mkt(1.0, 0), mkt(1.01, 1)];
-    const wild = [mkt(0.5, -1), mkt(0.8, 0), mkt(1.0, 1), mkt(1.5, 2), mkt(2.0, 3)];
-    const a = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 101 }), calm, undefined);
-    const b = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 50 }), wild, undefined);
+describe("fast markets: measured, unreliable benchmark", () => {
+  const calm = [mkt(1.0, -1), mkt(1.0, 0), mkt(1.01, 1)];
+  const wild = [mkt(0.5, -1), mkt(0.8, 0), mkt(1.0, 1), mkt(1.5, 2), mkt(2.0, 3)]; // IQR 0.8..1.5 over median 1.0
+  const a = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 101 }), calm, undefined);
+  const b = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 50, pool: POOL2 }), wild, undefined);
+
+  it("a reference spread above 5% (IQR / median) makes the fill unreliable, still priced", () => {
+    expect(a.status).toBe("measured");
+    if (b.status !== "unreliable") throw new Error(`expected unreliable, got ${b.status}`);
+    expect(b.reference.spread).toBeCloseTo(0.7, 9);
+    expect(b.slippageBps).toBeCloseTo(-5000, 9); // paid 0.5 vs median 1.0
+    expect(b.costUsd).toBeCloseTo(-50, 9);
+  });
+
+  it("exactly 5% is still reliable (the rule is strictly above)", () => {
+    // sorted 0.95, 0.975, 1.0, 1.025, 1.05 -> IQR 0.975..1.025 = 0.05 over median 1.0
+    const edge = [mkt(0.95, -2), mkt(0.975, -1), mkt(1.0, 0), mkt(1.025, 1), mkt(1.05, 2)];
+    const r = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 100 }), edge, undefined);
+    expect(r.status).toBe("measured");
+  });
+
+  it("is left out of net cost, gross, improvement and averages, and totalled apart", () => {
     const t = totals([a, b]);
-    expect(t.volatile.fills).toBe(1);
-    expect(t.volatile.notionalUsd).toBeCloseTo(50, 9);
-    expect(b.status === "measured" && b.reference.spread).toBeCloseTo(0.7, 9); // IQR 0.8..1.5 over median 1.0
-    expect(t.costUsd).toBeCloseTo((a.status === "measured" ? a.costUsd : 0) + t.volatile.costUsd, 9); // still in the net total
+    const aCost = a.status === "measured" ? a.costUsd : NaN;
+    expect(t.measured).toBe(1);
+    expect(t.unmeasured).toBe(0);
+    expect(t.unreliable).toEqual({ fills: 1, notionalUsd: 50, costUsd: expect.closeTo(-50, 9) });
+    expect(t.costUsd).toBeCloseTo(aCost, 9);
+    expect(t.improvementUsd).toBe(0);
+    expect(t.measuredNotionalUsd).toBeCloseTo(101, 9);
+    expect(t.unmeasuredNotionalUsd).toBe(0);
+    expect(t.avgBps).toBeCloseTo((aCost / 101) * 1e4, 9);
+  });
+
+  it("gets its own reference-mix segment, not its tier's", () => {
+    const mix = totals([a, b]).referenceMix;
+    expect(mix["same-pool-peers"]).toEqual({ fills: 1, notionalUsd: 101 });
+    expect(mix.unreliable).toEqual({ fills: 1, notionalUsd: 50 });
+    expect(mix.unmeasured.fills).toBe(0);
+  });
+
+  it("is counted but costs nothing in every bucket and over time", () => {
+    const dex = byDex([a, b]);
+    const ray = dex.find((d) => d.key === "raydium")!;
+    expect(ray).toMatchObject({ fills: 1, measured: 0, unreliable: 1, unreliableNotionalUsd: 50, costUsd: 0, avgBps: null });
+    expect(dex.at(-1)!.key).toBe("raydium"); // nothing measured -> sorted last
+    const ot = overTime([a, b]);
+    expect(ot.buckets.at(-1)!.cumulativeCostUsd).toBeCloseTo(a.status === "measured" ? a.costUsd : NaN, 9);
+    expect(ot.buckets.reduce((s, x) => s + x.unreliable, 0)).toBe(1);
+  });
+});
+
+describe("risk summary", () => {
+  const at = (pool: PoolInfo, quoteAmount: number, base = 100) =>
+    measure(fill({ side: "buy", baseAmount: base, quoteAmount, pool }), [mkt(1, -1), mkt(1, 0), mkt(1, 1)], undefined);
+  const MEME2: PoolInfo = { ...POOL2, base: { address: "Meme222222222222222222222222222222222222222", symbol: "MEME2", name: "Meme 2" } };
+
+  it("picks the DEX and the token with the highest volume-weighted bps", () => {
+    // Orca: 100 bps on $101 and 300 bps on $1030 -> (1 + 30) / 1131 = 274 bps.
+    // Raydium (MEME2): 200 bps on $102 -> 196 bps. Orca has more dollars lost AND more bps.
+    const fills = [at(POOL, 101), at(POOL, 1030, 1000), at(MEME2, 102)];
+    const r = risk(byDex(fills), byToken(fills));
+    expect(r.worstDex).toMatchObject({ key: "orca", label: "Orca", measured: 2, of: 2 });
+    expect(r.worstDex!.avgBps).toBeCloseTo((31 / 1131) * 1e4, 9);
+    expect(r.worstToken).toMatchObject({ label: "MEME", of: 2 });
+  });
+
+  it("ranks by bps, not by dollars", () => {
+    // Orca: 10 bps on $10,010 ($10). Raydium: 500 bps on $105 ($5).
+    const fills = [at(POOL, 10_010, 10_000), at(MEME2, 105)];
+    expect(risk(byDex(fills), byToken(fills)).worstDex!.key).toBe("raydium");
+  });
+
+  it("ignores fast-market and unmeasured fills, and is null with nothing measured", () => {
+    const wild = [mkt(0.5, -1), mkt(0.8, 0), mkt(1.0, 1), mkt(1.5, 2), mkt(2.0, 3)];
+    const fast = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 300, pool: POOL2 }), wild, undefined);
+    const none = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 300, pool: POOL2 }), [], undefined);
+    expect(fast.status).toBe("unreliable");
+    expect(none.status).toBe("unmeasured");
+    expect(risk(byDex([fast, none]), byToken([fast, none]))).toEqual({ worstDex: null, worstToken: null });
+    const ok = at(POOL, 101);
+    expect(risk(byDex([ok, fast, none]), byToken([ok]))).toMatchObject({ worstDex: { key: "orca", of: 1 } });
   });
 });
