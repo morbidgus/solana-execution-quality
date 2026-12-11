@@ -1,19 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styled from "styled-components";
-import { bps, price, short, time, usd } from "@/lib/format";
-import type { Bucket, FillResult, MeasuredFill, MixKey, Reference, Report, RiskItem, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
+import styled, { keyframes } from "styled-components";
+import { short } from "@/lib/format";
+import type { MeasuredFill, Report, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
-import {
-  PEER_OUTLIER_MIN_BPS,
-  PEER_OUTLIER_MIN_PEERS,
-  RISK_MIN_FILLS,
-  RISK_MIN_MEASURED_USD,
-  VOLATILE_SPREAD,
-  WINDOW_SECONDS,
-} from "@/lib/engine/reference";
-import { CostChart } from "./CostChart";
+import { FillPlot } from "./FillPlot";
 import { Methodology } from "./Methodology";
+import { Paper, Receipt } from "./Receipt";
+import { Attribution, Section } from "./shared";
+import { BucketTable, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
+import { GlobalStyle } from "./theme";
 
 type State =
   | { kind: "idle" }
@@ -21,70 +17,36 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "done"; report: Report };
 
-const REASON: Record<UnmeasuredReason, string> = {
-  "no-market-data": "No other trades in the pool within ±60s and no candle for that minute",
-  "candle-is-own-trade": "The only market data that minute is this wallet's own trading",
-  "no-quote-conversion": "Other pools traded the token, but nobody priced this pool's quote token to convert with",
-  "bad-fill-data": "Swap amounts were zero or unreadable",
-};
-
-export const TIER_LABEL: Record<MixKey, string> = {
-  "same-pool-peers": "Same-pool peers",
-  "same-pool-candle": "Same-pool candle",
-  "cross-pool-peers": "Cross-pool peers",
-  unreliable: "Unreliable benchmark (not counted)",
-  unmeasured: "Unmeasured",
-};
-
-/**
- * Categorical slots 1-3 in fixed order (validated on the dark surface); neutral gray = no reference.
- * Unreliable-benchmark fills (fast market or beats every peer) get the warning amber as diagonal stripes, so they don't read as a fourth tier
- * (and never as the orange candle tier).
- */
-const TIER_COLOR: Record<MixKey, string> = {
-  "same-pool-peers": "#338ced",
-  "same-pool-candle": "#e76624",
-  "cross-pool-peers": "#00a888",
-  unreliable: "repeating-linear-gradient(135deg, #e0c068 0 3px, #5c4c18 3px 6px)",
-  unmeasured: "#6b6b6b",
-};
-
-function referenceDetail(r: Reference): string {
-  if (r.method === "same-pool-candle") return "1-min close";
-  return `${r.sampleSize} trades ±${r.windowSeconds ?? 60}s`;
-}
-
-const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-
-function unreliableWhy(f: UnreliableFill): string {
-  if (f.reason === "fast-market") return `Fast market: peer prices spread ${pct(f.reference.spread ?? 0)}`;
-  const { peerMin, peerMax } = f.reference;
-  const edge = f.side === "buy" ? `below the lowest peer (${price(peerMin ?? 0)})` : `above the highest peer (${price(peerMax ?? 0)})`;
-  return `Beat every peer: your price is ${edge}`;
-}
+/** How many of the costliest fills get the outlier treatment (alert colour, numbered marks). */
+const HOT = 5;
 
 export function App({ initialWallet, demo }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [active, setActive] = useState(initialWallet);
   const started = useRef(false);
 
-  const run = useCallback(async (w: string) => {
-    const addr = w.trim();
-    if (!addr) return;
-    setWallet(addr);
-    setState({ kind: "loading", wallet: addr });
-    const url = new URL(window.location.href);
-    url.searchParams.set("wallet", addr);
-    window.history.replaceState(null, "", url);
-    try {
-      const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${demo ? "&demo=1" : ""}`);
-      const body = await res.json();
-      if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
-      else setState({ kind: "done", report: body as Report });
-    } catch {
-      setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
-    }
-  }, [demo]);
+  const run = useCallback(
+    async (w: string) => {
+      const addr = w.trim();
+      if (!addr) return;
+      setWallet(addr);
+      setActive(addr);
+      setState({ kind: "loading", wallet: addr });
+      const url = new URL(window.location.href);
+      url.searchParams.set("wallet", addr);
+      window.history.replaceState(null, "", url);
+      try {
+        const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${demo ? "&demo=1" : ""}`);
+        const body = await res.json();
+        if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
+        else setState({ kind: "done", report: body as Report });
+      } catch {
+        setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
+      }
+    },
+    [demo],
+  );
 
   useEffect(() => {
     if (started.current) return;
@@ -96,86 +58,119 @@ export function App({ initialWallet, demo }: { initialWallet: string; demo: bool
   }, [initialWallet, demo, run]);
 
   return (
-    <Main>
-      <Header>
-        <h1>Hidden Slippage</h1>
-        <p>
-          Paste a Solana wallet. We rebuild its swaps from the last 7 days and compare each fill with what everyone
-          else in the same pool was paying at that moment. The gap is the cost your DEX receipt never shows.
-        </p>
-      </Header>
+    <>
+      <GlobalStyle />
+      <Shell>
+        <Top>
+          <div className="brand">
+            <h1>Hidden Slippage</h1>
+            <p>
+              The cost your DEX receipt never shows. Paste a Solana wallet: we rebuild its swaps from the last 7 days
+              and compare each fill with what everyone else in the same pool was paying at that moment.
+            </p>
+          </div>
+          <Form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(wallet);
+            }}
+          >
+            <label htmlFor="wallet">Solana wallet address</label>
+            <div className="row">
+              <input
+                id="wallet"
+                value={wallet}
+                onChange={(e) => setWallet(e.target.value)}
+                placeholder="e.g. 76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j"
+                spellCheck={false}
+                autoComplete="off"
+              />
+              <Button type="submit" disabled={state.kind === "loading" || !wallet.trim()}>
+                {state.kind === "loading" ? "Analyzing…" : "Analyze wallet"}
+              </Button>
+            </div>
+          </Form>
+        </Top>
 
-      {demo && (
-        <DemoBanner>
-          <b>Offline demo.</b> Reports are replayed from CoinGecko responses recorded earlier. No live API calls are made,
-          and only the recorded wallets below are available. <a href="/">Switch to live mode</a>
-        </DemoBanner>
-      )}
-
-      <Form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(wallet);
-        }}
-      >
-        <label htmlFor="wallet">Solana wallet address</label>
-        <div>
-          <input
-            id="wallet"
-            value={wallet}
-            onChange={(e) => setWallet(e.target.value)}
-            placeholder="e.g. 76xX3nW3e5KWvZW38f67bh8Jo2ufYGg9xgdHiuMvCz8j"
-            spellCheck={false}
-            autoComplete="off"
-          />
-          <button type="submit" disabled={state.kind === "loading" || !wallet.trim()}>
-            {state.kind === "loading" ? "Analyzing…" : "Analyze"}
-          </button>
-        </div>
-        <small>
-          {demo ? "Recorded wallets: " : "No wallet handy? Try "}
-          {DEMO_WALLETS.map((d, i) => (
-            <span key={d.wallet}>
-              {i > 0 && " · "}
-              <button type="button" className="link" title={d.blurb} onClick={() => void run(d.wallet)}>
-                {d.label}
-              </button>
-            </span>
-          ))}
-          {!demo && (
-            <>
-              {" "}
-              · <a href={`/?demo=1&wallet=${DEFAULT_DEMO.wallet}`}>offline demo</a>
-            </>
+        <Picker aria-label={demo ? "Recorded demo wallets" : "Example wallets"}>
+          <div className="head">
+            {demo ? (
+              <>
+                <b>Offline demo.</b>{" "}
+                <span>
+                  Replayed from CoinGecko responses recorded earlier; no live API calls, only these wallets.{" "}
+                  <a href="/">Switch to live mode</a>
+                </span>
+              </>
+            ) : (
+              <span>
+                No wallet handy? Try one of these, or open the{" "}
+                <a href={`/?demo=1&wallet=${DEFAULT_DEMO.wallet}`}>offline demo</a>.
+              </span>
+            )}
+          </div>
+          <ul>
+            {DEMO_WALLETS.map((d) => (
+              <li key={d.wallet}>
+                <button
+                  type="button"
+                  aria-pressed={active === d.wallet}
+                  onClick={() => void run(d.wallet)}
+                  disabled={state.kind === "loading"}
+                >
+                  <span className="label">{d.label}</span>
+                  <span className="blurb">{d.blurb}</span>
+                  <span className="addr num">{short(d.wallet)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {DEMO_WALLETS.find((d) => d.wallet === active) && (
+            <p className="active-blurb">{DEMO_WALLETS.find((d) => d.wallet === active)!.blurb}</p>
           )}
-        </small>
-      </Form>
+        </Picker>
 
-      {state.kind === "loading" && (
-        <Panel aria-live="polite">
-          <Loading>
-            <span className="dot" />{" "}
+        {state.kind === "loading" && <LoadingView wallet={state.wallet} demo={demo} />}
+        {state.kind === "error" && (
+          <Notice role="alert">
+            <b>Couldn&apos;t build the report.</b> {state.message}
+          </Notice>
+        )}
+        {state.kind === "done" && <ReportView report={state.report} />}
+
+        <Footer>
+          <span>
+            Market data from{" "}
+            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+              CoinGecko
+            </a>{" "}
+            onchain DEX API (GeckoTerminal).
+          </span>
+          <span>Built for the CoinGecko Long Tail hackathon. Not financial advice.</span>
+        </Footer>
+      </Shell>
+    </>
+  );
+}
+
+function LoadingView({ wallet, demo }: { wallet: string; demo: boolean }) {
+  return (
+    <Hero aria-live="polite" aria-busy="true">
+      <Paper aria-label="Statement loading">
+        <Skeleton>
+          <p>
             {demo
-              ? `Replaying the recorded run for ${short(state.wallet)}…`
-              : `Pulling swaps for ${short(state.wallet)}, then every other trade in the same pools (and, where needed, other pools) around each fill. Usually 10–40 seconds for an active wallet.`}
-          </Loading>
-        </Panel>
-      )}
-      {state.kind === "error" && (
-        <Panel role="alert">
-          <ErrorText>{state.message}</ErrorText>
-        </Panel>
-      )}
-      {state.kind === "done" && <ReportView report={state.report} />}
-
-      <Footer>
-        Market data from{" "}
-        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-          CoinGecko
-        </a>{" "}
-        onchain DEX API (GeckoTerminal). Built for the CoinGecko Long Tail hackathon. Not financial advice.
-      </Footer>
-    </Main>
+              ? `Replaying the recorded run for ${short(wallet)}…`
+              : `Pulling swaps for ${short(wallet)}, then every other trade in the same pools (and, where needed, other pools) around each fill. Usually 10–40 seconds for an active wallet.`}
+          </p>
+          {[72, 58, 64, 50, 66].map((w, i) => (
+            <span key={i} style={{ width: `${w}%` }} />
+          ))}
+          <span className="big" />
+        </Skeleton>
+      </Paper>
+      <div />
+    </Hero>
   );
 }
 
@@ -183,740 +178,468 @@ function ReportView({ report }: { report: Report }) {
   const t = report.totals;
   if (t.fills === 0) {
     return (
-      <Panel>
-        <h2>No swaps found</h2>
-        <p className="muted">
-          CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the address, or try a wallet
-          that trades more often.
-        </p>
-      </Panel>
+      <Notice>
+        <b>No swaps found.</b> CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the
+        address, or try a wallet that trades more often. <Attribution />
+      </Notice>
     );
   }
   const measured = report.fills.filter((f): f is MeasuredFill => f.status === "measured");
   const worst = [...measured].sort((a, b) => b.costUsd - a.costUsd).slice(0, 15);
-  const unmeasured = report.fills.filter((f) => f.status === "unmeasured");
+  const hot = worst.slice(0, HOT).filter((f) => f.costUsd > 0);
+  const worstRank = new Map(hot.map((f, i) => [f.id, i + 1]));
+  const unmeasured = report.fills.filter((f): f is UnmeasuredFill => f.status === "unmeasured");
   const unreliable = report.fills
     .filter((f): f is UnreliableFill => f.status === "unreliable")
     .sort((a, b) => Math.abs(b.costUsd) - Math.abs(a.costUsd));
-  const showFastCol = unreliable.length > 0;
-  const fast = t.unreliable.byReason["fast-market"];
-  const beats = t.unreliable.byReason["beats-all-peers"];
+  const showSetAside = unreliable.length > 0;
 
   return (
     <>
-      <Panel>
-        <Hero>
-          <div className="label">Hidden cost, last 7 days</div>
-          <div className={`big ${t.costUsd > 0 ? "cost" : "gain"}`}>{usd(t.costUsd)}</div>
-          <div className="sub">
-            {t.avgBps !== null ? <>{bps(t.avgBps)} on </> : null}
-            {usd(t.measuredNotionalUsd)} of measured volume, across {t.fills} swap legs in {t.txs} transactions
-          </div>
-          <RiskLine risk={report.risk} measured={t.measured} />
-        </Hero>
-        <Tiles>
-          <Tile>
-            <div className="k">Measured fills</div>
-            <div className="v">{t.measured}</div>
-            <div className="s">priced against the market at that moment</div>
-          </Tile>
-          <Tile $warn={t.unmeasured > 0}>
-            <div className="k">Unmeasured fills</div>
-            <div className="v">{t.unmeasured}</div>
-            <div className="s">
-              {usd(t.unmeasuredNotionalUsd)} of volume with no fair reference. Left out, <b>not counted as zero</b>.
-            </div>
-          </Tile>
-          <Tile>
-            <div className="k">Paid above market</div>
-            <div className="v cost">{usd(t.grossCostUsd)}</div>
-            <div className="s">sum of the fills that came in worse</div>
-          </Tile>
-          <Tile>
-            <div className="k">Price improvement</div>
-            <div className="v gain">{usd(t.improvementUsd)}</div>
-            <div className="s">sum of the fills that came in better</div>
-          </Tile>
-        </Tiles>
-        {t.unreliable.fills > 0 && (
-          <Callout role="note">
-            <b>
-              ⚠ {t.unreliable.fills} {t.unreliable.fills === 1 ? "fill has" : "fills have"} an unreliable
-              benchmark: measured, but not counted.
-            </b>{" "}
-            {usd(t.unreliable.notionalUsd)} of volume, with a gap to the ±{WINDOW_SECONDS}s median of{" "}
-            <b>{usd(t.unreliable.costUsd)}</b> that is <b>not</b> in the figures above. They are listed below.
-            <ul>
-              {fast.fills > 0 && (
-                <li>
-                  <b>Fast market</b> ({fast.fills} {fast.fills === 1 ? "fill" : "fills"}, {usd(fast.costUsd)}): other
-                  traders&apos; prices spread more than {VOLATILE_SPREAD * 100}% (interquartile range ÷ median), typical
-                  of a token launch pumping or dumping within the minute, so the window mixes timing with execution.
-                </li>
-              )}
-              {beats.fills > 0 && (
-                <li>
-                  <b>Beat every peer</b> ({beats.fills} {beats.fills === 1 ? "fill" : "fills"}, {usd(beats.costUsd)}):
-                  your price was more than {PEER_OUTLIER_MIN_BPS} bps better than every one of at least{" "}
-                  {PEER_OUTLIER_MIN_PEERS} other trades in the window, so the window doesn&apos;t describe the market you
-                  traded in (e.g. a sniper entry just before a pump).
-                </li>
-              )}
-            </ul>
-          </Callout>
-        )}
-        <ReferenceMix mix={t.referenceMix} total={t.notionalUsd} />
-        {report.source?.kind === "recording" && (
-          <p className="muted small">
-            Offline demo: replayed from CoinGecko responses recorded{" "}
-            {new Date(report.source.recordedAt * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC.
-          </p>
-        )}
-        <Attribution />
-      </Panel>
+      <Hero>
+        <Receipt report={report} />
+        <PlotPanel aria-labelledby="plot-title">
+          <header>
+            <h2 id="plot-title">Every fill against the market</h2>
+            <p>
+              One mark per swap leg. Above the line you paid more than other traders in the same moment; below it you
+              paid less.
+            </p>
+          </header>
+          <FillPlot report={report} worstRank={worstRank} />
+        </PlotPanel>
+      </Hero>
 
-      <Panel>
-        <h2>Cost over time</h2>
-        <p className="muted">
-          Net slippage per {report.overTime.granularity} (UTC). Bars above the line are money lost to worse-than-market
-          fills.
-        </p>
-        <CostChart buckets={report.overTime.buckets} granularity={report.overTime.granularity} />
-        <Attribution />
-      </Panel>
-
-      <Panel>
-        <h2>Worst fills</h2>
-        <p className="muted">
-          The {worst.length} measured fills that cost the most. Prices are in quote tokens per base token, as the pool
-          trades them.
-        </p>
-        <TableWrap>
-          <table>
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>Pool</th>
-                <th>DEX</th>
-                <th>Side</th>
-                <th className="n">Size</th>
-                <th className="n">Your price</th>
-                <th className="n">Market</th>
-                <th className="n">Slippage</th>
-                <th className="n">Cost</th>
-                <th>Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {worst.map((f) => (
-                <tr key={f.id}>
-                  <td>
-                    <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
-                      {time(f.ts)}
-                    </a>
-                  </td>
-                  <td>{f.pool.name}</td>
-                  <td>{f.pool.dexName}</td>
-                  <td>{f.side === "buy" ? `Buy ${f.pool.base.symbol}` : `Sell ${f.pool.base.symbol}`}</td>
-                  <td className="n">{usd(f.notionalUsd)}</td>
-                  <td className="n">{price(f.execPrice)}</td>
-                  <td className="n">{price(f.reference.price)}</td>
-                  <td className={`n ${f.slippageBps > 0 ? "cost" : "gain"}`}>{bps(f.slippageBps)}</td>
-                  <td className={`n ${f.costUsd > 0 ? "cost" : "gain"}`}>{usd(f.costUsd)}</td>
-                  <td>
-                    <TierTag $color={TIER_COLOR[f.reference.method]}>{TIER_LABEL[f.reference.method]}</TierTag>{" "}
-                    <span className="muted">{referenceDetail(f.reference)}</span>
-                    {f.worseThanAllPeers && (
-                      <>
-                        {" "}
-                        <Flag
-                          title={`Your price was more than ${PEER_OUTLIER_MIN_BPS} bps worse than every one of the ${f.reference.sampleSize} other trades in the window. Still counted in full.`}
-                        >
-                          worse than all peers
-                        </Flag>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-        <Attribution />
-      </Panel>
+      {worst.length > 0 && (
+        <Section aria-labelledby="worst-title">
+          <header>
+            <h2 id="worst-title">Worst fills</h2>
+            <p className="lede">
+              The {worst.length} measured fills that cost the most. Prices are quote tokens per base token.
+            </p>
+          </header>
+          <WorstFills fills={worst} outlierRanks={hot.length} />
+          <SectionFoot>
+            <Attribution />
+          </SectionFoot>
+        </Section>
+      )}
 
       <Split>
-        <Panel>
-          <h2>By token</h2>
-          <BucketTable buckets={report.byToken} showFast={showFastCol} />
-        </Panel>
-        <Panel>
-          <h2>By DEX</h2>
-          <BucketTable buckets={report.byDex} showFast={showFastCol} />
-        </Panel>
+        <Section aria-labelledby="token-title">
+          <header>
+            <h2 id="token-title">By token</h2>
+          </header>
+          <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" />
+          <SectionFoot>
+            <Attribution />
+          </SectionFoot>
+        </Section>
+        <Section aria-labelledby="dex-title">
+          <header>
+            <h2 id="dex-title">By DEX</h2>
+          </header>
+          <BucketTable buckets={report.byDex} showFast={showSetAside} name="DEX" />
+          <SectionFoot>
+            <Attribution />
+          </SectionFoot>
+        </Section>
       </Split>
 
-      {unreliable.length > 0 && (
-        <Panel>
-          <details>
-            <summary>
-              <h2>Unreliable-benchmark fills ({unreliable.length})</h2>{" "}
-              <span className="muted">measured, not counted</span>
-            </summary>
-            <p className="muted">
-              Priced the same way as every other fill, but either the market prices in the window spread more than{" "}
-              {VOLATILE_SPREAD * 100}% (a fast market), or your price beat every other trade in the window by more than{" "}
-              {PEER_OUTLIER_MIN_BPS} bps. Either way
-              the gap mostly measures when you traded, not how well. These numbers are shown for reference and are
-              left out of every cost figure and average above. Fills <i>worse</i> than every peer are not moved here:
-              they stay counted.
-            </p>
-            <TableWrap>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Time (UTC)</th>
-                    <th>Pool</th>
-                    <th>DEX</th>
-                    <th>Side</th>
-                    <th className="n">Size</th>
-                    <th className="n">Your price</th>
-                    <th className="n">Median</th>
-                    <th className="n">Gap (not counted)</th>
-                    <th>Why</th>
-                    <th>Reference</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {unreliable.map((f) => (
-                    <tr key={f.id}>
-                      <td>
-                        <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
-                          {time(f.ts)}
-                        </a>
-                      </td>
-                      <td>{f.pool.name}</td>
-                      <td>{f.pool.dexName}</td>
-                      <td>{f.side === "buy" ? `Buy ${f.pool.base.symbol}` : `Sell ${f.pool.base.symbol}`}</td>
-                      <td className="n">{usd(f.notionalUsd)}</td>
-                      <td className="n">{price(f.execPrice)}</td>
-                      <td className="n">{price(f.reference.price)}</td>
-                      <td className="n muted">
-                        {bps(f.slippageBps)} · {usd(f.costUsd)}
-                      </td>
-                      <td>{unreliableWhy(f)}</td>
-                      <td>
-                        <span className="muted">
-                          {TIER_LABEL[f.reference.method]}, {referenceDetail(f.reference)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
-          </details>
-        </Panel>
+      {(unreliable.length > 0 || unmeasured.length > 0) && (
+        <Section aria-labelledby="left-out-title">
+          <header>
+            <h2 id="left-out-title">Fills left out of the total</h2>
+            <p className="lede">Shown in full, never counted as zero. The rules are in the methodology.</p>
+          </header>
+          {unreliable.length > 0 && (
+            <Drawer>
+              <summary>
+                <span className="title">
+                  Set aside: unreliable benchmark <span className="num">({unreliable.length})</span>
+                </span>
+                <span className="hint">Priced, not counted. The gap mostly measures when you traded, not how well.</span>
+              </summary>
+              <SetAsideFills fills={unreliable} />
+              <SectionFoot>
+                <Attribution />
+              </SectionFoot>
+            </Drawer>
+          )}
+          {unmeasured.length > 0 && (
+            <Drawer>
+              <summary>
+                <span className="title">
+                  Unmeasured <span className="num">({unmeasured.length})</span>
+                </span>
+                <span className="hint">No honest reference price, so no slippage figure.</span>
+              </summary>
+              <UnmeasuredFills fills={unmeasured} />
+              <SectionFoot>
+                <Attribution />
+              </SectionFoot>
+            </Drawer>
+          )}
+        </Section>
       )}
 
-      {unmeasured.length > 0 && (
-        <Panel>
-          <details>
-            <summary>
-              <h2>Unmeasured fills ({unmeasured.length})</h2>
-            </summary>
-            <p className="muted">
-              We only report slippage when there is an honest reference price. These fills had none, so they are left
-              out of every cost figure above rather than counted as zero.
-            </p>
-            <TableWrap>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Time (UTC)</th>
-                    <th>Pool</th>
-                    <th>DEX</th>
-                    <th className="n">Size</th>
-                    <th>Why</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {unmeasured.map((f: FillResult) => (
-                    <tr key={f.id}>
-                      <td>
-                        <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
-                          {time(f.ts)}
-                        </a>
-                      </td>
-                      <td>{f.pool.name}</td>
-                      <td>{f.pool.dexName}</td>
-                      <td className="n">{usd(f.notionalUsd)}</td>
-                      <td>
-                        <TierTag $color={TIER_COLOR.unmeasured}>Unmeasured</TierTag>{" "}
-                        <span className="muted">{f.status === "unmeasured" ? REASON[f.reason] : ""}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
-          </details>
-        </Panel>
-      )}
-
-      <Panel>
+      <Section aria-labelledby="method-title">
         <Methodology notes={report.notes} />
-        <p className="muted">
-          Report for{" "}
-          <a href={`https://solscan.io/account/${report.wallet}`} target="_blank" rel="noreferrer">
-            {short(report.wallet)}
-          </a>
-          , generated {new Date(report.generatedAt * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC.
-        </p>
-      </Panel>
+      </Section>
     </>
-  );
-}
-
-function ReferenceMix({ mix, total }: { mix: Report["totals"]["referenceMix"]; total: number }) {
-  const order = ["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unreliable", "unmeasured"] as const;
-  return (
-    <MixWrap>
-      <div className="title">How each fill was priced (share of volume)</div>
-      <div className="bar" role="img" aria-label="Reference mix by volume">
-        {order.map((k) =>
-          mix[k].notionalUsd > 0 ? (
-            <span key={k} style={{ flexGrow: mix[k].notionalUsd, background: TIER_COLOR[k] }} />
-          ) : null,
-        )}
-      </div>
-      <ul>
-        {order.map((k) => (k === "unreliable" && mix[k].fills === 0 ? null : (
-          <li key={k}>
-            <i style={{ background: TIER_COLOR[k] }} />
-            {TIER_LABEL[k]} <b>{total > 0 ? ((mix[k].notionalUsd / total) * 100).toFixed(0) : 0}%</b>
-            <span className="muted">
-              {" "}
-              ({mix[k].fills} {mix[k].fills === 1 ? "fill" : "fills"})
-            </span>
-          </li>
-        )))}
-      </ul>
-    </MixWrap>
-  );
-}
-
-function BucketTable({ buckets, showFast }: { buckets: Bucket[]; showFast: boolean }) {
-  return (
-    <TableWrap>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th className="n">Fills</th>
-            <th className="n">Unmeasured</th>
-            {showFast && (
-              <th className="n" title="Unreliable-benchmark fills (fast market or beat every peer): measured, not counted">
-                Not counted
-              </th>
-            )}
-            <th className="n">Volume</th>
-            <th className="n">Avg</th>
-            <th className="n">Cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          {buckets.map((b) => (
-            <tr key={b.key}>
-              <td>{b.label}</td>
-              <td className="n">{b.fills}</td>
-              <td className="n">{b.unmeasured || ""}</td>
-              {showFast && <td className="n">{b.unreliable || ""}</td>}
-              <td className="n">{usd(b.notionalUsd)}</td>
-              <td className="n">{bps(b.avgBps)}</td>
-              <td className={`n ${b.measured === 0 ? "muted" : b.costUsd > 0 ? "cost" : "gain"}`}>
-                {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "unreliable only" : "not measurable"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Attribution />
-    </TableWrap>
-  );
-}
-
-/**
- * One line under the headline: where the wallet pays the most, per dollar traded (measured fills only).
- * Only buckets with enough measured fills and volume are ranked; otherwise it says so.
- */
-function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }) {
-  if (measured === 0) return null;
-  const part = (kind: string, plural: string, r: RiskItem | null) =>
-    r ? (
-      <span>
-        Worst {kind} <b>{r.label}</b> <span className={r.avgBps > 0 ? "cost" : "gain"}>{bps(r.avgBps)}</span>{" "}
-        <span className="muted">
-          on {usd(r.measuredNotionalUsd)} ({r.measured} fills, {r.of > 1 ? `of ${r.of} ranked ${plural}` : `only ${kind} ranked`})
-        </span>
-      </span>
-    ) : (
-      <span>
-        Worst {kind}: <span className="muted">not enough measured volume to rank</span>
-      </span>
-    );
-  return (
-    <Risk>
-      {!risk.worstDex && !risk.worstToken ? (
-        <span className="muted">Worst DEX / token: not enough measured volume to rank</span>
-      ) : (
-        <>
-          {part("DEX", "DEXes", risk.worstDex)}
-          <span className="sep"> · </span>
-          {part("token", "tokens", risk.worstToken)}
-        </>
-      )}
-      <span className="muted">
-        {" "}
-        (volume-weighted, measured fills only; ranked with ≥{RISK_MIN_FILLS} fills and ≥{usd(RISK_MIN_MEASURED_USD)})
-      </span>
-    </Risk>
-  );
-}
-
-function Attribution() {
-  return (
-    <Attr>
-      Data:{" "}
-      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-        CoinGecko
-      </a>
-    </Attr>
   );
 }
 
 /* ---------- styles ---------- */
 
-const Main = styled.main`
-  max-width: 1080px;
+const Shell = styled.main`
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 40px 20px 60px;
-  font-size: 15px;
-  line-height: 1.5;
-  a {
-    color: #9dc8f7;
-  }
-  .muted {
-    color: #9c9c9c;
-  }
-  .small {
-    font-size: 12px;
-    margin-top: 10px;
-  }
-  .cost {
-    color: #eb6263;
-  }
-  .gain {
-    color: #519ced;
-  }
-  h2 {
-    font-size: 17px;
-    margin: 0 0 4px;
-    display: inline-block;
-  }
-  p {
-    margin: 4px 0 14px;
-  }
+  padding: clamp(20px, 3vw, 36px) var(--gutter) 48px;
 `;
 
-const Header = styled.header`
-  margin-bottom: 24px;
-  h1 {
-    font-size: 30px;
-    margin: 0 0 8px;
-    letter-spacing: -0.02em;
+const Top = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 16px 48px;
+  align-items: end;
+  padding-bottom: 20px;
+  .brand h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 1.2vw + 16px, 28px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
-  p {
-    color: #9c9c9c;
-    max-width: 680px;
+  .brand p {
     margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    max-width: 58ch;
+  }
+  @media (max-width: 599px) {
+    padding-bottom: 14px;
+    .brand p {
+      font-size: 14px;
+    }
+  }
+  @media (max-width: 899px) {
+    grid-template-columns: 1fr;
   }
 `;
 
 const Form = styled.form`
-  margin-bottom: 24px;
   label {
     display: block;
     font-size: 13px;
-    color: #9c9c9c;
+    color: var(--muted);
     margin-bottom: 6px;
   }
-  > div {
+  .row {
     display: flex;
     gap: 8px;
   }
   input {
     flex: 1;
     min-width: 0;
-    background: #191919;
-    border: 1px solid #474747;
-    border-radius: 8px;
-    color: #efefef;
-    font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
-    padding: 11px 12px;
+    height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    color: var(--ink);
+    font: 14px var(--font-mono);
+    padding: 0 12px;
+    transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+  input::placeholder {
+    color: #6d6a63;
   }
   input:focus-visible {
-    outline: 2px solid #338ced;
-    outline-offset: 1px;
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent);
   }
-  button[type="submit"] {
-    background: #efefef;
-    color: #0b0b0b;
-    border: 0;
-    border-radius: 8px;
-    padding: 0 20px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-  }
-  button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  small {
-    display: block;
-    margin-top: 8px;
-    color: #9c9c9c;
-  }
-  .link {
-    background: none;
-    border: 0;
-    padding: 0;
-    color: #9dc8f7;
-    text-decoration: underline;
-    cursor: pointer;
-    font: inherit;
+  @media (max-width: 359px) {
+    .row {
+      flex-direction: column;
+    }
   }
 `;
 
-const Panel = styled.section`
-  background: #191919;
-  border: 1px solid #262626;
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 16px;
-  details summary {
+const Button = styled.button`
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background: #fff;
+      transform: translateY(-1px);
+    }
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+`;
+
+const Picker = styled.nav`
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  .head {
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+  }
+  .head b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  button {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    text-align: left;
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    font: inherit;
     cursor: pointer;
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease), transform 150ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  button:disabled {
+    cursor: progress;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--ink-2);
+    background: var(--surface);
+  }
+  .label {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .addr {
+    font-size: 13px;
+    color: var(--muted);
+    align-self: baseline;
+  }
+  .blurb {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .active-blurb {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    li {
+      flex: 1 1 auto;
+    }
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 12px;
+    }
+    .label {
+      font-size: 14px;
+    }
+    .blurb,
+    .addr {
+      display: none;
+    }
+    .active-blurb {
+      display: block;
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
   }
 `;
 
 const Hero = styled.div`
-  margin-bottom: 18px;
-  .label {
-    color: #9c9c9c;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  display: grid;
+  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+  gap: clamp(24px, 3.5vw, 48px);
+  align-items: start;
+  padding-top: clamp(24px, 3vw, 36px);
+  @media (max-width: 959px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const PlotPanel = styled.section`
+  min-width: 0;
+  > header {
+    margin-bottom: 14px;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font-size: clamp(20px, 1.6vw + 12px, 26px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  header p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    max-width: 62ch;
+  }
+`;
+
+const Split = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 3.5vw, 48px);
+  @media (max-width: 959px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const SectionFoot = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+`;
+
+const Drawer = styled.details`
+  border-bottom: 1px solid var(--line);
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    padding: 16px 0;
+    min-height: 44px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "+";
+    font-family: var(--font-mono);
+    color: var(--muted);
+    width: 1ch;
+  }
+  &[open] summary::before {
+    content: "−";
+  }
+  .title {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 14px;
+    flex-basis: 100%;
+    padding-left: calc(1ch + 16px);
+  }
+  @media (min-width: 720px) {
+    .hint {
+      flex-basis: auto;
+      padding-left: 0;
+    }
+  }
+  &[open] {
+    padding-bottom: 16px;
+  }
+`;
+
+const Notice = styled.div`
+  margin-top: 28px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-2);
+  b {
+    color: var(--ink);
+  }
+  &[role="alert"] {
+    border-color: color-mix(in srgb, var(--alert) 55%, transparent);
+  }
+  p {
+    margin-top: 8px;
+  }
+`;
+
+const shimmer = keyframes`
+  from { opacity: .45; }
+  to { opacity: 1; }
+`;
+
+const Skeleton = styled.div`
+  display: grid;
+  gap: 12px;
+  p {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--paper-muted);
+  }
+  span {
+    height: 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--paper-ink) 12%, transparent);
+    animation: ${shimmer} 900ms ease-in-out infinite alternate;
   }
   .big {
-    font-size: 48px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
+    margin-top: 18px;
+    height: 64px;
+    width: 70%;
   }
-  .sub {
-    color: #9c9c9c;
-  }
-`;
-
-const Tiles = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-`;
-
-const Tile = styled.div<{ $warn?: boolean }>`
-  border: 1px solid ${(p) => (p.$warn ? "#6b5a1e" : "#303030")};
-  border-radius: 10px;
-  padding: 12px 14px;
-  .k {
-    font-size: 13px;
-    color: #9c9c9c;
-  }
-  .v {
-    font-size: 24px;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
-  .s {
-    font-size: 12px;
-    color: #9c9c9c;
-  }
-`;
-
-const TableWrap = styled.div`
-  overflow-x: auto;
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  th {
-    text-align: left;
-    font-weight: 500;
-    color: #9c9c9c;
-    border-bottom: 1px solid #303030;
-    padding: 6px 8px;
-    white-space: nowrap;
-  }
-  td {
-    padding: 7px 8px;
-    border-bottom: 1px solid #242424;
-    white-space: nowrap;
-  }
-  .n {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-`;
-
-const Split = styled.div``;
-
-const Attr = styled.div`
-  margin-top: 10px;
-  font-size: 11px;
-  color: #7a7a7a;
-  text-align: right;
-  a {
-    color: #9c9c9c;
-  }
-`;
-
-const Loading = styled.div`
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: #c9c9c9;
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #338ced;
-    flex: none;
-    animation: pulse 1s ease-in-out infinite alternate;
-  }
-  @keyframes pulse {
-    from {
-      opacity: 0.3;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-`;
-
-const ErrorText = styled.div`
-  color: #eb6263;
 `;
 
 const Footer = styled.footer`
-  margin-top: 28px;
-  font-size: 12px;
-  color: #7a7a7a;
-`;
-
-const DemoBanner = styled.div`
-  border: 1px solid #1b64be;
-  background: #0e1a2b;
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 18px;
-  font-size: 14px;
-`;
-
-const Callout = styled.div`
-  margin-top: 12px;
-  border: 1px solid #6b5a1e;
-  background: #1f1a0b;
-  border-radius: 10px;
-  padding: 10px 14px;
+  margin-top: 64px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
   font-size: 13px;
-  color: #e6dcc0;
-  ul {
-    margin: 6px 0 0;
-    padding-left: 18px;
-  }
-`;
-
-const MixWrap = styled.div`
-  margin-top: 16px;
-  .title {
-    font-size: 13px;
-    color: #9c9c9c;
-    margin-bottom: 6px;
-  }
-  .bar {
-    display: flex;
-    gap: 2px;
-    height: 10px;
-    border-radius: 5px;
-    overflow: hidden;
-  }
-  .bar span {
-    flex-basis: 0;
-    min-width: 3px;
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    font-size: 13px;
-  }
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  i {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    display: inline-block;
-  }
-`;
-
-const Flag = styled.span`
-  display: inline-block;
-  border: 1px solid #7a3b2a;
-  color: #f0a58c;
-  border-radius: 4px;
-  padding: 0 5px;
-  font-size: 11px;
-  white-space: nowrap;
-`;
-
-const TierTag = styled.span<{ $color: string }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  &::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: ${(p) => p.$color};
-  }
-`;
-
-const Risk = styled.div`
-  margin-top: 8px;
-  font-size: 14px;
-  color: #c9c9c9;
-  .sep {
-    color: #6b6b6b;
-  }
+  color: var(--muted);
 `;

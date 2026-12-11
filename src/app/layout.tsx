@@ -1,6 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import StyledComponentsRegistry from "./registry";
+
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Hidden Slippage: execution-quality report for Solana wallets",
@@ -8,17 +12,12 @@ export const metadata: Metadata = {
     "Paste a Solana wallet and see what its swaps really cost: each fill compared to the market price at that moment, from CoinGecko onchain data.",
 };
 
+export const viewport: Viewport = { themeColor: "#0d0d0c" };
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          background: "#0b0b0b",
-          color: "#efefef",
-          fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-        }}
-      >
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body>
         <StyledComponentsRegistry>{children}</StyledComponentsRegistry>
       </body>
     </html>

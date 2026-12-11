@@ -14,9 +14,10 @@ import {
 /** Short, expandable explanation of how every number on the page is produced. Mirrors README "Methodology". */
 export function Methodology({ notes }: { notes: string[] }) {
   return (
-    <details>
+    <Panel>
       <summary>
-        <h2>Methodology</h2> <span className="muted">how each fill is priced</span>
+        <h2 id="method-title">Methodology</h2>
+        <span className="hint">How each fill is priced, what is left out, and how to read the plot</span>
       </summary>
       <List>
         <li>
@@ -78,6 +79,15 @@ export function Methodology({ notes }: { notes: string[] }) {
           line says there isn&apos;t enough measured volume to rank.
         </li>
         <li>
+          <b>Reading the plot</b>: one mark per priced swap leg, placed by time (UTC) and by slippage against its market
+          price in bps on a symmetric log scale, so a launch-stage fill thousands of bps out and a 5 bps fill on a
+          liquid pool fit on one chart. Mark area is trade size; colour is the reference tier; hatched, dashed marks
+          are set aside (unreliable benchmark, not counted). Unmeasured fills have no bps, so they sit as ticks on the
+          &ldquo;n/a&rdquo; row under the time axis. The alert colour is reserved for outliers: the 5
+          costliest measured fills (numbered as in the Worst fills table), fills worse than all peers, and fills
+          that beat every peer.
+        </li>
+        <li>
           The API&apos;s per-trade USD prices are worked out from each trade itself, so we compare in the pool&apos;s
           own token units and use USD only to convert.
         </li>
@@ -87,22 +97,65 @@ export function Methodology({ notes }: { notes: string[] }) {
           </li>
         ))}
       </List>
-    </details>
+    </Panel>
   );
 }
 
+const Panel = styled.details`
+  border-top: 1px solid var(--line-strong);
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 16px 0;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "+";
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  &[open] summary::before {
+    content: "−";
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(20px, 1.6vw + 12px, 26px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 14px;
+  }
+`;
+
 const List = styled.ul`
-  padding-left: 18px;
-  color: #c9c9c9;
-  margin-top: 12px;
-  li {
-    margin-bottom: 8px;
+  margin: 4px 0 0;
+  padding: 0 0 0 20px;
+  color: var(--ink-2);
+  max-width: 78ch;
+  font-size: 15px;
+  line-height: 1.65;
+  > li {
+    margin-bottom: 12px;
+    padding-left: 4px;
+  }
+  b {
+    color: var(--ink);
+    font-weight: 600;
   }
   ol {
     margin: 6px 0;
-    padding-left: 20px;
+    padding-left: 22px;
   }
   .note {
-    color: #e0c068;
+    color: var(--ink);
+    list-style: "⚠  ";
   }
 `;
