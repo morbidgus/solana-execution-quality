@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { bps, price, usd } from "@/lib/format";
 import type { Bucket, MeasuredFill, Reference, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
@@ -739,11 +739,19 @@ function GroupTable({
 
 
 /**
- * Worst fills: a ranked ledger on the plum ground. Rows are split by quiet plum rules; only the selected fill gets the
- * pink (left edge and cost bar). The ivory focus ring stays separate from that. Under 720px the row keeps rank, trade
- * and cost; time, size and slippage move into the opened row as stacked label/value pairs.
+ * Worst fills and Excluded fills keep their compact layout until their full columns fit the content column (0.92 of
+ * the viewport: --gutter is 4vw on each side here). Full columns don't wrap, so their width is set by the data: on the
+ * launch-stage demo, with every row shown, Worst fills needs 766px and Excluded fills 765px. Full columns start at
+ * 840px (772px of content). The rest of the page still switches at 720px.
  */
-const Worst = styled.div`
+const LEDGER_COMPACT = "(max-width: 839px)";
+
+/**
+ * Worst fills: a ranked ledger on the plum ground. Rows are split by quiet plum rules; only the selected fill gets the
+ * pink (left edge and cost bar). The ivory focus ring stays separate from that. In the compact layout the row keeps
+ * rank, trade and cost; time, size and slippage move into the opened row as stacked label/value pairs.
+ */
+const ledger = css`
   --sel: color-mix(in srgb, var(--accent) 9%, var(--bg));
   --sel-detail: color-mix(in srgb, var(--accent) 5%, var(--bg));
   margin-top: 6px;
@@ -1004,8 +1012,10 @@ const Worst = styled.div`
     font-weight: 500;
     text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
   }
+`;
 
-  @media (max-width: 719px) {
+/** The compact ledger: each table applies it under LEDGER_COMPACT, after its own overrides. */
+const ledgerCompact = css`
     th,
     td {
       padding-left: 8px;
@@ -1105,6 +1115,12 @@ const Worst = styled.div`
     .acts .chart .lbl {
       display: inline;
     }
+`;
+
+const Worst = styled.div`
+  ${ledger}
+  @media ${LEDGER_COMPACT} {
+    ${ledgerCompact}
   }
 `;
 
@@ -1427,9 +1443,10 @@ const Breakdown = styled.div`
 /**
  * Excluded fills: the Worst fills ledger and disclosure, re-columned. Pink only marks the active filter, the open row
  * and links; the observed gap stays neutral, since an unreliable comparison establishes neither a cost nor a gain.
- * Under 720px the row keeps trade, reason and gap; time, size and the evidence move into the opened row.
+ * In the compact layout the row keeps trade, reason and gap; time, size and the evidence move into the opened row.
  */
-const Excluded = styled(Worst)`
+const Excluded = styled.div`
+  ${ledger}
   margin-top: 0;
   .head {
     display: grid;
@@ -1588,6 +1605,10 @@ const Excluded = styled(Worst)`
     .filters button {
       padding: 8px 10px;
     }
+  }
+
+  @media ${LEDGER_COMPACT} {
+    ${ledgerCompact}
     th.reason {
       width: 30%;
     }
