@@ -1,11 +1,11 @@
 "use client";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, price, time, usd } from "@/lib/format";
 import type { Bucket, MeasuredFill, PoolInfo, Reference, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
 import { hatch, TIER_COLOR, TIER_LABEL } from "./theme";
-import { Chip, REASON, Swatch, TokenLogo, TokenPair, referenceDetail, sideLabel, stamp, unreliableWhy } from "./shared";
+import { Attribution, Chip, REASON, Swatch, TokenLogo, TokenPair, referenceDetail, sideLabel, stamp, unreliableWhy } from "./shared";
 
 const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
   // "MM-DD HH:MM:SS": the date and the clock may wrap onto two lines when the column is squeezed.
@@ -290,19 +290,116 @@ export function WorstFills({
 /** A bucket whose every priced fill was set aside: nothing in it counts toward the total. */
 const setAsideOnly = (b: Bucket) => b.measured === 0 && b.unreliable > 0;
 
-export function BucketTable({
+type Grouping = "token" | "dex";
+
+const GROUPINGS: { key: Grouping; title: string; column: string; noun: [string, string] }[] = [
+  { key: "token", title: "By token", column: "Token", noun: ["token", "tokens"] },
+  { key: "dex", title: "By DEX", column: "Venue", noun: ["DEX", "DEXes"] },
+];
+
+/** Phones get the switcher and one table at a time; must match the breakpoint in Breakdown below. */
+const NARROW = "(max-width: 719px)";
+const subscribeNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useNarrow = () =>
+  useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
+
+const Chevron = () => (
+  <svg className="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+    <path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
+
+/**
+ * The same measured net cost, grouped two ways: by the token traded and by the venue. Both tables describe the same
+ * fills, so there is no grand total to add up. Side by side on wide screens; on phones a tab switcher shows one table
+ * at a time. Cost bars share one dollar scale across both tables, so equal costs draw equal bars.
+ */
+export function CostBreakdown({ byToken, byDex }: { byToken: Bucket[]; byDex: Bucket[] }) {
+  const [view, setView] = useState<Grouping>("token");
+  const narrow = useNarrow();
+  const tabs = useRef<Partial<Record<Grouping, HTMLButtonElement | null>>>({});
+  const buckets: Record<Grouping, Bucket[]> = { token: byToken, dex: byDex };
+  // Largest absolute net cost among groups with an estimate: a price improvement draws by its size too.
+  const scale = Math.max(
+    0,
+    ...[...byToken, ...byDex].filter((b) => b.measured > 0).map((b) => Math.abs(b.costUsd)),
+  );
+
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const n = GROUPINGS.length;
+    const j =
+      e.key === "ArrowRight" ? (i + 1) % n
+      : e.key === "ArrowLeft" ? (i - 1 + n) % n
+      : e.key === "Home" ? 0
+      : e.key === "End" ? n - 1
+      : null;
+    if (j === null) return;
+    e.preventDefault();
+    const next = GROUPINGS[j]!.key;
+    setView(next);
+    tabs.current[next]?.focus();
+  };
+
+  return (
+    <Breakdown>
+      <div className="switch" role="tablist" aria-label="Group net cost">
+        {GROUPINGS.map((g, i) => (
+          <button
+            key={g.key}
+            ref={(el) => {
+              tabs.current[g.key] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`cb-tab-${g.key}`}
+            aria-selected={view === g.key}
+            aria-controls={`cb-panel-${g.key}`}
+            tabIndex={view === g.key ? 0 : -1}
+            onClick={() => setView(g.key)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            {g.title}
+          </button>
+        ))}
+      </div>
+      <div className="grid">
+        {GROUPINGS.map((g) => (
+          <div
+            key={g.key}
+            id={`cb-panel-${g.key}`}
+            className={view === g.key ? "panel active" : "panel"}
+            role={narrow ? "tabpanel" : undefined}
+            aria-labelledby={narrow ? `cb-tab-${g.key}` : `cb-title-${g.key}`}
+          >
+            <h3 id={`cb-title-${g.key}`}>{g.title}</h3>
+            <GroupTable grouping={g} buckets={buckets[g.key]} scale={scale} />
+          </div>
+        ))}
+      </div>
+      <div className="foot">
+        <Attribution />
+      </div>
+    </Breakdown>
+  );
+}
+
+function GroupTable({
+  grouping,
   buckets,
-  showFast,
-  name,
-  plural,
-  tokens = false,
+  scale,
 }: {
+  grouping: (typeof GROUPINGS)[number];
   buckets: Bucket[];
-  showFast: boolean;
-  name: string;
-  plural: string;
-  /** Buckets are tokens (key = mint address, label = symbol): show their logos. */
-  tokens?: boolean;
+  /** The shared dollar scale: this absolute cost draws a full bar. 0 when no group has a nonzero estimate. */
+  scale: number;
 }) {
   const [open, setOpen] = useState(false);
   // Buckets with counted fills first (in the engine's order), then the rest; fully set-aside ones fold away.
@@ -310,71 +407,94 @@ export function BucketTable({
   const other = buckets.filter((b) => b.measured === 0 && !setAsideOnly(b));
   const folded = buckets.filter(setAsideOnly);
   const rows = [...counted, ...other, ...(open ? folded : [])];
-  const noun = folded.length === 1 ? name.toLowerCase() : plural;
+  const noun = grouping.noun[folded.length === 1 ? 0 : 1];
+  const tokens = grouping.key === "token";
+  const bodyId = `cb-rows-${grouping.key}`;
+
   return (
     <>
-      <Table>
-        <table>
-          <thead>
-            <tr>
-              <th>{name}</th>
-              <th className="n">Fills</th>
-              <th className="n">
-                <abbr title="Unmeasured: no honest reference price">Unmeas.</abbr>
-              </th>
-              {showFast && (
-                <th className="n" title="Set-aside fills (fast market or beat every peer): measured, not counted">
-                  Set aside
-                </th>
-              )}
-              <th className="n">Volume</th>
-              <th className="n">Avg</th>
-              <th className="n">Cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((b) => (
-              <tr key={b.key} className={setAsideOnly(b) ? "dim" : undefined}>
-                <td className="lead wide txt" data-label={name}>
-                  {tokens ? (
-                    <span className="tok">
-                      <TokenLogo token={{ address: b.key, symbol: b.label }} />
-                      <span>{b.label}</span>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" className="c-name">
+              {grouping.column}
+            </th>
+            <th scope="col" className="n c-fills">
+              Measured fills
+            </th>
+            <th scope="col" className="n c-avg">
+              Avg slippage
+            </th>
+            <th scope="col" className="n c-cost">
+              Net cost
+            </th>
+          </tr>
+        </thead>
+        <tbody id={bodyId}>
+          {rows.map((b) => {
+            const has = b.measured > 0;
+            const left = [
+              b.unreliable > 0 && `${b.unreliable} set aside`,
+              b.unmeasured > 0 && `${b.unmeasured} unmeasured`,
+            ].filter(Boolean);
+            const share = has && scale > 0 ? Math.abs(b.costUsd) / scale : 0;
+            return (
+              <tr key={b.key} className={has ? undefined : "dim"}>
+                <th scope="row" className="name">
+                  {tokens && <TokenLogo token={{ address: b.key, symbol: b.label }} />}
+                  <span className="what">
+                    <span className="nm">{b.label}</span>
+                    <span className="sub">
+                      <span className="num">{usd(b.notionalUsd)}</span> total volume
                     </span>
+                  </span>
+                </th>
+                <td className="n">
+                  <span className="num cov">
+                    {b.measured} of {b.fills}
+                  </span>
+                  {left.length > 0 && <span className="sub">{left.join(", ")}</span>}
+                </td>
+                <td className="n num c-avg">{bps(b.avgBps)}</td>
+                <td className="n cost">
+                  {has ? (
+                    <span className={`amt num${b.costUsd < -0.005 ? " imp" : ""}`}>{usd(b.costUsd)}</span>
                   ) : (
-                    b.label
+                    <span className="amt none" title="No estimate: no fill in this group was counted">
+                      –<span className="sr-only">no estimate</span>
+                    </span>
+                  )}
+                  {has && (
+                    <span className="bar" aria-hidden>
+                      <i
+                        className={b.costUsd < 0 ? "imp" : undefined}
+                        style={{ width: share > 0 ? `max(2px, ${(share * 100).toFixed(3)}%)` : 0 }}
+                      />
+                    </span>
+                  )}
+                  {b.avgBps !== null && (
+                    <span className="sub sm-avg">
+                      Avg slippage <span className="num v">{bps(b.avgBps)}</span>
+                    </span>
                   )}
                 </td>
-                <td className="n num" data-label="Fills">
-                  {b.fills}
-                </td>
-                <td className="n num" data-label="Unmeasured">
-                  {b.unmeasured || "–"}
-                </td>
-                {showFast && (
-                  <td className="n num" data-label="Set aside">
-                    {b.unreliable || "–"}
-                  </td>
-                )}
-                <td className="n num" data-label="Volume">
-                  {usd(b.notionalUsd)}
-                </td>
-                <td className={`n num ${b.avgBps !== null ? signed(b.avgBps) : ""}`} data-label="Avg">
-                  {bps(b.avgBps)}
-                </td>
-                <td className={`n ${b.measured === 0 ? "muted txt" : `num ${signed(b.costUsd)}`}`} data-label="Cost">
-                  {b.measured > 0 ? usd(b.costUsd) : b.unreliable > 0 ? "set aside" : "not measurable"}
-                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Table>
+            );
+          })}
+        </tbody>
+      </table>
       {folded.length > 0 && (
-        <Fold type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? `Hide set-aside ${noun}` : `+ ${folded.length} set-aside ${noun}`}
-          <span className="muted"> · every fill set aside, none counted</span>
-        </Fold>
+        <button
+          type="button"
+          className="fold"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          title="Every fill in these groups was set aside (unreliable benchmark): none counted"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Chevron />
+          {open ? `Hide ${folded.length} set-aside ${noun}` : `${folded.length} set-aside ${noun}`}
+        </button>
       )}
     </>
   );
@@ -1058,26 +1178,318 @@ const Worst = styled.div`
   }
 `;
 
-const Fold = styled.button`
-  display: block;
-  margin-top: 10px;
-  padding: 4px 0;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-  .muted {
+/**
+ * Cost breakdown: two equal ledgers on the plum ground, columns fixed so headers, numbers and bars line up across the
+ * pair. Net cost is the heaviest figure; its lavender bar is decorative (the figure carries the value). Under 720px
+ * one table shows at a time and average slippage moves under net cost, labelled.
+ */
+const Breakdown = styled.div`
+  --bar: #b9a6ff;
+  margin-top: 18px;
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 3.5vw, 56px);
+  }
+  h3 {
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th,
+  td {
+    padding: 0 12px;
+    text-align: left;
+    font-weight: 400;
+    border-bottom: 1px solid var(--line);
+  }
+  thead th {
+    padding-top: 12px;
+    padding-bottom: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    vertical-align: bottom;
+    border-top: 1px solid var(--line-strong);
+    border-bottom-color: var(--line-strong);
+  }
+  tbody th,
+  tbody td {
+    height: 76px;
+    vertical-align: middle;
+    line-height: 1.35;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 6px;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 6px;
+  }
+  .c-name {
+    width: 34%;
+  }
+  .c-fills {
+    width: 20%;
+  }
+  .c-avg {
+    width: 18%;
+  }
+  .c-cost {
+    width: 28%;
+  }
+  .n {
+    text-align: right;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 13.5px;
     color: var(--muted);
   }
-  &:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+
+  /* Group name, with its logo and total volume */
+  .name {
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
-  &:focus-visible {
-    outline: 2px solid var(--ink);
+  .name .tlogo {
+    float: left;
+    margin: 2px 10px 0 0;
+  }
+  .what {
+    display: block;
+    overflow: hidden;
+  }
+  .nm {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .cov {
+    color: var(--ink);
+  }
+  td.c-avg {
+    color: var(--ink-2);
+  }
+
+  /* Net cost: the heaviest figure, with its bar on the shared scale */
+  .amt {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .amt.imp {
+    color: var(--ink-2);
+  }
+  .amt.none {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .bar {
+    display: block;
+    height: 5px;
+    margin-top: 7px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bar);
+  }
+  /* A price improvement draws by its size, in the quieter tone of its figure. */
+  .bar i.imp {
+    background: color-mix(in srgb, var(--bar) 38%, var(--line));
+  }
+  .sm-avg {
+    display: none;
+  }
+
+  tr.dim .nm,
+  tr.dim .cov {
+    color: var(--ink-2);
+  }
+
+  /* The set-aside disclosure */
+  .fold {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 0 6px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+  .fold .chev {
+    flex: none;
+    color: var(--accent);
+    transition: transform 180ms var(--ease);
+  }
+  .fold[aria-expanded="true"] .chev {
+    transform: rotate(90deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fold:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .fold:focus-visible {
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 10px;
+  }
+
+  /* The switcher only exists on phones. */
+  .switch {
+    display: none;
+  }
+
+  @media (max-width: 1023px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 36px;
+    }
+  }
+
+  @media (max-width: 719px) {
+    margin-top: 10px;
+    .switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 16px;
+      border: 1px solid var(--line-strong);
+    }
+    .switch button {
+      min-height: 44px;
+      padding: 0 12px;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition:
+        background-color 150ms var(--ease),
+        color 150ms var(--ease);
+    }
+    .switch button[aria-selected="true"] {
+      background: color-mix(in srgb, var(--ink) 11%, var(--bg));
+      color: var(--ink);
+      box-shadow: inset 0 -2px 0 var(--ink);
+    }
+    .switch button:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -4px;
+    }
+    .panel:not(.active) {
+      display: none;
+    }
+    /* The tab names the table. */
+    h3 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 0 6px;
+    }
+    th:first-child,
+    td:first-child {
+      padding-left: 2px;
+    }
+    th:last-child,
+    td:last-child {
+      padding-right: 2px;
+    }
+    .c-avg {
+      display: none;
+    }
+    .c-name {
+      width: 41%;
+    }
+    .c-fills {
+      width: 28%;
+    }
+    .c-cost {
+      width: 31%;
+    }
+    thead th {
+      font-size: 13px;
+    }
+    tbody th,
+    tbody td {
+      height: auto;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      vertical-align: top;
+    }
+    .nm {
+      font-size: 15px;
+    }
+    /* The logo sits beside the name; the volume line takes the cell's full width underneath. */
+    .name .tlogo {
+      margin-right: 7px;
+    }
+    .what {
+      overflow: visible;
+    }
+    .name .sub {
+      clear: left;
+      white-space: nowrap;
+    }
+    .sub {
+      font-size: 12.5px;
+    }
+    .amt {
+      font-size: 17px;
+    }
+    .sm-avg {
+      display: block;
+      margin-top: 6px;
+    }
+    .sm-avg .v {
+      display: block;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
   }
 `;

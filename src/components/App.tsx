@@ -11,7 +11,7 @@ import { FillPlot } from "./FillPlot";
 import { Methodology } from "./Methodology";
 import { ResultHero, Statement } from "./Receipt";
 import { Attribution, Section, TokenImages, stamp } from "./shared";
-import { BucketTable, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
+import { CostBreakdown, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
 
 type State =
@@ -360,7 +360,6 @@ function ReportView({
   const unreliable = report.fills
     .filter((f): f is UnreliableFill => f.status === "unreliable")
     .sort((a, b) => Math.abs(b.costUsd) - Math.abs(a.costUsd));
-  const showSetAside = unreliable.length > 0;
 
   return (
     <>
@@ -401,26 +400,13 @@ function ReportView({
           </Section>
         )}
 
-        <Split>
-          <Section aria-labelledby="token-title">
-            <header>
-              <h2 id="token-title">By token</h2>
-            </header>
-            <BucketTable buckets={report.byToken} showFast={showSetAside} name="Token" plural="tokens" tokens />
-            <SectionFoot>
-              <Attribution />
-            </SectionFoot>
-          </Section>
-          <Section aria-labelledby="dex-title">
-            <header>
-              <h2 id="dex-title">By DEX</h2>
-            </header>
-            <BucketTable buckets={report.byDex} showFast={showSetAside} name="DEX" plural="DEXes" />
-            <SectionFoot>
-              <Attribution />
-            </SectionFoot>
-          </Section>
-        </Split>
+        <Section aria-labelledby="breakdown-title">
+          <header className="stack">
+            <h2 id="breakdown-title">Cost breakdown</h2>
+            <p className="lede">The same measured net cost, grouped by token or trading venue.</p>
+          </header>
+          <CostBreakdown byToken={report.byToken} byDex={report.byDex} />
+        </Section>
 
         {(unreliable.length > 0 || unmeasured.length > 0) && (
           <Section aria-labelledby="left-out-title">
@@ -880,16 +866,6 @@ const Form = styled.form`
 const ChartBand = styled.section`
   background: var(--night);
   padding: clamp(28px, 3vw, 40px) 0 clamp(36px, 4vw, 56px);
-`;
-
-const Split = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(24px, 3.5vw, 56px);
-  /* Side by side only when each half can hold a 7-column bucket table without scrolling. */
-  @media (max-width: 1199px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 `;
 
 const SectionFoot = styled.div`
