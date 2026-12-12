@@ -1,60 +1,23 @@
 "use client";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import styled, { keyframes } from "styled-components";
-import { bps, price, time, usd } from "@/lib/format";
-import type { Bucket, MeasuredFill, PoolInfo, Reference, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
+import { bps, price, usd } from "@/lib/format";
+import type { Bucket, MeasuredFill, Reference, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
-import { hatch, TIER_COLOR, TIER_LABEL } from "./theme";
-import { Attribution, Chip, REASON, Swatch, TokenLogo, TokenPair, referenceDetail, sideLabel, stamp, unreliableWhy } from "./shared";
-
-const TxLink = ({ hash, ts }: { hash: string; ts: number }) => {
-  // "MM-DD HH:MM:SS": the date and the clock may wrap onto two lines when the column is squeezed.
-  const [d, c] = time(ts).split(" ");
-  return (
-    <a href={`https://solscan.io/tx/${hash}`} target="_blank" rel="noreferrer" className="num tx">
-      <span>{d}</span> <span>{c}</span>
-    </a>
-  );
-};
-
-/** Base and quote logos, then the pool name; the DEX goes underneath unless it has its own column. */
-const PoolName = ({ pool, dex = true }: { pool: PoolInfo; dex?: boolean }) => (
-  <span className="tok">
-    <TokenPair base={pool.base} quote={pool.quote} />
-    <span>
-      <span className="name" title={pool.name}>
-        {pool.name}
-      </span>
-      {dex && <span className="sub">{pool.dexName}</span>}
-    </span>
-  </span>
-);
-
-/** Pool name with its DEX underneath: one column instead of two. On phones it takes two of the card's three columns. */
-const PoolCell = ({ pool }: { pool: PoolInfo }) => (
-  <td data-label="Pool · DEX" className="txt span2">
-    <PoolName pool={pool} />
-  </td>
-);
-
-/** Your price over the benchmark, right-aligned so the digits line up. */
-const PriceCell = ({ mine, market, label }: { mine: number; market: number; label: string }) => (
-  <td className="n num" data-label={label}>
-    {price(mine)}
-    <span className="sub">{price(market)}</span>
-  </td>
-);
-
-/** Tier on the first line, the sample ("17 trades ±60s") on the second. */
-const RefLabel = ({ r, hatched }: { r: MeasuredFill["reference"]; hatched?: boolean }) => (
-  <span className="ref">
-    <Swatch $bg={hatched ? hatch(TIER_COLOR[r.method]) : TIER_COLOR[r.method]} />
-    <span>
-      <span className={hatched ? "muted" : undefined}>{TIER_LABEL[r.method]}</span>
-      <span className="sub">{referenceDetail(r)}</span>
-    </span>
-  </span>
-);
+import { TIER_COLOR, TIER_LABEL } from "./theme";
+import { openMethodology } from "./Receipt";
+import {
+  Attribution,
+  Chip,
+  REASON,
+  REASON_SHORT,
+  Swatch,
+  TokenLogo,
+  TokenPair,
+  UNRELIABLE_LABEL,
+  stamp,
+  unreliableEvidence,
+} from "./shared";
 
 const signed = (x: number) => (x > 0.005 ? "pos" : x < -0.005 ? "neg" : "");
 
@@ -287,6 +250,279 @@ export function WorstFills({
   );
 }
 
+type ExcludedFill = UnreliableFill | UnmeasuredFill;
+type ExclusionKey = UnreliableFill["reason"] | "unmeasured";
+
+const exclusionKey = (f: ExcludedFill): ExclusionKey => (f.status === "unmeasured" ? "unmeasured" : f.reason);
+const exclusionLabel = (k: ExclusionKey) => (k === "unmeasured" ? "Unmeasured" : UNRELIABLE_LABEL[k]);
+const evidence = (f: ExcludedFill) => (f.status === "unmeasured" ? REASON_SHORT[f.reason] : unreliableEvidence(f));
+/** Filter order: every unreliable reason the engine knows, then unmeasured. Only reasons present in the report show. */
+const EXCLUSION_KEYS: ExclusionKey[] = [...(Object.keys(UNRELIABLE_LABEL) as UnreliableFill["reason"][]), "unmeasured"];
+/** Rows shown before "Show all": the first screenful, in the section's existing order. */
+const EXCLUDED_PREVIEW = 10;
+
+/** What the benchmark price is, named for what it actually was. */
+function referenceName(r: Reference): string {
+  if (r.method === "same-pool-peers") return "Peer median";
+  if (r.method === "cross-pool-peers") return "Cross-pool peer median";
+  return "Candle close";
+}
+
+/** Price in pool-native units: quote tokens per base token. Full precision for tiny prices (price() keeps 6 figures). */
+const Px = ({ x, base, quote }: { x: number; base: string; quote: string }) => (
+  <>
+    <span className="num">{price(x)}</span>{" "}
+    <span className="u">
+      {quote} per {base}
+    </span>
+  </>
+);
+
+/**
+ * Every fill left out of net cost: set aside for an unreliable benchmark, or unmeasured for lack of one. Text filters
+ * narrow the rows by exclusion reason; the header's count and volume always describe the whole set. Each row is a
+ * disclosure, one open at a time, that shows its benchmark in a strip beneath without moving the page.
+ */
+export function ExcludedFills({ fills }: { fills: ExcludedFill[] }) {
+  const [filter, setFilter] = useState<ExclusionKey | "all">("all");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const body = useRef<HTMLTableSectionElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  // The row (or "Show" button) the reader acted on and where it was on screen, restored after the commit.
+  const anchor = useRef<{ el: () => Element | null | undefined; top: number } | null>(null);
+
+  const counts = new Map<ExclusionKey, number>();
+  for (const f of fills) counts.set(exclusionKey(f), (counts.get(exclusionKey(f)) ?? 0) + 1);
+  const filters = EXCLUSION_KEYS.filter((k) => counts.has(k));
+  const volume = fills.reduce((s, f) => s + f.notionalUsd, 0);
+  const matching = filter === "all" ? fills : fills.filter((f) => exclusionKey(f) === filter);
+  const visible = showAll ? matching : matching.slice(0, EXCLUDED_PREVIEW);
+
+  const rowOf = (id: string) =>
+    Array.from(body.current?.querySelectorAll<HTMLTableRowElement>("tr[data-fill]") ?? []).find(
+      (r) => r.dataset.fill === id,
+    );
+  const hold = (el: () => Element | null | undefined) => {
+    const now = el();
+    anchor.current = now ? { el, top: now.getBoundingClientRect().top } : null;
+  };
+
+  const toggle = (id: string) => {
+    hold(() => rowOf(id));
+    setOpenId((cur) => (cur === id ? null : id));
+  };
+
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    const el = a?.el();
+    if (!a || !el) return;
+    const dy = el.getBoundingClientRect().top - a.top;
+    if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: "instant" });
+  }, [openId, showAll]);
+
+  const n = fills.length;
+  return (
+    <Excluded>
+      <div className="head">
+        <div className="titles">
+          <h2 id="excluded-title">Excluded fills</h2>
+          <p className="meta num">
+            {n.toLocaleString("en-US")} {n === 1 ? "fill" : "fills"} · {usd(volume)} trade volume
+          </p>
+        </div>
+        <a className="method" href="#methodology" onClick={openMethodology}>
+          Methodology <span aria-hidden>↓</span>
+        </a>
+        <p className="lede">
+          These fills are excluded from net cost because the benchmark was unreliable or unavailable.
+        </p>
+      </div>
+
+      <div className="filters" role="group" aria-label="Filter excluded fills by reason">
+        {(["all", ...filters] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={filter === k}
+            aria-controls="excluded-table"
+            onClick={() => setFilter(k)}
+          >
+            {k === "all" ? "All" : exclusionLabel(k)} <span className="num">{k === "all" ? n : counts.get(k)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {filter === "all"
+          ? `Showing all ${n} excluded fills.`
+          : `Showing ${matching.length} of ${n} excluded fills: ${exclusionLabel(filter)}.`}
+      </p>
+
+      <table id="excluded-table">
+        <thead>
+          <tr>
+            <th className="trade">Trade</th>
+            <th className="reason">
+              <span className="sm-hide">Exclusion reason</span>
+              <span className="sm-only">Reason</span>
+            </th>
+            <th className="time sm-hide">Time (UTC)</th>
+            <th className="n size sm-hide">Trade size</th>
+            <th className="n gap">Observed gap</th>
+          </tr>
+        </thead>
+        <tbody ref={body}>
+          {visible.map((f) => {
+            const on = openId === f.id;
+            const detailId = `excluded-detail-${f.id}`;
+            const base = f.pool.base.symbol;
+            const quote = f.pool.quote.symbol;
+            const side = f.side === "buy" ? "Buy" : "Sell";
+            const reason = exclusionLabel(exclusionKey(f));
+            const priced = f.status === "unreliable" ? f : null;
+            const gap = priced ? usd(priced.costUsd) : "–";
+            return (
+              <Fragment key={f.id}>
+                <tr
+                  data-fill={f.id}
+                  className={on ? "row on" : "row"}
+                  onClick={(e) => {
+                    if (!(e.target as Element).closest("button, a")) toggle(f.id);
+                  }}
+                >
+                  <td className="trade">
+                    <button
+                      type="button"
+                      className="disclose"
+                      aria-expanded={on}
+                      aria-controls={on ? detailId : undefined}
+                      aria-label={`${side} ${f.pool.name} on ${f.pool.dexName}, excluded: ${reason}. ${priced ? `Observed gap ${gap}` : "No observed gap"}. Details`}
+                      onClick={() => toggle(f.id)}
+                    >
+                      <svg className="chev" width="12" height="12" viewBox="0 0 10 10" aria-hidden>
+                        <path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                      </svg>
+                      <span className="what">
+                        <span className="name" title={f.pool.name}>
+                          {f.pool.name}
+                        </span>
+                        <span className="sub">
+                          {side} · {f.pool.dexName}
+                        </span>
+                      </span>
+                    </button>
+                  </td>
+                  <td className="reason">
+                    <span className="rsn">{reason}</span>
+                    <span className="sub sm-hide">{evidence(f)}</span>
+                  </td>
+                  <td className="time num sm-hide">{clock(f.ts)}</td>
+                  <td className="n num sm-hide">{usd(f.notionalUsd)}</td>
+                  <td className="n num gap">
+                    {gap}
+                    {!priced && <span className="sr-only">no benchmark</span>}
+                  </td>
+                </tr>
+                {on && (
+                  <tr className="detail" id={detailId}>
+                    <td colSpan={5}>
+                      <div className="dwrap">
+                        <dl>
+                          <div className="sm-only">
+                            <dt>Time (UTC)</dt>
+                            <dd className="num">{clock(f.ts)}</dd>
+                          </div>
+                          <div className="sm-only">
+                            <dt>Trade size</dt>
+                            <dd className="num">{usd(f.notionalUsd)}</dd>
+                          </div>
+                          {priced && (
+                            <div className="sm-only">
+                              <dt>Gap</dt>
+                              <dd className="num">{bps(priced.slippageBps)}</dd>
+                            </div>
+                          )}
+                          <div className="wide sm-only">
+                            <dt>Evidence</dt>
+                            <dd>{evidence(f)}</dd>
+                          </div>
+                          <div className="wide">
+                            <dt>Fill price</dt>
+                            <dd>
+                              <Px x={f.execPrice} base={base} quote={quote} />
+                            </dd>
+                          </div>
+                          {priced ? (
+                            <>
+                              <div className="wide">
+                                <dt>{referenceName(priced.reference)}</dt>
+                                <dd>
+                                  <Px x={priced.reference.price} base={base} quote={quote} />
+                                </dd>
+                              </div>
+                              {priced.reason === "beats-all-peers" && (
+                                <div className="wide">
+                                  <dt>{priced.side === "buy" ? "Lowest peer" : "Highest peer"}</dt>
+                                  <dd>
+                                    <Px
+                                      x={(priced.side === "buy" ? priced.reference.peerMin : priced.reference.peerMax) ?? NaN}
+                                      base={base}
+                                      quote={quote}
+                                    />
+                                  </dd>
+                                </div>
+                              )}
+                              <div className="lg-only">
+                                <dt>Gap</dt>
+                                <dd className="num">{bps(priced.slippageBps)}</dd>
+                              </div>
+                              <div className="wide">
+                                <dd>{benchmarkSample(priced.reference, quote)}</dd>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="wide">
+                              <dt>Benchmark</dt>
+                              <dd>None. {f.status === "unmeasured" && REASON[f.reason]}.</dd>
+                            </div>
+                          )}
+                        </dl>
+                        <p className="acts">
+                          <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
+                            Solscan <span aria-hidden>↗</span>
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {matching.length > EXCLUDED_PREVIEW && (
+        <button
+          ref={more}
+          type="button"
+          className="more"
+          aria-expanded={showAll}
+          aria-controls="excluded-table"
+          onClick={() => {
+            hold(() => more.current);
+            setShowAll((s) => !s);
+          }}
+        >
+          {showAll ? `Show first ${EXCLUDED_PREVIEW}` : `Show all ${matching.length.toLocaleString("en-US")}`}
+        </button>
+      )}
+    </Excluded>
+  );
+}
+
 /** A bucket whose every priced fill was set aside: nothing in it counts toward the total. */
 const setAsideOnly = (b: Bucket) => b.measured === 0 && b.unreliable > 0;
 
@@ -500,313 +736,6 @@ function GroupTable({
   );
 }
 
-export function SetAsideFills({ fills }: { fills: UnreliableFill[] }) {
-  return (
-    <Table>
-      <table>
-        <thead>
-          <tr>
-            <th>Time (UTC)</th>
-            <th>
-              Pool
-              <span className="sub">DEX</span>
-            </th>
-            <th>Side</th>
-            <th className="n">Size</th>
-            <th className="n">
-              Your price
-              <span className="sub">Median</span>
-            </th>
-            <th className="n">
-              Gap
-              <span className="sub">not counted</span>
-            </th>
-            <th>Why</th>
-            <th>Reference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fills.map((f) => (
-            <tr key={f.id} className={f.reason === "beats-all-peers" ? "outlier" : undefined}>
-              <td data-label="Time (UTC)" className="lead">
-                <TxLink hash={f.txHash} ts={f.ts} />
-              </td>
-              <PoolCell pool={f.pool} />
-              <td data-label="Side" className="txt">
-                {sideLabel(f.side, f.pool.base.symbol)}
-              </td>
-              <td className="n num" data-label="Size">
-                {usd(f.notionalUsd)}
-              </td>
-              <PriceCell mine={f.execPrice} market={f.reference.price} label="Your price · median" />
-              <td className="n num muted" data-label="Gap (not counted)">
-                {bps(f.slippageBps)}
-                <span className="sub">{usd(f.costUsd)}</span>
-              </td>
-              <td data-label="Why" className={`wide txt why${f.reason === "beats-all-peers" ? " hot" : ""}`}>
-                {unreliableWhy(f)}
-              </td>
-              <td data-label="Reference" className="wide txt">
-                <RefLabel r={f.reference} hatched />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Table>
-  );
-}
-
-export function UnmeasuredFills({ fills }: { fills: UnmeasuredFill[] }) {
-  return (
-    <Table>
-      <table>
-        <thead>
-          <tr>
-            <th>Time (UTC)</th>
-            <th>Pool</th>
-            <th>DEX</th>
-            <th className="n">Size</th>
-            <th>Why</th>
-          </tr>
-        </thead>
-        <tbody>
-          {fills.map((f) => (
-            <tr key={f.id}>
-              <td data-label="Time (UTC)" className="lead">
-                <TxLink hash={f.txHash} ts={f.ts} />
-              </td>
-              <td data-label="Pool" className="txt span2">
-                <PoolName pool={f.pool} dex={false} />
-              </td>
-              <td data-label="DEX" className="txt">
-                {f.pool.dexName}
-              </td>
-              <td className="n num" data-label="Size">
-                {usd(f.notionalUsd)}
-              </td>
-              <td data-label="Why" className="txt span2">
-                <span className="ref">
-                  <Swatch $bg={TIER_COLOR.unmeasured} />
-                  <span className="muted">{REASON[f.reason]}</span>
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Table>
-  );
-}
-
-/**
- * Dense ledger tables on wide screens; under 720px each row becomes a two-column card of label/value pairs,
- * so nothing is dropped and nothing scrolls sideways.
- */
-const Table = styled.div`
-  overflow-x: auto;
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-  }
-  th {
-    text-align: left;
-    font-weight: 500;
-    font-size: 13px;
-    color: var(--muted);
-    padding: 12px 8px 8px;
-    white-space: nowrap;
-    border-bottom: 1px solid var(--line);
-  }
-  th {
-    vertical-align: bottom;
-  }
-  td {
-    padding: 9px 8px;
-    border-bottom: 1px solid var(--line);
-    white-space: nowrap;
-    vertical-align: top;
-    line-height: 1.4;
-  }
-  /* Text cells may wrap to two lines when the table is squeezed; numbers never do. */
-  td.txt,
-  .tx {
-    white-space: normal;
-    overflow-wrap: break-word;
-  }
-  .tx span {
-    white-space: nowrap;
-  }
-  td.why {
-    min-width: 16ch;
-    max-width: 28ch;
-  }
-  .sub {
-    display: block;
-    color: var(--muted);
-    font-size: 13px;
-  }
-  th .sub {
-    font-size: 12px;
-  }
-  abbr {
-    text-decoration: none;
-  }
-  tr.dim td {
-    color: var(--muted);
-  }
-  th:first-child,
-  td:first-child {
-    padding-left: 0;
-  }
-  th:last-child,
-  td:last-child {
-    padding-right: 0;
-  }
-  tbody tr {
-    transition: background-color 150ms var(--ease);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    tbody tr:hover {
-      background: color-mix(in srgb, var(--ink) 3.5%, transparent);
-    }
-  }
-  .n {
-    text-align: right;
-  }
-  .num {
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-  }
-  .neg {
-    color: var(--ink-2);
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .hot {
-    color: var(--ink);
-    font-weight: 700;
-  }
-  .ref {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 7px;
-    margin-right: 8px;
-  }
-  /* Logo(s) beside a name that may wrap: the logos stay on the first line. */
-  .tok {
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-  }
-  .tok > .tlogo,
-  .tok > .tpair {
-    margin-top: 1px;
-  }
-  tbody tr:hover .tpair {
-    --pair-ring: color-mix(in srgb, var(--ink) 3.5%, var(--bg));
-  }
-  .ref > i {
-    align-self: flex-start;
-    margin-top: 5px;
-  }
-  .ref span {
-    white-space: nowrap;
-  }
-
-  @media (max-width: 719px) {
-    overflow: visible;
-    thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
-    table,
-    tbody {
-      display: block;
-    }
-    tr {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    tbody tr:hover {
-      background: none;
-    }
-    td {
-      display: block;
-      border: 0;
-      padding: 0;
-      white-space: normal;
-      text-align: left;
-      min-width: 0;
-    }
-    td::before {
-      content: attr(data-label);
-      display: block;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      color: var(--muted);
-      font-weight: 400;
-    }
-    td.n {
-      text-align: left;
-    }
-    td.num {
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-    td.lead {
-      grid-column: 1 / -1;
-      font-size: 15px;
-      font-weight: 500;
-    }
-    td.lead::before {
-      display: none;
-    }
-    td.wide {
-      grid-column: 1 / -1;
-    }
-    td.span2 {
-      grid-column: span 2;
-    }
-    .ref {
-      display: flex;
-      margin-right: 0;
-      margin-bottom: 6px;
-    }
-    /* Card columns are narrow: the pair stays on one line (long symbols end in an ellipsis), and the DEX line
-       lines up with the text, not the logos. */
-    .tok {
-      gap: 6px;
-    }
-    .tok > span {
-      min-width: 0;
-    }
-    .tok .name {
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    /* A long unmeasured reason wraps on phones instead of pushing the page sideways. */
-    .ref .muted {
-      white-space: normal;
-    }
-    td.why {
-      max-width: none;
-    }
-    th .sub {
-      display: none;
-    }
-  }
-`;
 
 /**
  * Worst fills: a ranked ledger on the plum ground. Rows are split by quiet plum rules; only the selected fill gets the
@@ -1490,6 +1419,186 @@ const Breakdown = styled.div`
       display: block;
       color: var(--ink-2);
       white-space: nowrap;
+    }
+  }
+`;
+
+/**
+ * Excluded fills: the Worst fills ledger and disclosure, re-columned. Pink only marks the active filter, the open row
+ * and links; the observed gap stays neutral, since an unreliable comparison establishes neither a cost nor a gain.
+ * Under 720px the row keeps trade, reason and gap; time, size and the evidence move into the opened row.
+ */
+const Excluded = styled(Worst)`
+  margin-top: 0;
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 24px;
+  }
+  .titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    min-width: 0;
+  }
+  .meta {
+    margin: 0;
+    padding-left: 16px;
+    border-left: 1px solid var(--line-strong);
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .method {
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 15px;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    white-space: nowrap;
+  }
+  .head .lede {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    max-width: 75ch;
+  }
+
+  /* Filters: plain text, the active one in pink over a thin pink rule. */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    margin-top: 14px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .filters button {
+    position: relative;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 150ms var(--ease);
+  }
+  .filters button:first-child {
+    padding-left: 2px;
+  }
+  .filters button .num {
+    margin-left: 4px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .filters button:hover {
+      color: var(--ink);
+    }
+  }
+  .filters button[aria-pressed="true"] {
+    color: var(--accent);
+  }
+  .filters button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+  }
+  .filters button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  th.trade {
+    width: 30%;
+  }
+  th.reason {
+    width: 26%;
+  }
+  th.time {
+    width: 18%;
+  }
+  th.size {
+    width: 12%;
+  }
+  th.gap {
+    width: 14%;
+  }
+  .rsn {
+    display: block;
+    font-weight: 500;
+  }
+  td.gap {
+    color: var(--ink);
+  }
+
+  /* The chevron leads the trade and turns down when the row is open. */
+  .chev {
+    margin-left: 0;
+    opacity: 1;
+    color: var(--muted);
+  }
+  tr.row.on .chev {
+    transform: rotate(90deg);
+    color: var(--accent);
+  }
+  tr.detail td {
+    padding-left: 42px;
+    box-shadow: inset 4px 0 0 var(--accent);
+  }
+
+  .more {
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 0 2px;
+    background: none;
+    border: 0;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .more:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .meta {
+      flex-basis: 100%;
+      padding-left: 0;
+      border-left: 0;
+      font-size: 15px;
+    }
+    .filters {
+      gap: 0;
+    }
+    .filters button {
+      padding: 8px 10px;
+    }
+    th.reason {
+      width: 30%;
+    }
+    td.reason {
+      white-space: normal;
+    }
+    th.gap {
+      width: 84px;
+      white-space: normal;
+    }
+    tr.detail td {
+      padding-left: 14px;
     }
   }
 `;

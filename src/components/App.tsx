@@ -11,7 +11,7 @@ import { FillPlot } from "./FillPlot";
 import { Methodology } from "./Methodology";
 import { ResultHero, Statement } from "./Receipt";
 import { Attribution, Section, TokenImages, stamp } from "./shared";
-import { CostBreakdown, SetAsideFills, UnmeasuredFills, WorstFills } from "./Tables";
+import { CostBreakdown, ExcludedFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
 
 type State =
@@ -409,41 +409,11 @@ function ReportView({
         </Section>
 
         {(unreliable.length > 0 || unmeasured.length > 0) && (
-          <Section aria-labelledby="left-out-title">
-            <header>
-              <h2 id="left-out-title">Fills left out of the total</h2>
-              <p className="lede">Shown in full, never counted as zero. The rules are in the methodology.</p>
-            </header>
-            {unreliable.length > 0 && (
-              <Drawer>
-                <summary>
-                  <span className="title">
-                    Set aside: unreliable benchmark <span className="num">({unreliable.length})</span>
-                  </span>
-                  <span className="hint">
-                    Priced, not counted. The gap mostly measures when you traded, not how well.
-                  </span>
-                </summary>
-                <SetAsideFills fills={unreliable} />
-                <SectionFoot>
-                  <Attribution />
-                </SectionFoot>
-              </Drawer>
-            )}
-            {unmeasured.length > 0 && (
-              <Drawer>
-                <summary>
-                  <span className="title">
-                    Unmeasured <span className="num">({unmeasured.length})</span>
-                  </span>
-                  <span className="hint">No honest reference price, so no slippage figure.</span>
-                </summary>
-                <UnmeasuredFills fills={unmeasured} />
-                <SectionFoot>
-                  <Attribution />
-                </SectionFoot>
-              </Drawer>
-            )}
+          <Section aria-labelledby="excluded-title">
+            <ExcludedFills fills={[...unreliable, ...unmeasured]} />
+            <SectionFoot>
+              <Attribution />
+            </SectionFoot>
           </Section>
         )}
 
@@ -872,51 +842,6 @@ const SectionFoot = styled.div`
   display: flex;
   justify-content: flex-end;
   padding-top: 10px;
-`;
-
-const Drawer = styled.details`
-  border-bottom: 1px solid var(--line);
-  summary {
-    list-style: none;
-    cursor: pointer;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 16px;
-    padding: 16px 0;
-    min-height: 44px;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  summary::before {
-    content: "+";
-    font-family: var(--font-mono);
-    color: var(--muted);
-    width: 1ch;
-  }
-  &[open] summary::before {
-    content: "−";
-  }
-  .title {
-    font-size: 17px;
-    font-weight: 600;
-  }
-  .hint {
-    color: var(--muted);
-    font-size: 14px;
-    flex-basis: 100%;
-    padding-left: calc(1ch + 16px);
-  }
-  @media (min-width: 720px) {
-    .hint {
-      flex-basis: auto;
-      padding-left: 0;
-    }
-  }
-  &[open] {
-    padding-bottom: 16px;
-  }
 `;
 
 const Notice = styled.div`

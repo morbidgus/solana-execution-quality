@@ -25,6 +25,26 @@ export function unreliableWhy(f: UnreliableFill): string {
   return `Beat every peer: your price is ${edge}`;
 }
 
+/** Short labels for the Excluded fills filters and rows. Unreliable reasons get their own filter; unmeasured ones share one. */
+export const UNRELIABLE_LABEL: Record<UnreliableFill["reason"], string> = {
+  "fast-market": "Fast market",
+  "beats-all-peers": "Beat every peer",
+};
+
+/** One-line evidence under an unmeasured fill's reason; REASON has the full sentence. */
+export const REASON_SHORT: Record<UnmeasuredReason, string> = {
+  "no-market-data": "No trades or candle near it",
+  "candle-is-own-trade": "Only your own trades",
+  "no-quote-conversion": "Quote token unpriced",
+  "bad-fill-data": "Unreadable amounts",
+};
+
+/** The evidence for setting a fill aside, short enough for a table cell: the peer spread, or which peer edge it beat. */
+export function unreliableEvidence(f: UnreliableFill): string {
+  if (f.reason === "fast-market") return `${pct(f.reference.spread ?? 0)} peer price spread`;
+  return f.side === "buy" ? "Bought below the lowest peer" : "Sold above the highest peer";
+}
+
 export const sideLabel = (side: "buy" | "sell", symbol: string) => `${side === "buy" ? "Buy" : "Sell"} ${symbol}`;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
