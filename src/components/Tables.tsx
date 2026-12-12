@@ -5,7 +5,7 @@ import { bps, price, usd } from "@/lib/format";
 import type { Bucket, MeasuredFill, Reference, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
 import { TIER_COLOR, TIER_LABEL } from "./theme";
-import { openMethodology } from "./Receipt";
+import { openMethodology } from "./Methodology";
 import {
   Attribution,
   Chip,
@@ -15,6 +15,7 @@ import {
   TokenLogo,
   TokenPair,
   UNRELIABLE_LABEL,
+  observedGap,
   stamp,
   unreliableEvidence,
 } from "./shared";
@@ -332,7 +333,7 @@ export function ExcludedFills({ fills }: { fills: ExcludedFill[] }) {
             {n.toLocaleString("en-US")} {n === 1 ? "fill" : "fills"} · {usd(volume)} trade volume
           </p>
         </div>
-        <a className="method" href="#methodology" onClick={openMethodology}>
+        <a className="method" href="#methodology" onClick={() => openMethodology("excluded")}>
           Methodology <span aria-hidden>↓</span>
         </a>
         <p className="lede">
@@ -381,7 +382,7 @@ export function ExcludedFills({ fills }: { fills: ExcludedFill[] }) {
             const side = f.side === "buy" ? "Buy" : "Sell";
             const reason = exclusionLabel(exclusionKey(f));
             const priced = f.status === "unreliable" ? f : null;
-            const gap = priced ? usd(priced.costUsd) : "–";
+            const gap = observedGap(f);
             return (
               <Fragment key={f.id}>
                 <tr
@@ -397,7 +398,7 @@ export function ExcludedFills({ fills }: { fills: ExcludedFill[] }) {
                       className="disclose"
                       aria-expanded={on}
                       aria-controls={on ? detailId : undefined}
-                      aria-label={`${side} ${f.pool.name} on ${f.pool.dexName}, excluded: ${reason}. ${priced ? `Observed gap ${gap}` : "No observed gap"}. Details`}
+                      aria-label={`${side} ${f.pool.name} on ${f.pool.dexName}, excluded: ${reason}. ${gap !== null ? `Observed gap ${gap}` : "No observed gap"}. Details`}
                       onClick={() => toggle(f.id)}
                     >
                       <svg className="chev" width="12" height="12" viewBox="0 0 10 10" aria-hidden>
@@ -420,8 +421,8 @@ export function ExcludedFills({ fills }: { fills: ExcludedFill[] }) {
                   <td className="time num sm-hide">{clock(f.ts)}</td>
                   <td className="n num sm-hide">{usd(f.notionalUsd)}</td>
                   <td className="n num gap">
-                    {gap}
-                    {!priced && <span className="sr-only">no benchmark</span>}
+                    {gap ?? "–"}
+                    {gap === null && <span className="sr-only">no benchmark</span>}
                   </td>
                 </tr>
                 {on && (

@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useContext, useState } from "react";
 import styled from "styled-components";
-import { price } from "@/lib/format";
-import type { Reference, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
+import { price, usd } from "@/lib/format";
+import type { Reference, UnmeasuredFill, UnmeasuredReason, UnreliableFill } from "@/lib/engine/types";
 
 export const REASON: Record<UnmeasuredReason, string> = {
   "no-market-data": "No other trades in the pool within ±60s and no candle for that minute",
@@ -16,7 +16,17 @@ export function referenceDetail(r: Reference): string {
   return `${r.sampleSize} trades ±${r.windowSeconds ?? 60}s`;
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+/** A ratio as a whole percentage: 0.629 → "63%". */
+export const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+
+/**
+ * An excluded fill's observed gap to its benchmark, signed and formatted as the Excluded fills table shows it
+ * (−$902 is an improvement the benchmark can't vouch for). null when there is no gap to show: an unmeasured fill has
+ * no benchmark, which is not the same as a $0.00 gap.
+ */
+export function observedGap(f: UnreliableFill | UnmeasuredFill): string | null {
+  return f.status === "unreliable" && Number.isFinite(f.costUsd) ? usd(f.costUsd) : null;
+}
 
 export function unreliableWhy(f: UnreliableFill): string {
   if (f.reason === "fast-market") return `Fast market: peer prices spread ${pct(f.reference.spread ?? 0)}`;

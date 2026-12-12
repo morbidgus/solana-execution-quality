@@ -418,7 +418,7 @@ function ReportView({
         )}
 
         <Section aria-labelledby="method-title" id="methodology-section">
-          <Methodology notes={report.notes} />
+          <Methodology report={report} />
         </Section>
       </div>
     </>

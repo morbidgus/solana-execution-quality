@@ -5,6 +5,7 @@ import { bps, short, usd } from "@/lib/format";
 import type { MeasuredFill, Report, RiskItem } from "@/lib/engine/types";
 import { coverage, plural, share } from "./inspect";
 import { Attribution, TokenLogo, sideLabel, stamp } from "./shared";
+import { openMethodology } from "./Methodology";
 import { HATCH, SET_ASIDE_GRAY, setAsideOutline } from "./theme";
 
 /** Net result in words: the headline label and the benchmark comparison. */
@@ -132,12 +133,6 @@ export function ResultHero({
   );
 }
 
-/** Opens the Methodology <details> before the browser jumps to it. */
-export function openMethodology() {
-  const el = document.getElementById("methodology");
-  if (el instanceof HTMLDetailsElement) el.open = true;
-}
-
 /**
  * The itemized statement: every line that adds up to the headline total, then the notes on what was left out and
  * where the wallet pays the most per dollar. Calm, on the dark ground, below the chart.
@@ -224,7 +219,7 @@ export function Statement({ report }: { report: Report }) {
                 ? `Recorded ${stamp(report.source.recordedAt)} UTC`
                 : `Generated ${stamp(report.generatedAt)} UTC`}
             </span>
-            <a href="#methodology" onClick={openMethodology}>
+            <a href="#methodology" onClick={() => openMethodology()}>
               Methodology
             </a>
           </Foot>
