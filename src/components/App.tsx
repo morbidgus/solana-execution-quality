@@ -390,13 +390,11 @@ function ReportView({
 
         {worst.length > 0 && (
           <Section aria-labelledby="worst-title">
-            <header>
+            <header className="stack">
               <h2 id="worst-title">Worst fills</h2>
-              <p className="lede">
-                The {worst.length} measured fills that cost the most. Prices are quote tokens per base token.
-              </p>
+              <p className="lede">Measured fills ranked by estimated cost.</p>
             </header>
-            <WorstFills fills={worst} outlierRanks={hot.length} selectedId={selectedId} onInspect={inspect} />
+            <WorstFills fills={worst} selectedId={selectedId} onSelect={setSelectedId} onInspect={inspect} />
             <SectionFoot>
               <Attribution />
             </SectionFoot>

@@ -70,6 +70,14 @@ export const Section = styled.section`
     margin-bottom: 4px;
     border-bottom: 1px solid var(--line-strong);
   }
+  /* Title with its subtitle directly beneath, both at the left. */
+  > header.stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    border-bottom: 0;
+    padding-bottom: 8px;
+  }
   h2 {
     margin: 0;
     font-family: var(--font-display);
