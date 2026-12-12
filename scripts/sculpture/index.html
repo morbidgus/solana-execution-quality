@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   Offline renderer for the hero sculpture (public/art/plates.png): two offset smoked-glass plates with a thin
-  acid-yellow light sheet in the gap between them, with a transparent background (the page's ultramarine shows through). Raymarched in one WebGL2 fragment
+  electric-pink light sheet in the gap between them, rose chrome, with a transparent background (the page's aubergine shows through). Raymarched in one WebGL2 fragment
   shader with per-channel refraction (dispersion), Fresnel reflections of a studio environment, and a light sheet
   integrated along every ray segment. Render once, screenshot the canvas, ship the PNG.
 
@@ -33,8 +33,8 @@ out vec4 outColor;
 vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }
 vec3 toSrgb(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 
-const vec3 BG = vec3(0.1333, 0.0784, 0.8471);   // #2214d8, the page's ultramarine
-const vec3 ACID = vec3(0.937, 0.988, 0.024);    // #effc06
+const vec3 BG = vec3(0.2, 0.0549, 0.1882);      // #330e30, the page's aubergine
+const vec3 PINK = vec3(1.0, 0.404, 0.784);      // #ff67c8
 
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1, 0, 0, 0, c, s, 0, -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0, -s, 0, 1, 0, s, 0, c); }
@@ -76,25 +76,25 @@ vec3 normalAt(vec3 p, int i) {
     plate(p + e.yyx, i) - plate(p - e.yyx, i)));
 }
 
-// Studio environment: ultramarine room, a big soft key light above, a hard strip light, a dark floor.
+// Studio environment: aubergine room, a big soft key light above, a hard strip light, a dark floor.
 vec3 env(vec3 d) {
   vec3 bg = toLin(BG);
   vec3 c = bg * 0.42;
   // chrome banding: a few thin horizontal reflections
-  for (int k = 0; k < 4; k++) { float h = -0.1 + 0.17 * float(k); c += vec3(0.9, 0.92, 1.1) * 0.55 * exp(-pow((d.y - h) * 40.0, 2.0)) * (0.6 + 0.4 * sin(d.x * 5.0 + float(k))); }
+  for (int k = 0; k < 4; k++) { float h = -0.1 + 0.17 * float(k); c += vec3(1.1, 0.9, 0.98) * 0.55 * exp(-pow((d.y - h) * 40.0, 2.0)) * (0.6 + 0.4 * sin(d.x * 5.0 + float(k))); }
   float up = d.y;
-  c = mix(c, toLin(vec3(0.02, 0.015, 0.17)), smoothstep(0.05, -0.55, up));          // deep floor
-  c += vec3(1.0, 0.98, 1.05) * 2.4 * smoothstep(0.55, 0.9, up) * smoothstep(-0.9, 0.2, d.z); // key softbox
+  c = mix(c, toLin(vec3(0.11, 0.015, 0.09)), smoothstep(0.05, -0.55, up));          // deep floor
+  c += vec3(1.05, 0.9, 0.97) * 2.4 * smoothstep(0.55, 0.9, up) * smoothstep(-0.9, 0.2, d.z); // key softbox
   float strip = exp(-pow((up - 0.22) * 18.0, 2.0)) * smoothstep(-0.2, 0.6, -d.z + 0.5);
-  c += vec3(0.95, 0.95, 1.1) * 1.6 * strip;                                          // horizon strip light
+  c += vec3(1.1, 0.94, 1.0) * 1.6 * strip;                                          // horizon strip light
   float side = exp(-pow((d.x - 0.78) * 7.0, 2.0)) * smoothstep(-0.3, 0.4, up);
-  c += vec3(0.75, 0.78, 1.2) * 1.1 * side;                                           // right rim light
+  c += vec3(1.2, 0.74, 0.95) * 1.1 * side;                                           // right rim light
   float side2 = exp(-pow((d.x + 0.85) * 6.0, 2.0)) * smoothstep(0.6, -0.2, up);
-  c += vec3(0.45, 0.4, 1.3) * 0.7 * side2;                                           // violet bounce, lower left
+  c += vec3(1.3, 0.38, 0.8) * 0.7 * side2;                                           // magenta bounce, lower left
   return c;
 }
 
-// Thin acid-yellow light sheet in the gap (local y = 0), bounded to where the plates overlap.
+// Thin electric-pink light sheet in the gap (local y = 0), bounded to where the plates overlap.
 float sheetMask(vec3 l) {
   float x = smoothstep(-1.45, -1.1, l.x) * smoothstep(1.75, 1.35, l.x);
   float z = smoothstep(0.35, 0.6, l.z) * smoothstep(0.85, 0.7, l.z);
@@ -114,7 +114,7 @@ vec3 glow(vec3 ro, vec3 rd, float len) {
     float y = abs(l.y);
     acc += m * (exp(-y / 0.008) * 6.0 + exp(-y / 0.035) * 0.18) * ds;
   }
-  return toLin(ACID) * acc * 3.0;
+  return toLin(PINK) * acc * 1.6;
 }
 
 // Fine engraved contour lines (the "machined" look), on the plates' broad faces.
@@ -174,7 +174,7 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     float F = fresnel(cosi, ior);
     // grazing-angle thin-film shimmer
     vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + 2.2 * (1.0 - cosi)));
-    vec3 refl = env(reflect(rd, n)) * mix(vec3(1), irid, 0.45);
+    vec3 refl = env(reflect(rd, n)) * mix(vec3(1), irid, 0.3);
     // smoked chrome: a little extra metallic reflectance
     float spec = F + 0.22;
     col += thr * spec * refl;
@@ -182,10 +182,10 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     vec3 nl = RT * n;
     float facing = (id == 0 ? -nl.y : nl.y);
     vec3 lp = toLocal(p); float gapLit = smoothstep(0.2, 1.0, facing) * smoothstep(-1.4, -0.9, lp.x) * smoothstep(1.8, 1.2, lp.x) * exp(-abs(lp.z - 0.62) / 0.12);
-    col += thr * toLin(ACID) * gapLit * 1.1;
+    col += thr * toLin(PINK) * gapLit * 2.6;
     // engraved lines on the broad faces
     float broad = smoothstep(0.85, 1.0, abs(nl.y));
-    col += thr * vec3(0.8, 0.85, 1.0) * contours(l, id) * broad * 0.22 * (0.4 + F * 3.0);
+    col += thr * vec3(1.0, 0.84, 0.92) * contours(l, id) * broad * 0.22 * (0.4 + F * 3.0);
     thr *= (1.0 - spec);
 
     // through the slab
@@ -193,8 +193,8 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     float dIn = marchInside(p - n * 4e-3, rIn, id);
     vec3 q = p - n * 4e-3 + rIn * dIn;
     vec3 n2 = -normalAt(q, id);
-    // smoke: absorb along the path, slightly violet
-    thr *= exp(-vec3(1.25, 1.2, 0.75) * dIn * 1.9) * vec3(0.85, 0.85, 0.95);
+    // smoke: absorb along the path, rose (green goes first)
+    thr *= exp(-vec3(0.75, 1.3, 1.0) * dIn * 1.9) * vec3(0.95, 0.84, 0.9);
     // edge chrome: light caught in the bevels
     vec3 rOut = refract(rIn, n2, ior);
     if (dot(rOut, rOut) < 1e-6) {
@@ -203,7 +203,7 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
       float d2 = marchInside(q + n2 * 4e-3, rr, id);
       q = q + n2 * 4e-3 + rr * d2;
       n2 = -normalAt(q, id);
-      thr *= exp(-vec3(1.25, 1.2, 0.75) * d2 * 1.1);
+      thr *= exp(-vec3(0.75, 1.3, 1.0) * d2 * 1.1);
       rOut = refract(rr, n2, ior);
       if (dot(rOut, rOut) < 1e-6) rOut = reflect(rr, n2);
     }
@@ -233,7 +233,7 @@ void main() {
       vec3 uu = normalize(cross(ww, vec3(0, 1, 0)));
       vec3 vv = cross(uu, ww);
       vec3 rd = normalize(uv.x * uu + uv.y * vv + 2.05 * ww);
-      // primary miss: leave the pixel transparent, the page's blue shows through
+      // primary miss: leave the pixel transparent, the page's aubergine shows through
       float tHit;
       int idHit;
       if (!march(ro, rd, tHit, idHit)) {
@@ -256,7 +256,7 @@ void main() {
   vec3 c = acc / cover;
   // filmic shoulder so the key light rolls off instead of clipping
   c = c / (1.0 + c * 0.18);
-  // premultiplied: antialiased edges blend into whatever blue is behind
+  // premultiplied: antialiased edges blend into whatever ground is behind
   float a = cover / total;
   outColor = vec4(toSrgb(c) * a, a) + leak / total;
 }

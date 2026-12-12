@@ -285,7 +285,7 @@ export function FillPlot({
   const selMark = geo && selected ? geo.marks.find((m) => m.f.id === selected.id) : undefined;
   const narrow = width < 600;
 
-  // The selected fill's cost, printed in acid at the end of a short elbow leader that points away from the baseline.
+  // The selected fill's cost, printed in pink at the end of a short elbow leader that points away from the baseline.
   let callout: { path: string; x: number; y: number; anchor: "start" | "end" } | null = null;
   if (geo && selMark) {
     const away = selMark.y >= geo.y(0) ? 1 : -1;
@@ -427,7 +427,7 @@ export function FillPlot({
                         cy={m.y}
                         r={m.r}
                         fill={set ? `url(#${uid}-h-${tier})` : TIER_COLOR[tier]}
-                        stroke={on ? "#fff" : set ? TIER_COLOR[tier] : "none"}
+                        stroke={on ? "var(--ink)" : set ? TIER_COLOR[tier] : "none"}
                         strokeOpacity={set && !on ? SET_ASIDE_OUTLINE_OPACITY : 1}
                         strokeWidth={on ? 2 : 1}
                         strokeDasharray={set && !on ? "2 2" : undefined}
@@ -472,7 +472,10 @@ export function FillPlot({
                 </>
               )}
 
-              {geo.labels
+              {/* Rank labels on wide charts only: on phones they crowd the plot, so only the selected fill is annotated
+                  (its rings still mark the outliers). */}
+              {!narrow &&
+                geo.labels
                 .filter((l) => l.m.f.id !== selMark?.f.id)
                 .map((l) => (
                 <g key={l.m.f.id} className="label">
@@ -582,7 +585,7 @@ export function FillPlot({
           <ul className="keys marks">
             <li>
               <i className="k-ring" aria-hidden />
-              <span>Outlier: a costliest fill (numbered as in the table) or a peer outlier</span>
+              <span>Outlier: a costliest fill{narrow ? "" : " (numbered as in the table)"} or a peer outlier</span>
             </li>
             <li>
               <i className="k-size" aria-hidden />
@@ -698,7 +701,7 @@ const Figure = styled.div`
     transition: background-color 200ms var(--ease);
   }
   .head .bar.on {
-    background: var(--acid);
+    background: var(--accent);
   }
   .intro {
     margin: 0;
@@ -764,25 +767,25 @@ const Plot = styled.div`
     cursor: pointer;
   }
   .baseline {
-    stroke: #fff;
+    stroke: var(--ink);
     stroke-width: 1.75;
     pointer-events: none;
   }
   .base-label {
     font-size: 15px;
     font-weight: 600;
-    fill: #fff;
+    fill: var(--ink);
     paint-order: stroke;
     stroke: var(--night);
     stroke-width: 5px;
     pointer-events: none;
   }
   .grid {
-    stroke: var(--line);
+    stroke: var(--line-strong);
     stroke-width: 1;
   }
   .axis {
-    stroke: var(--line-strong);
+    stroke: color-mix(in srgb, var(--muted) 45%, var(--line-strong));
     stroke-width: 1;
   }
   .brk rect {
@@ -815,7 +818,7 @@ const Plot = styled.div`
   }
   .ring {
     fill: none;
-    stroke: #fff;
+    stroke: var(--ink);
     stroke-opacity: 0.85;
     stroke-width: 1.25;
   }
@@ -836,39 +839,39 @@ const Plot = styled.div`
   .rank {
     font-size: 13px;
     font-weight: 700;
-    fill: #fff;
+    fill: var(--ink);
     paint-order: stroke;
     stroke: var(--night);
     stroke-width: 4px;
     pointer-events: none;
   }
-  /* Acid is the selection's alone: the fill, its distance from the benchmark, and the amount. */
+  /* Pink is the selection's alone: the fill, its distance from the benchmark, and the amount. */
   .sel {
     pointer-events: none;
   }
   .sel .gap {
-    stroke: var(--acid);
+    stroke: var(--accent);
     stroke-width: 2.5;
     stroke-dasharray: 1;
     animation: ${draw} 520ms var(--ease-enter) both;
   }
   .sel .foot {
-    fill: var(--acid);
+    fill: var(--accent);
   }
   .sel .halo {
     fill: none;
-    stroke: var(--acid);
+    stroke: var(--accent);
     stroke-width: 1.5;
     stroke-opacity: 0.6;
   }
   .sel .core {
-    fill: var(--acid);
+    fill: var(--accent);
     stroke: var(--night);
     stroke-width: 1.5;
   }
   .sel .leader {
     fill: none;
-    stroke: var(--acid);
+    stroke: var(--accent);
     stroke-width: 2;
   }
   .sel .halo,
@@ -881,7 +884,7 @@ const Plot = styled.div`
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    fill: var(--acid);
+    fill: var(--accent);
     paint-order: stroke;
     stroke: var(--night);
     stroke-width: 5px;
@@ -910,7 +913,7 @@ const TipBox = styled.div`
     color: var(--muted);
   }
   .flag {
-    color: #fff;
+    color: var(--ink);
     font-weight: 500;
   }
   .who {
@@ -1095,7 +1098,7 @@ const Legend = styled.div`
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    border: 1.5px solid #fff;
+    border: 1.5px solid var(--ink);
   }
   .k-size {
     width: 14px;
@@ -1108,6 +1111,6 @@ const Legend = styled.div`
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--acid);
+    background: var(--accent);
   }
 `;

@@ -3,17 +3,19 @@ import { createGlobalStyle } from "styled-components";
 import type { MixKey } from "@/lib/engine/types";
 
 /**
- * Design tokens. Two grounds: ultramarine for the result (the one place the page shouts), near-black for the chart,
- * tables and methodology. Colour carries state only:
- * - three cool tier hues for "how this fill was priced" (plot marks, reference mix, table tags),
- * - acid yellow, reserved for the selected fill and its distance from the benchmark (and the one primary action),
- * - one pink alert for peer outliers ("worse than every peer").
+ * Design tokens: the Black Cherry palette. Two grounds: deep aubergine for the hero and the result (the one place the
+ * page shouts), near-black plum for the chart, tables and methodology. Colour carries state only:
+ * - three tier hues for "how this fill was priced" (plot marks, reference mix, table tags): lavender, muted amber and
+ *   pale cyan,
+ * - electric pink, reserved for the selected fill and its distance from the benchmark (and the one primary action),
+ * - one coral alert for peer outliers ("worse than every peer"), kept clear of the pink.
+ * The benchmark baseline is ivory, like the text, so the pink selection is never confused with it.
  */
 export const TIER_COLOR: Record<Exclude<MixKey, "unreliable">, string> = {
-  "same-pool-peers": "#a4b4fe",
-  "same-pool-candle": "#e6e4ff",
-  "cross-pool-peers": "#62d2ff",
-  unmeasured: "#5b5d93",
+  "same-pool-peers": "#b9a6ff",
+  "same-pool-candle": "#d8a865",
+  "cross-pool-peers": "#9fe6f0",
+  unmeasured: "#7d5f76",
 };
 
 export const TIER_LABEL: Record<MixKey, string> = {
@@ -41,23 +43,23 @@ export const HATCH = hatch(SET_ASIDE_GRAY);
 
 export const GlobalStyle = createGlobalStyle`
   :root {
-    --ultra: #2214d8;
-    --ultra-hi: #3a2cf0;
-    --ultra-line: rgb(255 255 255 / 0.22);
-    --on-ultra-2: #d6d4ff;
-    --bg: #07061f;
-    --night: #05042a;
-    --surface: #0d0c33;
-    --raised: #15144a;
-    --line: #1d1c4c;
-    --line-strong: #2d2c66;
-    --ink: #f6f6ff;
-    --ink-2: #c6c7ee;
-    --muted: #8b8dc2;
-    --acid: #effc06;
-    --acid-ink: #0b0a24;
-    --alert: #ff6d93;
-    --focus: #effc06;
+    --hero: #330e30;
+    --hero-line: rgb(var(--ink-rgb) / 0.22);
+    --on-hero-2: #d3b8cb;
+    --bg: #180b17;
+    --night: #180b17;
+    --surface: #221220;
+    --raised: #2c1829;
+    --line: #3a2035;
+    --line-strong: #513047;
+    --ink-rgb: 255 234 243;
+    --ink: #ffeaf3;
+    --ink-2: #d3b8cb;
+    --muted: #a88aa0;
+    --accent: #ff67c8;
+    --accent-ink: #230d20;
+    --alert: #ff8a6b;
+    --focus: #ffeaf3;
     --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-display: var(--font-inter-tight), var(--font-sans);
     --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;

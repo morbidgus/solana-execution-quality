@@ -502,7 +502,7 @@ const Table = styled.div`
     background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
   tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--acid);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   .hot {
     color: var(--ink);
@@ -621,7 +621,7 @@ const Table = styled.div`
       box-shadow: none;
     }
     tr.selected {
-      box-shadow: inset 3px 0 0 var(--acid);
+      box-shadow: inset 3px 0 0 var(--accent);
       padding-left: 10px;
     }
     tr.selected td {

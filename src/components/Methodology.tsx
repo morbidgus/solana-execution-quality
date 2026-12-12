@@ -85,11 +85,11 @@ export function Methodology({ notes }: { notes: string[] }) {
           moment; marks above it executed worse, marks below it better, for buys and sells alike. Mark area is trade
           size; colour is the reference tier; solid marks are measured and counted; hatched, dashed marks are set aside
           (unreliable benchmark, not counted), and the Set aside card under the chart hides or shows them. Selecting a
-          mark (click, tap, or focus the chart and use the arrow keys) highlights it in yellow, draws its distance from
+          mark (click, tap, or focus the chart and use the arrow keys) highlights it in pink, draws its distance from
           the benchmark, and opens that trade&apos;s details beside the chart: fill and benchmark price, peer count,
           cost and its Solscan link. Unmeasured fills have no bps, so they sit as ticks on the &ldquo;n/a&rdquo; row
-          under the time axis. Outliers get a white ring: the 5 costliest measured fills (numbered as in the Worst
-          fills table), fills worse than all peers, and fills that beat every peer. The time axis gives each fill an equal slot, so bursts of trading stay readable;
+          under the time axis. Outliers get an ivory ring: the 5 costliest measured fills (numbered as in the Worst
+          fills table on wider screens), fills worse than all peers, and fills that beat every peer. The time axis gives each fill an equal slot, so bursts of trading stay readable;
           equal spacing is not equal time. Where two consecutive fills are more than an hour apart, a small break
           mark (//) cuts the axis between their slots.
         </li>

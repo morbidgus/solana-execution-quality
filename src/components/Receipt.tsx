@@ -5,6 +5,7 @@ import { bps, short, usd } from "@/lib/format";
 import type { MeasuredFill, Report, RiskItem } from "@/lib/engine/types";
 import { coverage, plural, share } from "./inspect";
 import { Attribution, TokenLogo, sideLabel, stamp } from "./shared";
+import { HATCH, SET_ASIDE_GRAY, setAsideOutline } from "./theme";
 
 /** Net result in words: the headline label and the benchmark comparison. */
 function verdict(report: Report) {
@@ -25,7 +26,7 @@ function verdict(report: Report) {
 }
 
 /**
- * The result, on the ultramarine band: the net hidden cost in oversized type, and beside it the benchmark comparison,
+ * The result, on the aubergine band: the net hidden cost in oversized type, and beside it the benchmark comparison,
  * the measured volume it covers, how much of the activity had a benchmark, and the way into one real trade. The
  * itemized statement that reconciles the total sits below the chart (Statement).
  */
@@ -348,11 +349,11 @@ const Result = styled.section`
     margin: 0;
     font-size: 16px;
     line-height: 1.45;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
     max-width: 38ch;
   }
   .vol b {
-    color: #fff;
+    color: var(--ink);
     font-weight: 600;
   }
   .covline {
@@ -372,14 +373,14 @@ const Result = styled.section`
     min-width: 3px;
   }
   .m {
-    background: #fff;
+    background: var(--ink);
   }
   .s {
-    background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.7) 0 1.5px, transparent 1.5px 4.5px);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+    background: ${HATCH};
+    box-shadow: inset 0 0 0 1px ${setAsideOutline(SET_ASIDE_GRAY)};
   }
   .u {
-    background: rgb(255 255 255 / 0.22);
+    background: rgb(var(--ink-rgb) / 0.22);
   }
   .keys {
     list-style: none;
@@ -389,7 +390,7 @@ const Result = styled.section`
     flex-wrap: wrap;
     gap: 2px 16px;
     font-size: 13px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   .keys li {
     display: inline-flex;
@@ -409,7 +410,7 @@ const Result = styled.section`
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   @media (max-width: 1099px) {
     grid-template-columns: minmax(0, 1fr);
@@ -440,8 +441,8 @@ const InspectButton = styled.button`
   padding: 0 22px 0 24px;
   border: 0;
   border-radius: 0;
-  background: var(--acid);
-  color: var(--acid-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 800;
@@ -455,7 +456,7 @@ const InspectButton = styled.button`
   }
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      box-shadow: 6px 6px 0 var(--acid-ink);
+      box-shadow: 6px 6px 0 var(--accent-ink);
       transform: translate(-2px, -2px);
     }
     &:hover svg {
@@ -468,10 +469,10 @@ const InspectButton = styled.button`
     transition-duration: 80ms;
   }
   &[aria-expanded="true"] {
-    box-shadow: 0 0 0 3px var(--ultra), 0 0 0 5px var(--acid);
+    box-shadow: 0 0 0 3px var(--hero), 0 0 0 5px var(--accent);
   }
   &:focus-visible {
-    outline: 3px solid #fff;
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
   }
 `;

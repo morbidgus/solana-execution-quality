@@ -40,7 +40,7 @@ export function dayLabel(ts: number): string {
 }
 
 /** CoinGecko attribution: every surface that shows its data carries one. */
-export function Attribution({ tone = "dark" }: { tone?: "dark" | "ultra" }) {
+export function Attribution({ tone = "dark" }: { tone?: "dark" | "hero" }) {
   return (
     <Attr $tone={tone}>
       Data:{" "}
@@ -51,10 +51,10 @@ export function Attribution({ tone = "dark" }: { tone?: "dark" | "ultra" }) {
   );
 }
 
-const Attr = styled.p<{ $tone: "dark" | "ultra" }>`
+const Attr = styled.p<{ $tone: "dark" | "hero" }>`
   margin: 0;
   font-size: 13px;
-  color: ${(p) => (p.$tone === "ultra" ? "var(--on-ultra-2)" : "var(--muted)")};
+  color: ${(p) => (p.$tone === "hero" ? "var(--on-hero-2)" : "var(--muted)")};
 `;
 
 /** A section of the report on the dark ground: heading row with optional aside, then content. */

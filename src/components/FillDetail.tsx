@@ -209,8 +209,8 @@ const Panel = styled.section<{ $set: boolean }>`
     border-style: dashed;
   }
   .chip.hot {
-    border-color: #fff;
-    color: #fff;
+    border-color: var(--ink);
+    color: var(--ink);
   }
   .chip.peer {
     border-color: var(--alert);
@@ -257,7 +257,7 @@ const Panel = styled.section<{ $set: boolean }>`
     letter-spacing: -0.045em;
     line-height: 1;
     margin: 4px 0 6px;
-    color: ${(p) => (p.$set ? "var(--ink-2)" : "var(--acid)")};
+    color: ${(p) => (p.$set ? "var(--ink-2)" : "var(--accent)")};
   }
   .cost .line {
     font-size: 14px;
@@ -305,7 +305,7 @@ const Panel = styled.section<{ $set: boolean }>`
     margin-top: 20px;
     padding: 16px;
     border: 1px solid var(--line-strong);
-    border-left: 3px solid ${(p) => (p.$set ? "var(--muted)" : "var(--acid)")};
+    border-left: 3px solid ${(p) => (p.$set ? "var(--muted)" : "var(--accent)")};
     dl {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

@@ -241,7 +241,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             {walletForm("wallet-landing", "Analyze your own wallet")}
           </div>
           {state.kind === "error" && (
-            <Notice role="alert" className="on-blue">
+            <Notice role="alert" className="on-hero">
               <b>Couldn&apos;t build the report.</b> {state.message}
             </Notice>
           )}
@@ -266,7 +266,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
               <LoadingView wallet={state.wallet} demo={demo} />
             ) : (
               state.kind === "error" && (
-                <Notice role="alert" className="on-blue">
+                <Notice role="alert" className="on-hero">
                   <b>Couldn&apos;t build the report.</b> {state.kind === "error" ? state.message : ""}
                 </Notice>
               )
@@ -344,9 +344,9 @@ function ReportView({
         {header}
         {selectedLine}
         <div className="wrap hero">
-          <Notice className="on-blue">
+          <Notice className="on-hero">
             <b>No swaps found.</b> CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the
-            address, or try a wallet that trades more often. <Attribution tone="ultra" />
+            address, or try a wallet that trades more often. <Attribution tone="hero" />
           </Notice>
         </div>
       </Band>
@@ -473,12 +473,12 @@ function ReportView({
 
 /* ---------- styles ---------- */
 
-/** Full-bleed ultramarine: the landing hero, or the report's result band. */
+/** Full-bleed aubergine: the landing hero, or the report's result band. */
 const Band = styled.div`
   position: relative;
   overflow: clip;
-  background: var(--ultra);
-  color: #fff;
+  background: var(--hero);
+  color: var(--ink);
   > .wrap {
     position: relative;
     z-index: 1;
@@ -498,13 +498,13 @@ const Band = styled.div`
   .selected {
     margin: 10px auto 0;
     font-size: 13px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .selected b {
-    color: #fff;
+    color: var(--ink);
     font-weight: 600;
   }
   @media (max-width: 719px) {
@@ -515,11 +515,11 @@ const Band = styled.div`
   a:focus-visible,
   button:focus-visible,
   input:focus-visible {
-    outline-color: #fff;
+    outline-color: var(--ink);
   }
 `;
 
-/** Brand, data status, example switcher and other-wallet entry, on the blue. */
+/** Brand, data status, example switcher and other-wallet entry, on the aubergine. */
 const Bar = styled.header`
   display: flex;
   flex-wrap: wrap;
@@ -566,10 +566,10 @@ const Bar = styled.header`
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--ink);
   }
   .status.live i {
-    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.3);
+    box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / 0.3);
   }
   .row2 {
     display: flex;
@@ -586,7 +586,7 @@ const Bar = styled.header`
   }
   .slash {
     padding: 0 8px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
     font-size: 18px;
   }
   .switch button,
@@ -596,7 +596,7 @@ const Bar = styled.header`
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     font: 600 16px var(--font-sans);
     letter-spacing: -0.01em;
     cursor: pointer;
@@ -606,13 +606,13 @@ const Bar = styled.header`
       color 150ms var(--ease);
   }
   .switch button[aria-pressed="true"] {
-    background: var(--acid);
-    color: var(--acid-ink);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   @media (hover: hover) and (pointer: fine) {
     .switch button:hover:not([aria-pressed="true"]):not(:disabled),
     .other:hover {
-      background: rgb(255 255 255 / 0.12);
+      background: rgb(var(--ink-rgb) / 0.12);
     }
   }
   .switch button:disabled {
@@ -620,9 +620,9 @@ const Bar = styled.header`
   }
   .other {
     min-height: 44px;
-    border-left: 1px solid var(--ultra-line);
+    border-left: 1px solid var(--hero-line);
     padding-left: 20px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
     font-weight: 500;
   }
   .entry {
@@ -634,7 +634,7 @@ const Bar = styled.header`
   .mode {
     margin: 8px 0 0;
     font-size: 13px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   @media (max-width: 819px) {
     .row1 {
@@ -701,7 +701,7 @@ const Landing = styled.section`
     margin: 0 0 18px;
     font-size: 16px;
     font-weight: 500;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   h1 {
     margin: 0;
@@ -718,7 +718,7 @@ const Landing = styled.section`
     max-width: 50ch;
     font-size: 18px;
     line-height: 1.5;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   .actions {
     margin-top: 36px;
@@ -733,13 +733,13 @@ const Landing = styled.section`
   }
   .hint {
     font-size: 13px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   .or {
     align-self: center;
     margin-bottom: 18px;
     font-size: 14px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
   form {
     flex: 0 1 420px;
@@ -777,8 +777,8 @@ const DemoButton = styled.button`
   padding: 0 26px 0 28px;
   border: 0;
   border-radius: 0;
-  background: var(--acid);
-  color: var(--acid-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 800;
@@ -792,7 +792,7 @@ const DemoButton = styled.button`
   }
   @media (hover: hover) and (pointer: fine) {
     &:hover:not(:disabled) {
-      box-shadow: 6px 6px 0 var(--acid-ink);
+      box-shadow: 6px 6px 0 var(--accent-ink);
       transform: translate(-2px, -2px);
     }
     &:hover:not(:disabled) svg {
@@ -810,13 +810,13 @@ const DemoButton = styled.button`
   }
 `;
 
-/** Wallet entry on the blue: translucent field, white submit. */
+/** Wallet entry on the aubergine: translucent field, ivory submit. */
 const Form = styled.form`
   label {
     display: block;
     font-size: 13px;
     font-weight: 500;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
     margin-bottom: 8px;
   }
   .row {
@@ -826,11 +826,11 @@ const Form = styled.form`
     flex: 1;
     min-width: 0;
     height: 52px;
-    background: rgb(255 255 255 / 0.1);
-    border: 1px solid rgb(255 255 255 / 0.4);
+    background: rgb(var(--ink-rgb) / 0.1);
+    border: 1px solid rgb(var(--ink-rgb) / 0.4);
     border-right: 0;
     border-radius: 0;
-    color: #fff;
+    color: var(--ink);
     font: 15px var(--font-mono);
     padding: 0 14px;
     transition:
@@ -838,21 +838,21 @@ const Form = styled.form`
       background-color 140ms var(--ease);
   }
   input::placeholder {
-    color: rgb(255 255 255 / 0.6);
+    color: rgb(var(--ink-rgb) / 0.6);
     font-family: var(--font-sans);
   }
   input:focus-visible {
     outline: none;
-    border-color: #fff;
-    background: rgb(255 255 255 / 0.16);
+    border-color: var(--ink);
+    background: rgb(var(--ink-rgb) / 0.16);
   }
   button {
     height: 52px;
     padding: 0 20px;
-    border: 1px solid #fff;
+    border: 1px solid var(--ink);
     border-radius: 0;
-    background: #fff;
-    color: var(--ultra);
+    background: var(--ink);
+    color: var(--hero);
     font: 700 15px var(--font-sans);
     cursor: pointer;
     white-space: nowrap;
@@ -860,7 +860,7 @@ const Form = styled.form`
   }
   @media (hover: hover) and (pointer: fine) {
     button:hover:not(:disabled) {
-      background: var(--on-ultra-2);
+      background: var(--on-hero-2);
     }
   }
   button:disabled {
@@ -873,7 +873,7 @@ const Form = styled.form`
       gap: 8px;
     }
     input {
-      border-right: 1px solid rgb(255 255 255 / 0.4);
+      border-right: 1px solid rgb(var(--ink-rgb) / 0.4);
     }
   }
 `;
@@ -955,16 +955,16 @@ const Notice = styled.div`
   b {
     color: var(--ink);
   }
-  &.on-blue {
-    border-color: rgb(255 255 255 / 0.4);
+  &.on-hero {
+    border-color: rgb(var(--ink-rgb) / 0.4);
     background: rgb(0 0 0 / 0.18);
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
-  &.on-blue b {
-    color: #fff;
+  &.on-hero b {
+    color: var(--ink);
   }
   &[role="alert"] {
-    border-left: 3px solid var(--acid);
+    border-left: 3px solid var(--accent);
   }
 `;
 
@@ -989,14 +989,14 @@ const Skeleton = styled.div`
     display: block;
     width: min(560px, 80vw);
     height: clamp(72px, 10vw, 160px);
-    background: rgb(255 255 255 / 0.18);
+    background: rgb(var(--ink-rgb) / 0.18);
     animation: ${shimmer} 900ms ease-in-out infinite alternate;
   }
   .msg {
     margin: 0;
     max-width: 60ch;
     font-size: 15px;
-    color: var(--on-ultra-2);
+    color: var(--on-hero-2);
   }
 `;
 

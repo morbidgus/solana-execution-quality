@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "Paste a Solana wallet and see what its swaps really cost: each fill compared to the market price at that moment, from CoinGecko onchain data.",
 };
 
-export const viewport: Viewport = { themeColor: "#2214d8" };
+export const viewport: Viewport = { themeColor: "#330e30" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

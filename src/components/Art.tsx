@@ -4,8 +4,8 @@ import styled from "styled-components";
 import plates from "../../public/art/plates.png";
 
 /**
- * The sculpture: two offset smoked-glass plates with a thin acid-yellow light in the gap between them. A static
- * render (scripts/sculpture/index.html) with a transparent background, so the band's blue shows through and there is
+ * The sculpture: two offset smoked-glass plates with a thin electric-pink light in the gap between them. A static
+ * render (scripts/sculpture/index.html) with a transparent background, so the band's aubergine shows through and there is
  * no seam whatever the crop. Decorative only.
  */
 export function Plates({ variant }: { variant: "landing" | "report" }) {
