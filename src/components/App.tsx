@@ -141,7 +141,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
       <div className="row1">
         {compact ? (
           <h1 className="brand">
-            <a href={demo ? "/?demo=1" : "/"}>
+            <a href="/">
               <Mark />
               Hidden Slippage
             </a>
