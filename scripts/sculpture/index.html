@@ -6,6 +6,12 @@
   integrated along every ray segment. Render once, screenshot the canvas, ship the PNG.
 
     serve this folder, open index.html?w=1800&h=1200&spp=3, screenshot #c
+
+  Slit overlay (public/art/plates-slit.png): the same camera, canvas and framing, but only the light from the gap:
+  the sheet's emission and the pink it throws on the facing plates, seen through the same glass, with a narrow bloom.
+  The landing page fades it in over plates.png for the pulse.
+
+    open index.html?w=1800&h=1200&spp=3&layer=slit, wait for body[data-done], screenshot #out (transparent)
 -->
 <html>
   <head>
@@ -23,10 +29,12 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <canvas id="out" hidden></canvas>
     <script id="fs" type="x-shader/x-fragment">#version 300 es
 precision highp float;
 uniform vec2 uRes;
 uniform int uSpp;
+uniform int uLayer; // 0: the sculpture; 1: slit light only
 out vec4 outColor;
 
 // sRGB <-> linear
@@ -164,7 +172,7 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     bool hit = march(ro, rd, t, id);
     col += thr * glow(ro, rd, hit ? t : 9.0);
     if (!hit) {
-      col += thr * (bounce == 0 ? toLin(BG) : env(rd));
+      if (uLayer == 0) col += thr * (bounce == 0 ? toLin(BG) : env(rd));
       return col;
     }
     vec3 p = ro + rd * t;
@@ -177,7 +185,7 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     vec3 refl = env(reflect(rd, n)) * mix(vec3(1), irid, 0.3);
     // smoked chrome: a little extra metallic reflectance
     float spec = F + 0.22;
-    col += thr * spec * refl;
+    if (uLayer == 0) col += thr * spec * refl;
     // light from the sheet onto the faces that look into the gap
     vec3 nl = RT * n;
     float facing = (id == 0 ? -nl.y : nl.y);
@@ -185,7 +193,7 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     col += thr * toLin(PINK) * gapLit * 2.6;
     // engraved lines on the broad faces
     float broad = smoothstep(0.85, 1.0, abs(nl.y));
-    col += thr * vec3(1.0, 0.84, 0.92) * contours(l, id) * broad * 0.22 * (0.4 + F * 3.0);
+    if (uLayer == 0) col += thr * vec3(1.0, 0.84, 0.92) * contours(l, id) * broad * 0.22 * (0.4 + F * 3.0);
     thr *= (1.0 - spec);
 
     // through the slab
@@ -210,8 +218,19 @@ vec3 shade(vec3 ro, vec3 rd, float ior) {
     ro = q - n2 * 4e-3;
     rd = normalize(rOut);
   }
-  col += thr * env(rd);
+  if (uLayer == 0) col += thr * env(rd);
   return col;
+}
+
+// Slit overlay: light only, premultiplied, alpha = brightest channel. Hot pixels roll toward a pale core.
+vec4 slitLight(vec3 lin) {
+  vec3 c = 1.0 - exp(-lin * 0.9);
+  // only the hottest line of the sheet goes pale; the rest stays the brand pink
+  float hot = smoothstep(0.35, 0.75, c.g);
+  c = mix(c, vec3(1.0, 0.9, 0.96), hot * 0.55);
+  vec3 s = toSrgb(c);
+  float a = clamp(max(s.r, max(s.g, s.b)), 0.0, 1.0);
+  return vec4(s * a, a);
 }
 
 void main() {
@@ -252,6 +271,11 @@ void main() {
     }
   }
   float total = float(n * n);
+  if (uLayer == 1) {
+    // every sample's light, covered or not; the glass in front only attenuates it
+    outColor = slitLight(acc / total) + leak / total;
+    return;
+  }
   if (cover == 0.0) { outColor = leak / total; return; }
   vec3 c = acc / cover;
   // filmic shoulder so the key light rolls off instead of clipping
@@ -266,6 +290,7 @@ void main() {
       const W = +q.get("w") || 1200;
       const H = +q.get("h") || 800;
       const spp = +q.get("spp") || 2;
+      const layer = q.get("layer") === "slit" ? 1 : 0;
       const cv = document.getElementById("c");
       cv.width = W;
       cv.height = H;
@@ -295,6 +320,7 @@ in vec2 p; void main(){ gl_Position = vec4(p,0,1); }`;
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       gl.uniform2f(gl.getUniformLocation(pr, "uRes"), W, H);
       gl.uniform1i(gl.getUniformLocation(pr, "uSpp"), spp);
+      gl.uniform1i(gl.getUniformLocation(pr, "uLayer"), layer);
       // Render in horizontal bands so no single draw call runs long enough to trip a GPU watchdog.
       gl.enable(gl.SCISSOR_TEST);
       const band = 64;
@@ -302,6 +328,7 @@ in vec2 p; void main(){ gl_Position = vec4(p,0,1); }`;
       function next() {
         if (y >= H) {
           gl.finish();
+          if (layer === 1) bloom();
           document.body.dataset.done = "1";
           return;
         }
@@ -310,6 +337,24 @@ in vec2 p; void main(){ gl_Position = vec4(p,0,1); }`;
         gl.finish();
         y += band;
         setTimeout(next, 0);
+      }
+      // A narrow bloom hugging the slit: two tight blurs added onto the sharp light (radii in render px).
+      function bloom() {
+        const out = document.getElementById("out");
+        out.width = W;
+        out.height = H;
+        out.style.width = W + "px";
+        out.style.height = H + "px";
+        const ctx = out.getContext("2d");
+        ctx.drawImage(cv, 0, 0);
+        ctx.globalCompositeOperation = "lighter";
+        for (const [r, a] of [[3, 0.55], [9, 0.3]]) {
+          ctx.filter = `blur(${(r * W) / 1800}px)`;
+          ctx.globalAlpha = a;
+          ctx.drawImage(cv, 0, 0);
+        }
+        cv.hidden = true;
+        out.hidden = false;
       }
       next();
     </script>

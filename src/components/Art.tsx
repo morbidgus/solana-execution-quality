@@ -1,37 +1,88 @@
 "use client";
 import Image from "next/image";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import plates from "../../public/art/plates.png";
+import slit from "../../public/art/plates-slit.png";
 
 /**
  * The sculpture: two offset smoked-glass plates with a thin electric-pink light in the gap between them. A static
  * render (scripts/sculpture/index.html) with a transparent background, so the band's aubergine shows through and there is
  * no seam whatever the crop. Decorative only.
+ *
+ * On the landing page the plates hover, and the slit pulses: plates-slit.png is the same render with only the gap's
+ * light (same camera, canvas and framing), screened over the base so it adds glow on top of the resting light. The
+ * frame keeps the crop and position; the inner wrapper carries both images, so they scale and move as one.
  */
 export function Plates({ variant }: { variant: "landing" | "report" }) {
+  const landing = variant === "landing";
+  const sizes = landing ? "(max-width: 899px) 120vw, 60vw" : "(max-width: 899px) 90vw, 40vw";
   return (
     <Frame className={variant} aria-hidden>
-      <Image
-        src={plates}
-        alt=""
-        loading="eager"
-        fetchPriority={variant === "landing" ? "high" : "auto"}
-        sizes={variant === "landing" ? "(max-width: 899px) 120vw, 60vw" : "(max-width: 899px) 90vw, 40vw"}
-        placeholder="empty"
-      />
+      <div className="float">
+        <Image
+          src={plates}
+          alt=""
+          loading="eager"
+          fetchPriority={landing ? "high" : "auto"}
+          sizes={sizes}
+          placeholder="empty"
+        />
+        {landing && <Image className="pulse" src={slit} alt="" sizes={sizes} placeholder="empty" />}
+      </div>
     </Frame>
   );
 }
+
+/** A slow rise and settle; the travel comes from --travel so mobile can move less. */
+const hover = keyframes`
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--travel)); }
+`;
+
+/**
+ * One 6 s cycle: rest, then the gap flares over 300 ms (80% to 85%) and decays over 900 ms (85% to 100%). The rest
+ * comes first, so the page opens on the resting artwork.
+ */
+const pulse = keyframes`
+  0%, 80% {
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  85% {
+    opacity: var(--peak);
+    animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+  }
+  100% { opacity: 0; }
+`;
 
 const Frame = styled.div`
   position: absolute;
   z-index: 0;
   pointer-events: none;
   user-select: none;
+  .float {
+    position: relative;
+  }
   img {
     display: block;
     width: 100%;
     height: auto;
+  }
+  .pulse {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    mix-blend-mode: screen;
+  }
+  &.landing {
+    --travel: -6px;
+    --peak: 0.9;
+  }
+  &.landing .float {
+    animation: ${hover} 7s ease-in-out infinite;
+  }
+  &.landing .pulse {
+    animation: ${pulse} 6s linear infinite;
   }
   /* The lit gap sits opposite the headline's middle line; the lower plate stays above and right of the form. */
   &.landing {
@@ -58,6 +109,18 @@ const Frame = styled.div`
       right: -46vw;
       width: 104vw;
       opacity: 0.55;
+    }
+    &.landing {
+      --travel: -3px;
+    }
+  }
+  /* Reduced motion: the original still sculpture, with the pulse layer never shown or fetched. */
+  @media (prefers-reduced-motion: reduce) {
+    &.landing .float {
+      animation: none;
+    }
+    &.landing .pulse {
+      display: none;
     }
   }
 `;
