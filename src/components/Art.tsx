@@ -3,31 +3,35 @@ import Image from "next/image";
 import styled, { keyframes } from "styled-components";
 import plates from "../../public/art/plates.png";
 import slit from "../../public/art/plates-slit.png";
+import { ReportLoom } from "./loom/ReportLoom";
 
 /**
- * The sculpture: two offset smoked-glass plates with a thin electric-pink light in the gap between them. A static
- * render (scripts/sculpture/index.html) with a transparent background, so the band's aubergine shows through and there is
- * no seam whatever the crop. Decorative only.
+ * The header artwork. Decorative only.
  *
- * On the landing page the plates hover, and the slit pulses: plates-slit.png is the same render with only the gap's
+ * - report: a close-up of the landing page's loom, as a looping video over a still. `open` marks a header without a
+ *   finished report (loading, error, no swaps).
+ * - landing: the earlier sculpture, kept to compare with the loom (loom/Loom.tsx) that replaced it.
+ */
+export function Plates({ variant, open = false }: { variant: "landing" | "report"; open?: boolean }) {
+  return variant === "report" ? <ReportLoom open={open} /> : <Sculpture />;
+}
+
+/**
+ * Two offset smoked-glass plates with a thin electric-pink light in the gap between them. A static
+ * render (scripts/sculpture/index.html) with a transparent background, so the band's aubergine shows through and there is
+ * no seam whatever the crop.
+ *
+ * The plates hover, and the slit pulses: plates-slit.png is the same render with only the gap's
  * light (same camera, canvas and framing), screened over the base so it adds glow on top of the resting light. The
  * frame keeps the crop and position; the inner wrapper carries both images, so they scale and move as one.
  */
-export function Plates({ variant }: { variant: "landing" | "report" }) {
-  const landing = variant === "landing";
-  const sizes = landing ? "(max-width: 899px) 120vw, 60vw" : "(max-width: 899px) 90vw, 40vw";
+function Sculpture() {
+  const sizes = "(max-width: 899px) 120vw, 60vw";
   return (
-    <Frame className={variant} aria-hidden>
+    <Frame className="landing" aria-hidden>
       <div className="float">
-        <Image
-          src={plates}
-          alt=""
-          loading="eager"
-          fetchPriority={landing ? "high" : "auto"}
-          sizes={sizes}
-          placeholder="empty"
-        />
-        {landing && <Image className="pulse" src={slit} alt="" sizes={sizes} placeholder="empty" />}
+        <Image src={plates} alt="" loading="eager" fetchPriority="high" sizes={sizes} placeholder="empty" />
+        <Image className="pulse" src={slit} alt="" sizes={sizes} placeholder="empty" />
       </div>
     </Frame>
   );
@@ -91,11 +95,6 @@ const Frame = styled.div`
     width: min(66vw, 1180px);
     transform: translate(4vw, -68%);
   }
-  &.report {
-    right: -11vw;
-    top: -2%;
-    width: min(38vw, 640px);
-  }
   @media (max-width: 899px) {
     /* Pushed off the right edge so the low end of the plates is cropped away above the eyebrow. */
     &.landing {
@@ -103,12 +102,6 @@ const Frame = styled.div`
       right: -46vw;
       width: 104vw;
       transform: none;
-    }
-    &.report {
-      top: -10px;
-      right: -46vw;
-      width: 104vw;
-      opacity: 0.55;
     }
     &.landing {
       --travel: -3px;

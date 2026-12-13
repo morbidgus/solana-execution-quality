@@ -19,8 +19,9 @@ fill on the chart, draws its distance from the benchmark in yellow and opens its
 side, venue, fill and benchmark price, peer count, cost, Solscan link); any mark, or a Worst fills row, does the
 same, and the chart takes arrow keys. In the plot each fill gets an equal slot in time order, the bright "Benchmark"
 line splits worse execution (above) from better (below), set-aside fills can be hidden, and a `//` break on the time
-axis marks two consecutive fills more than an hour apart. The itemized statement follows the chart. The hero
-sculpture is a static render from `scripts/sculpture/index.html`.
+axis marks two consecutive fills more than an hour apart. The itemized statement follows the chart. The landing
+loom is a three.js scene (`src/components/loom/`); the report header plays a looping clip of it, exported with
+`node scripts/loom/export-loop.mjs public/art/loom-report.mp4` (needs Google Chrome and ffmpeg; see the script's notes).
 
 ## Methodology
 

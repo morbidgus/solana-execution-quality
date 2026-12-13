@@ -9,6 +9,7 @@ import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
 import type { ReportPayload } from "@/lib/tokens";
 import { Plates } from "./Art";
 import { FillPlot } from "./FillPlot";
+import { Loom } from "./loom/Loom";
 import { Methodology } from "./Methodology";
 import { ResultHero, Statement } from "./Receipt";
 import { Attribution, Section, TokenImages, stamp } from "./shared";
@@ -39,11 +40,15 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   const [entryOpen, setEntryOpen] = useState(false);
   const [recordedAt, setRecordedAt] = useState<number | null>(null);
   const started = useRef(false);
+  /** The request whose answer may be shown: starting another aborts it, so a slow answer never replaces a newer wallet. */
+  const request = useRef<AbortController | null>(null);
 
   const run = useCallback(
     async (w: string, offline = demo) => {
       const addr = w.trim();
       if (!addr) return;
+      request.current?.abort();
+      const { signal } = (request.current = new AbortController());
       setWallet(addr);
       setActive(addr);
       setDemo(offline);
@@ -56,8 +61,11 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
       else url.searchParams.delete("demo");
       window.history.replaceState(null, "", url);
       try {
-        const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${offline ? "&demo=1" : ""}`);
+        const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${offline ? "&demo=1" : ""}`, {
+          signal,
+        });
         const body = await res.json();
+        if (signal.aborted) return;
         if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
         else {
           const report = body as ReportPayload;
@@ -65,6 +73,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           setRecordedAt(report.source?.kind === "recording" ? report.source.recordedAt : null);
         }
       } catch {
+        if (signal.aborted) return;
         setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
       }
     },
@@ -173,7 +182,8 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
                   type="button"
                   aria-pressed={active === d.wallet}
                   onClick={() => void run(d.wallet)}
-                  disabled={busy}
+                  // A live report costs 60–150 CoinGecko requests even if abandoned; recorded ones switch freely.
+                  disabled={busy && !demo}
                   title={d.blurb}
                 >
                   {d.short}
@@ -237,7 +247,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   if (!compact) {
     body = (
       <Band className="landing">
-        <Plates variant="landing" />
+        <Loom />
         {header}
         <Landing className="wrap">
           <p className="eyebrow">Execution-quality report for Solana wallets</p>
@@ -269,32 +279,11 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
         </Landing>
       </Band>
     );
-  } else if (state.kind === "done") {
-    body = (
-      <TokenImages.Provider value={state.report.tokenImages ?? NO_IMAGES}>
-        <ReportView key={state.report.wallet} report={state.report} header={header} selectedLine={selectedLine} />
-      </TokenImages.Provider>
-    );
   } else {
     body = (
-      <>
-        <Band className="report">
-          <Plates variant="report" />
-          {header}
-          {selectedLine}
-          <div className="wrap hero">
-            {state.kind === "loading" ? (
-              <LoadingView wallet={state.wallet} demo={demo} />
-            ) : (
-              state.kind === "error" && (
-                <Notice role="alert" className="on-hero">
-                  <b>Couldn&apos;t build the report.</b> {state.kind === "error" ? state.message : ""}
-                </Notice>
-              )
-            )}
-          </div>
-        </Band>
-      </>
+      <TokenImages.Provider value={(state.kind === "done" && state.report.tokenImages) || NO_IMAGES}>
+        <ReportPage state={state} demo={demo} header={header} selectedLine={selectedLine} />
+      </TokenImages.Provider>
     );
   }
 
@@ -340,39 +329,106 @@ function LoadingView({ wallet, demo }: { wallet: string; demo: boolean }) {
   );
 }
 
-function ReportView({
-  report,
+/**
+ * Everything after the landing. One band holds the header for loading, error and finished reports, so the artwork in it
+ * stays mounted (and its video keeps playing) when the visitor switches wallets.
+ */
+function ReportPage({
+  state,
+  demo,
   header,
   selectedLine,
 }: {
-  report: Report;
+  state: State;
+  demo: boolean;
   header: ReactNode;
   selectedLine: ReactNode;
 }) {
-  const t = report.totals;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [focusKey, setFocusKey] = useState(0);
-  const costliest = useMemo(() => costliestMeasured(report), [report]);
+  const report = state.kind === "done" ? state.report : null;
+  const filled = report !== null && report.totals.fills > 0 ? report : null;
+  /** Belongs to one report: the next one starts with nothing selected. */
+  const [selection, setSelection] = useState<{ report: Report; id: string | null; focusKey: number } | null>(null);
+  const current = selection !== null && selection.report === filled ? selection : null;
+  const selectedId = current?.id ?? null;
+  const costliest = useMemo(() => filled && costliestMeasured(filled), [filled]);
+  const select = useCallback(
+    (id: string | null) => {
+      if (filled)
+        setSelection((s) => ({ report: filled, id, focusKey: s !== null && s.report === filled ? s.focusKey : 0 }));
+    },
+    [filled],
+  );
   /** Select from outside the chart (result band, table): the chart then brings the trade's details on screen. */
-  const inspect = useCallback((id: string) => {
-    setSelectedId(id);
-    setFocusKey((k) => k + 1);
-  }, []);
-  if (t.fills === 0) {
-    return (
+  const inspect = useCallback(
+    (id: string) => {
+      if (filled)
+        setSelection((s) => ({
+          report: filled,
+          id,
+          focusKey: (s !== null && s.report === filled ? s.focusKey : 0) + 1,
+        }));
+    },
+    [filled],
+  );
+
+  return (
+    <>
       <Band className="report">
-        <Plates variant="report" />
+        <Plates variant="report" open={!filled} />
         {header}
         {selectedLine}
         <div className="wrap hero">
-          <Notice className="on-hero">
-            <b>No swaps found.</b> CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the
-            address, or try a wallet that trades more often. <Attribution tone="hero" />
-          </Notice>
+          {state.kind === "loading" && <LoadingView wallet={state.wallet} demo={demo} />}
+          {state.kind === "error" && (
+            <Notice role="alert" className="on-hero">
+              <b>Couldn&apos;t build the report.</b> {state.message}
+            </Notice>
+          )}
+          {report && !filled && (
+            <Notice className="on-hero">
+              <b>No swaps found.</b> CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the
+              address, or try a wallet that trades more often. <Attribution tone="hero" />
+            </Notice>
+          )}
+          {filled && (
+            <ResultHero
+              key={filled.wallet}
+              report={filled}
+              costliest={costliest}
+              inspected={selectedId}
+              onInspect={inspect}
+            />
+          )}
         </div>
       </Band>
-    );
-  }
+      {filled && (
+        <ReportDetails
+          key={filled.wallet}
+          report={filled}
+          selectedId={selectedId}
+          focusKey={current?.focusKey ?? 0}
+          onSelect={select}
+          onInspect={inspect}
+        />
+      )}
+    </>
+  );
+}
+
+/** The chart and the sections under it. */
+function ReportDetails({
+  report,
+  selectedId,
+  focusKey,
+  onSelect,
+  onInspect,
+}: {
+  report: Report;
+  selectedId: string | null;
+  focusKey: number;
+  onSelect: (id: string | null) => void;
+  onInspect: (id: string) => void;
+}) {
   const measured = report.fills.filter((f): f is MeasuredFill => f.status === "measured");
   const worst = [...measured].sort((a, b) => b.costUsd - a.costUsd).slice(0, 15);
   const hot = worst.slice(0, HOT).filter((f) => f.costUsd > 0);
@@ -384,22 +440,13 @@ function ReportView({
 
   return (
     <>
-      <Band className="report">
-        <Plates variant="report" />
-        {header}
-        {selectedLine}
-        <div className="wrap hero">
-          <ResultHero report={report} costliest={costliest} inspected={selectedId} onInspect={inspect} />
-        </div>
-      </Band>
-
       <ChartBand>
         <div className="wrap">
           <FillPlot
             report={report}
             worstRank={worstRank}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={onSelect}
             focusKey={focusKey}
           />
         </div>
@@ -414,7 +461,7 @@ function ReportView({
               <h2 id="worst-title">Worst fills</h2>
               <p className="lede">Measured fills ranked by estimated cost.</p>
             </header>
-            <WorstFills fills={worst} selectedId={selectedId} onSelect={setSelectedId} onInspect={inspect} />
+            <WorstFills fills={worst} selectedId={selectedId} onSelect={onSelect} onInspect={onInspect} />
             <SectionFoot>
               <Attribution />
             </SectionFoot>
@@ -736,6 +783,8 @@ const Landing = styled.section`
     grid-column: 3;
     grid-row: 1 / 4;
     display: grid;
+    /* An auto column would grow to the input's intrinsic width and push the row past the margin on phones. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
     min-width: 0;
   }
@@ -967,6 +1016,12 @@ const Skeleton = styled.div`
     max-width: 60ch;
     font-size: 15px;
     color: var(--on-hero-2);
+  }
+  /* As tall as the finished report's summary column (Receipt.tsx .facts), so the artwork, which sits on the band's
+     bottom edge, doesn't hop while switching wallets. */
+  @media (min-width: 1100px) {
+    min-height: 259px;
+    align-content: start;
   }
 `;
 

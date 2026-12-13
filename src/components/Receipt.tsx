@@ -335,6 +335,8 @@ const Result = styled.section`
     line-height: 1.05;
   }
   .facts {
+    /* The header artwork measures the space to the right of this column (loom/ReportLoom.tsx). */
+    anchor-name: --report-facts;
     display: grid;
     gap: 18px;
     padding-bottom: 6px;
