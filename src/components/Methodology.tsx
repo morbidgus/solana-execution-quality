@@ -664,6 +664,12 @@ function VenueTopic() {
           used: three one-dollar trades don&apos;t show that a $2,000 order would have got that price.
         </li>
         <li>
+          <b>Both pools had at least {PEER_OUTLIER_MIN_PEERS} trades</b> by other traders within {PEER_WINDOW}. It is the
+          same minimum as the outlier rules: no pools are compared, and no fill is called an outlier, on fewer than{" "}
+          {PEER_OUTLIER_MIN_PEERS} trades. (Execution cost itself can be estimated from as few as {MIN_REFERENCE_TRADES},
+          or from a candle.)
+        </li>
+        <li>
           <b>It beat your pool by more than {VENUE_MIN_GAP_BPS} bps.</b> Pick the best of several pools and one is always
           slightly better by chance. Smaller gaps are treated as noise and cost $0; above the margin the whole gap counts.
         </li>
@@ -679,14 +685,13 @@ function VenueTopic() {
       <More title="Pool prices, exclusions and the request cap">
         <ul>
           <li>
-            <b>Your pool&apos;s price</b> is the reference its execution cost is measured against (same-pool peers or
-            candle). <b>Every other pool&apos;s price</b> is the median of other traders&apos; trades within{" "}
-            {PEER_WINDOW}, at least {MIN_REFERENCE_TRADES} per pool, converted into your pool&apos;s quote token with
+            <b>Your pool&apos;s price</b> is the same-pool peer median its execution cost is measured against. <b>Every other pool&apos;s price</b> is the median of other traders&apos; trades within{" "}
+            {PEER_WINDOW}, converted into your pool&apos;s quote token with
             that token&apos;s median USD price in the same window. If your pool was the best, venue cost is 0.
           </li>
           <li>
             <b>Not evaluated</b>: unmeasured and set-aside fills, fills priced from other pools already, fills with no
-            other pool that meets the first two rules or no price for the quote token, and fast markets, where the other pools&apos; prices
+            other pool that meets the rules above, with too few trades in your own pool, or with no price for the quote token, and fast markets, where the other pools&apos; prices
             spread more than {pct(VOLATILE_SPREAD)}. They are counted under the table, never shown as zero.
           </li>
           <li>

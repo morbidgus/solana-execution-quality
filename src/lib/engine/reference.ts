@@ -24,6 +24,7 @@ export const VOLATILE_SPREAD = 0.05;
  * A fill is only judged against the peer range when the window holds at least PEER_OUTLIER_MIN_PEERS
  * peer trades, and it must sit more than PEER_OUTLIER_MIN_BPS beyond the best (or worst) peer price.
  * Below either threshold the fill stays plainly measured: small samples aren't judged.
+ * Venue cost uses the same minimum for both pools it compares.
  */
 export const PEER_OUTLIER_MIN_PEERS = 10;
 export const PEER_OUTLIER_MIN_BPS = 100;

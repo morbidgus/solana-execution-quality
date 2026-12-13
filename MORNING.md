@@ -1,31 +1,36 @@
 # Morning report: session 7 (2026-12-13)
 
-**Venue cost in hindsight** is built on branch **`venue-cost`**, committed, **not merged or pushed**. 111 tests pass (the 76 existing ones unmodified), types check,
+**Venue cost in hindsight** is built and merged into **`main`** from `venue-cost`. 111 tests pass (the 76 existing ones unmodified), types check,
 `next build` passes.
 
 | Wallet | Net hidden cost (unchanged) | Venue cost | Evaluated | Materially better | Requests |
 |---|---|---|---|---|---|
-| 6kD1 | $96.15 | **$119.51** | 34 of 82 | 17 | 34 |
-| 76xX | $239 | **$0.00** | 35 of 85 | 0 | 25 |
+| 6kD1 | $96.15 | **$30.94** | 24 of 82 | 10 | 34 |
+| 76xX | $239 | **$0.00** | 31 of 85 | 0 | 25 |
 | Ctd7 | $32.99 | **$4.06** | 34 of 150 | 1 | 35 |
 
-## The three rules
+## The four rules
 
 The first version let any pool with 3 trades be "best" and showed $7,155 / $376 / $20.82, mostly dust pools and one
 mispriced quote token (STONK / VCF). Now another pool counts only if:
 
 1. it trades the token against SOL, USDC or USDT (`VENUE_QUOTE_TOKENS`);
 2. other traders moved at least the fill's size through it within the ±60s;
-3. it beats the own pool by more than 25 bps (`VENUE_MIN_GAP_BPS`). Up to that the cost is 0 ("within noise"); above it the
+3. both it and the own pool have at least 10 trades by other traders in the ±60s (`PEER_OUTLIER_MIN_PEERS`, the outlier
+   rules' minimum), so candle-priced fills are out too;
+4. it beats the own pool by more than 25 bps (`VENUE_MIN_GAP_BPS`). Up to that the cost is 0 ("within noise"); above it the
    whole gap counts.
 
-A fill with no pool passing 1 and 2 is "not evaluated" (20 on 6kD1, 12 on 76xX, 2 on Ctd7), not 0.
+A fill with no pool passing 1–3 is "not evaluated", not 0: 17 + 14 thin own pools on 6kD1, 11 + 7 on 76xX, 2 + 0 on Ctd7.
+
+The docs say that no pools are compared and no fill is called an outlier on fewer than 10 trades. They don't say "nothing
+in the app", because execution cost still accepts a 3-trade median or a candle.
 
 ## Please check
 
-- All 17 materially better fills on 6kD1 are STONK buys from one 3-minute burst (Dec 9, 23:52–23:55 UTC), so the $119.51
-  describes one episode. The biggest one's own-pool reference rests on only 4 trades (the other pool's on 142).
-- SOL fills are never evaluated: ±60s of SOL is hundreds of pages. That is 11 fills on 6kD1 and 5 on 76xX. The
+- All 10 materially better fills on 6kD1 are STONK buys from one 3-minute burst (Dec 9, 23:52–23:55 UTC), so the $30.94
+  describes one episode.
+- SOL fills are never evaluated: ±60s of SOL is hundreds of pages. That is 10 fills on 6kD1 and 3 on 76xX. The
   methodology panel and README say so.
 
 ## What changed
@@ -33,13 +38,13 @@ A fill with no pool passing 1 and 2 is "not evaluated" (20 on 6kD1, 12 on 76xX, 
 - `src/lib/engine/venue.ts` (pure), the paging step in `src/lib/analyze.ts` (at most 40 requests), constants in
   `reference.ts`. Three filters of the cross-pool tier were pulled into shared helpers; results are the same.
 - Everything in the three replayed reports except the new `venue` field is byte-identical to `main`.
-- **Checked with independent Python** from the raw recorded responses: the three totals and counts match, and so does one fill
-  (6kD1, STONK/SOL Orca buy, $2,861, tx `4ip9yccT…`): 63.7094 bps / $18.1421 in both. It is a test now.
-- **Live timing, Ctd7 (150 legs):** 18.7 s with venue cost, 14.2 s without, measured before the three rules, which add no
-  trade requests.
+- **Checked with independent Python** from the raw recorded responses: every fill's gap and cost match
+  on all three wallets. One is pinned as a test (Ctd7, FRONTIER/SOL Raydium buy, $1,044, tx `2tiFJ7X2…`): 39.0231 bps /
+  $4.0629 in both.
+- **Live timing, Ctd7 (150 legs):** 18.7 s with venue cost, 14.2 s without, measured on the branch.
 - UI: the line under Net hidden cost, the "Better venues" section, and a "Venue cost" methodology topic.
-- Fixtures: venue responses added with `scripts/record-venue.ts`. One pool-names response per demo from the first version
-  is no longer requested and can be deleted. `fixtures/*/report.snapshot.json` were already out of date on `main` (older
+- Fixtures: venue responses added with `scripts/record-venue.ts`. A few responses from earlier versions of the
+  rules are no longer requested and can be deleted. `fixtures/*/report.snapshot.json` were already out of date on `main` (older
   engine) and nothing reads them, so they were left alone.
 
 ---

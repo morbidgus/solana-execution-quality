@@ -5,6 +5,7 @@ import {
   MIN_REFERENCE_TRADES,
   median,
   otherPoolPeers,
+  PEER_OUTLIER_MIN_PEERS,
   quoteUsdPrices,
   relativeSpread,
   tokenTradesNear,
@@ -33,6 +34,7 @@ export function venueExclusion(f: FillResult): VenueSkipReason | null {
   if (f.status === "unmeasured") return "unmeasured";
   if (f.status === "unreliable") return "set-aside";
   if (f.reference.method === "cross-pool-peers") return "cross-pool-reference";
+  if (f.reference.method !== "same-pool-peers" || f.reference.sampleSize < PEER_OUTLIER_MIN_PEERS) return "own-pool-thin";
   return null;
 }
 
@@ -64,7 +66,7 @@ interface PoolStats {
 
 /**
  * The other pools the fill could really have used, from other traders' trades in its window. Each needs
- * MIN_REFERENCE_TRADES, a SOL / USDC / USDT pair (other quote tokens' USD prices can be far off), and at least the
+ * PEER_OUTLIER_MIN_PEERS trades, a SOL / USDC / USDT pair (other quote tokens' USD prices can be far off), and at least the
  * fill's size traded (a pool of dust trades says nothing about a real order).
  */
 export function eligiblePools(fill: { notionalUsd: number }, peers: TokenTrade[]): PoolStats[] {
@@ -76,7 +78,7 @@ export function eligiblePools(fill: { notionalUsd: number }, peers: TokenTrade[]
     else byPool.set(t.pool, [t]);
   }
   return [...byPool]
-    .filter(([, ts]) => ts.length >= MIN_REFERENCE_TRADES)
+    .filter(([, ts]) => ts.length >= PEER_OUTLIER_MIN_PEERS)
     .map(([pool, ts]) => ({
       pool,
       tokenUsd: median(ts.map((t) => t.tokenUsd)),
@@ -145,6 +147,7 @@ const noSkips = (): VenueReport["skipped"] => ({
   unmeasured: { fills: 0, notionalUsd: 0 },
   "set-aside": { fills: 0, notionalUsd: 0 },
   "cross-pool-reference": { fills: 0, notionalUsd: 0 },
+  "own-pool-thin": { fills: 0, notionalUsd: 0 },
   "request-cap": { fills: 0, notionalUsd: 0 },
   "fetch-failed": { fills: 0, notionalUsd: 0 },
   "no-other-pool": { fills: 0, notionalUsd: 0 },

@@ -7,6 +7,7 @@ import { loadRecording } from "./replay";
 const SOL = "So11111111111111111111111111111111111111112";
 const WALLET = "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo";
 const NOW = 2_000_000;
+const TEN = Array.from({ length: 10 }, (_, i) => i);
 const iso = (ts: number) => new Date(ts * 1000).toISOString().replace(".000", "");
 
 /** One swap of `token` against SOL at `usd` per token, with SOL at $100. */
@@ -56,7 +57,7 @@ function fakeApi(tokens: string[], opts: { endless?: string[]; step?: number; fa
     }
     if (path.includes("/pools/")) {
       const t = path.match(/own-([^/]+)/)![1]!;
-      return { data: [1, 2, 3].map((i) => swap(`p${i}-${t}`, t, `own-${t}`, tsOf(t), 10, "x")) };
+      return { data: TEN.map((i) => swap(`p${i}-${t}`, t, `own-${t}`, tsOf(t), 10, "x")) };
     }
     venue.push(path);
     if (opts.fail) throw new Error("boom");
@@ -65,7 +66,7 @@ function fakeApi(tokens: string[], opts: { endless?: string[]; step?: number; fa
     const endless = opts.endless?.includes(t);
     const ts = endless ? tsOf(t) + 60 - (page + 1) * (opts.step ?? 0) : tsOf(t);
     return {
-      data: [1, 2, 3].map((i) => swap(`t${page}-${i}-${t}`, t, `cheap-${t}`, ts, 9.9, "x")),
+      data: TEN.map((i) => swap(`t${page}-${i}-${t}`, t, `cheap-${t}`, ts, 9.9, "x")),
       meta: endless ? { next_cursor: String(page + 1) } : {},
     };
   };
@@ -151,23 +152,26 @@ describe.each(["demo-6kD1", "demo-76xX", "demo-Ctd7"])("recorded run %s", (dir) 
   });
 });
 
-it("venue cost checked by hand (Python, from the raw recorded responses): STONK/SOL Orca buy at 2026-12-09T23:53:25Z", async () => {
-  const report = await replay("demo-6kD1");
-  const f = report.fills.find((x) => x.txHash.startsWith("4ip9yccT") && x.pool.name === "STONK / SOL")!;
+it("venue cost checked by hand (Python, from the raw recorded responses): FRONTIER/SOL Raydium buy at 2026-12-11T02:51:02Z", async () => {
+  const report = await replay("demo-Ctd7");
+  const f = report.fills.find((x) => x.txHash.startsWith("2tiFJ7X2") && x.id.includes("_42_"))!;
   const r = report.venue.results.find((x) => x.fillId === f.id)!;
   if (r.status !== "evaluated") throw new Error("not evaluated");
-  expect(r.best).toMatchObject({ pool: "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX", trades: 142 });
-  expect(r.best.volumeUsd).toBeCloseTo(3134.480381190535, 6);
+  expect(r.best).toMatchObject({ pool: "2yAWrnLhNdUqm3bz2JRYY3CrY8jMoDdzxWf1EG2ZdcsV", trades: 35 });
+  expect(r.best.volumeUsd).toBeCloseTo(2672.836217810144, 6);
   expect(r.poolsCompared).toBe(1);
-  expect(r.ownPrice).toBeCloseTo(0.0010827589646669415, 15);
-  expect(r.quoteUsd).toBeCloseTo(62.48, 9);
-  expect(r.best.price).toBeCloseTo(0.0010759044422045698, 15);
-  expect(r.gapBps).toBeCloseTo(63.70939828379657, 6);
-  expect(r.costUsd).toBeCloseTo(18.142141115637845, 6);
+  expect(r.ownPrice).toBeCloseTo(0.013546375760269083, 14);
+  expect(r.quoteUsd).toBeCloseTo(57.929737517700744, 9);
+  expect(r.best.price).toBeCloseTo(0.013493719085020764, 14);
+  expect(r.gapBps).toBeCloseTo(39.023100241335484, 6);
+  expect(r.costUsd).toBeCloseTo(4.062929078965647, 6);
 });
 
-it("the demo fill once 'beaten' by a dust pool has no pool it could have used", async () => {
+it("fills once 'beaten' on weak evidence are not evaluated: dust pools, or 4 trades in the own pool", async () => {
   const report = await replay("demo-76xX");
   const f = report.fills.find((x) => x.txHash.startsWith("2CvkJpRL"))!;
   expect(report.venue.results.find((x) => x.fillId === f.id)).toMatchObject({ reason: "no-other-pool" });
+  const liquid = await replay("demo-6kD1");
+  const g = liquid.fills.find((x) => x.txHash.startsWith("4ip9yccT") && x.pool.name === "STONK / SOL")!;
+  expect(liquid.venue.results.find((x) => x.fillId === g.id)).toMatchObject({ reason: "own-pool-thin" });
 });

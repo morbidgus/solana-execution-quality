@@ -1,7 +1,7 @@
 "use client";
 import styled from "styled-components";
 import { bps, short, usd } from "@/lib/format";
-import { VENUE_MIN_GAP_BPS } from "@/lib/engine/reference";
+import { PEER_OUTLIER_MIN_PEERS, VENUE_MIN_GAP_BPS } from "@/lib/engine/reference";
 import type { VenuePool, VenueReport, VenueSkipReason } from "@/lib/engine/types";
 import { plural, share } from "./inspect";
 import { Attribution, TokenLogo } from "./shared";
@@ -11,9 +11,10 @@ const SKIP_LABEL: Record<VenueSkipReason, string> = {
   "set-aside": "set aside",
   unmeasured: "unmeasured",
   "cross-pool-reference": "priced from other pools already",
+  "own-pool-thin": `fewer than ${PEER_OUTLIER_MIN_PEERS} trades in your pool`,
   "request-cap": "over the request cap",
   "fetch-failed": "market data failed to load",
-  "no-other-pool": "no other pool that traded your size",
+  "no-other-pool": "no other pool active enough for your size",
   "no-quote-conversion": "quote token unpriced",
   "fast-market": "fast market across pools",
 };

@@ -180,11 +180,12 @@ export interface UnreliableTotal {
   costUsd: number;
 }
 
-/** Why a fill has no venue comparison. The first three follow from how the fill itself was priced. */
+/** Why a fill has no venue comparison. The first four follow from how the fill itself was priced. */
 export type VenueSkipReason =
   | "unmeasured"
   | "set-aside" // unreliable benchmark
   | "cross-pool-reference" // the fill's own pool has no reference of its own
+  | "own-pool-thin" // fewer than PEER_OUTLIER_MIN_PEERS trades behind the own pool's reference (candles included)
   | "request-cap" // ±60s of the token's trades didn't fit in VENUE_MAX_REQUESTS
   | "fetch-failed" // CoinGecko failed while loading the venue data
   | "no-other-pool" // no other pool the fill could have used: enough trades, a SOL/USDC/USDT pair, enough volume

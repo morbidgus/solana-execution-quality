@@ -99,21 +99,25 @@ ranked with at least 5 measured fills and $1,000 of measured volume (`RISK_MIN_F
 another pool's price was than the pool the wallet used. It has its own line under the total ("not in total") and its
 own section, "Better venues".
 
-- **Definition.** The fill's own-pool reference (tier 1 or 2 above) against the best other pool's reference for the
+- **Definition.** The fill's own-pool reference (tier 1 above) against the best other pool's reference for the
   same base token within ±60s: the lowest for buys, the highest for sells. Each other pool's reference is the median of
-  other traders' trades (≥ 3 per pool), converted into the fill's quote token with that token's median USD price in the
+  other traders' trades, converted into the fill's quote token with that token's median USD price in the
   window, as in tier 3. If the own pool is best, venue cost is 0.
 - **Which pools count.** A better venue must be one you could actually have used:
   1. It trades the token against **SOL, USDC or USDT** (`VENUE_QUOTE_TOKENS`). Other pairs depend on the USD price of a
      token that may hardly trade, and when that price is wrong the pool only looks better.
   2. Other traders moved **at least the fill's size** through it within the ±60s. Three one-dollar trades don't show that
      a $2,000 order would have got that price.
+  3. Both it and the own pool have **at least 10 trades** by other traders within the ±60s (`PEER_OUTLIER_MIN_PEERS`, the
+     outlier rules' minimum). No pools are compared, and no fill is called an outlier, on fewer than 10 trades. Execution
+     cost itself can still be estimated from as few as 3 trades, or from a candle (tiers 1–3).
 - **Small gaps are noise.** Picking the best of several pools always finds one slightly better by chance. Venue cost
   counts only when the best eligible pool beats the own pool by **more than 25 bps** (`VENUE_MIN_GAP_BPS`); up to that it
   is 0. Above it the whole gap counts. The report says on how many evaluated fills another pool was materially better.
 - **SOL fills aren't evaluated.** SOL trades 100+ times a second, so loading ±60s of every SOL pool would take hundreds of
   requests.
-- **Not evaluated** (counted and shown, never zero): unmeasured and set-aside fills, fills priced by tier 3, no other
+- **Not evaluated** (counted and shown, never zero): unmeasured and set-aside fills, fills priced by tier 3, fewer
+  than 10 trades in the own pool (candle-priced fills included), no other
   pool that meets the rules above, no price for the quote token, and fast markets (other pools' prices spread > 5 %, the same rule
   as above).
 - **Cap.** At most 40 extra requests per report (`VENUE_MAX_REQUESTS`). Overlapping ±60s windows of a token are merged

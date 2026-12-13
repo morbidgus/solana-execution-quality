@@ -26,7 +26,7 @@ function fill(over: Partial<Fill> = {}): Fill {
     ...over,
   };
 }
-const ref = (over: Partial<Reference> = {}): Reference => ({ method: "same-pool-peers", price: 0.1, sampleSize: 5, ...over });
+const ref = (over: Partial<Reference> = {}): Reference => ({ method: "same-pool-peers", price: 0.1, sampleSize: 10, ...over });
 const measured = (f: Partial<Fill> = {}, r: Partial<Reference> = {}): FillResult => ({
   ...fill(f),
   status: "measured",
@@ -48,7 +48,9 @@ const trade = (pool: string, tokenUsd: number, over: Partial<TokenTrade> = {}): 
   anomalous: false,
   ...over,
 });
-const trades = (pool: string, usd: number[], over: Partial<TokenTrade> = {}) => usd.map((u) => trade(pool, u, over));
+/** Each price four times, so 3 prices are 12 trades (enough to compare) and 2 are 8 (not enough). */
+const trades = (pool: string, usd: number[], over: Partial<TokenTrade> = {}) =>
+  [usd, usd, usd, usd].flat().map((u) => trade(pool, u, over));
 const market = (...t: TokenTrade[][]): TokenMarket => ({ trades: t.flat(), covered: [{ from: TS - 60, to: TS + 60 }] });
 
 function evaluated(f: FillResult, m: TokenMarket) {
@@ -66,7 +68,7 @@ describe("best pool", () => {
 
   it("buy: the lowest median wins", () => {
     const r = evaluated(measured({ side: "buy" }), m);
-    expect(r.best).toMatchObject({ pool: "A", trades: 3 });
+    expect(r.best).toMatchObject({ pool: "A", trades: 12 });
     expect(r.best.price).toBeCloseTo(0.099, 12);
     expect(r.poolsCompared).toBe(3);
     expect(r.better).toBe(true);
@@ -95,7 +97,7 @@ describe("best pool", () => {
     expect(r.costUsd).toBeCloseTo(10, 8);
   });
 
-  it("pools with fewer than 3 trades are ignored", () => {
+  it("pools with fewer than 10 trades are ignored", () => {
     const r = evaluated(measured(), market(trades("thin", [9.7, 9.7]), trades("A", [9.9, 9.9, 9.9])));
     expect(r.best.pool).toBe("A");
     expect(r.poolsCompared).toBe(1);
@@ -120,8 +122,12 @@ describe("best pool", () => {
     expect(reason(measured(), market(trades("own", [9, 9, 9])))).toBe("no-other-pool");
   });
 
-  it("works for candle-referenced fills", () => {
-    expect(evaluated(measured({}, { method: "same-pool-candle", sampleSize: 1 }), m).best.pool).toBe("A");
+  it("needs 10 trades on both sides: 9 is not evaluated, 10 is", () => {
+    const pool = (k: number) => market(Array.from({ length: k }, () => trade("A", 9.9)));
+    expect(reason(measured(), pool(9))).toBe("no-other-pool");
+    expect(evaluated(measured(), pool(10)).best.trades).toBe(10);
+    expect(reason(measured({}, { sampleSize: 9 }), m)).toBe("own-pool-thin");
+    expect(reason(measured({}, { method: "same-pool-candle", sampleSize: 1 }), m)).toBe("own-pool-thin");
   });
 });
 
@@ -137,11 +143,11 @@ describe("a pool the fill could have used", () => {
 
   it("the pool must have traded at least the fill's size in the window", () => {
     const pool = (each: number) => market(trades("A", [9.8, 9.8, 9.8, 9.8], { volumeUsd: each }));
-    expect(reason(measured(), pool(249.99))).toBe("no-other-pool");
-    expect(evaluated(measured(), pool(250)).best).toMatchObject({ pool: "A", volumeUsd: 1000 });
+    expect(reason(measured(), pool(62.49))).toBe("no-other-pool");
+    expect(evaluated(measured(), pool(62.5)).best).toMatchObject({ pool: "A", volumeUsd: 1000 });
     // Excluded trades don't add to a pool's size.
     const mine = trades("A", [9.8], { trader: "me", volumeUsd: 5000 });
-    expect(reason(measured(), market(trades("A", [9.8, 9.8, 9.8], { volumeUsd: 100 }), mine))).toBe("no-other-pool");
+    expect(reason(measured(), market(trades("A", [9.8, 9.8, 9.8], { volumeUsd: 80 }), mine))).toBe("no-other-pool");
   });
 
   it("a small, better-priced pool gives way to the best one that is big enough", () => {
@@ -183,7 +189,7 @@ describe("quote conversion", () => {
       market(
         trades("usdcPool", [9.69, 9.69, 9.69], usdc),
         // SOL seen at $90, $95 and $300: the median is 95, and the USDC side's $1 is not mixed in.
-        [trade("A", 10, { otherUsd: 90 }), trade("A", 10, { otherUsd: 95 }), trade("A", 10, { otherUsd: 300 })],
+        [90, 95, 300].flatMap((otherUsd) => trades("A", [10], { otherUsd })),
       ),
     );
     expect(r.quoteUsd).toBe(95);
@@ -214,7 +220,7 @@ describe("not evaluated", () => {
     expect(reason(measured(), { ...ok, covered: [{ from: TS - 60, to: TS + 9 }] }, TS + 10)).toBe("evaluated");
   });
 
-  it("no other pool with at least 3 trades", () => {
+  it("no other pool with at least 10 trades", () => {
     expect(reason(measured(), market(trades("A", [9.9, 9.9]), trades("B", [9.9])))).toBe("no-other-pool");
   });
 
