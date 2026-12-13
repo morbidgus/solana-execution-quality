@@ -24,7 +24,7 @@ export const REPORT_FADE_MS = 240;
 export const loadingMessage = (wallet: string, demo: boolean) =>
   demo
     ? `Replaying the recorded run for ${short(wallet)}…`
-    : "Fetching swaps and pricing each fill against other traders… usually 10–20 s";
+    : "Fetching swaps and pricing each fill against other traders… usually 20–30 s";
 
 /** Whole seconds since it was mounted. Give it a key per request. */
 function Elapsed() {
