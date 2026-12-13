@@ -305,7 +305,8 @@ function BenchmarkTopic() {
           <li>
             <b>Peers</b> never include your own transaction (all its legs), other trades by your wallet, or trades
             CoinGecko marks as anomalous. Same-pool peers need at least {MIN_REFERENCE_TRADES} trades within ±
-            {WINDOW_SECONDS}s of the fill; with fewer, the candle is tried next.
+            {WINDOW_SECONDS}s of the fill; with fewer, the candle is tried next. If a busy window can&apos;t be fetched in
+            full, it shrinks evenly around the fill, so a fill is never priced only on trades that came later.
           </li>
           <li>
             <b>Candle</b>: the close of the fill&apos;s own one-minute candle. If more than{" "}

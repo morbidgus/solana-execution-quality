@@ -1,4 +1,4 @@
-// Add the venue-cost responses (other pools' trades, better pools' names) to an existing demo recording. Everything
+// Add responses the analyzer now asks for (venue cost, extra same-pool pages) to an existing demo recording. Everything
 // already recorded is replayed as it is, with the recording's own "now"; only paths that are missing go live.
 //   yarn tsx scripts/record-venue.ts fixtures/demo-6kD1 [fixtures/demo-76xX ...]
 // Reads CG_KEY from .env.local. The key never reaches stdout or the files (checked below).

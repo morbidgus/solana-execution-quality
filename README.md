@@ -47,10 +47,13 @@ API's per-trade USD prices are worked out from each trade itself, so they can't 
 
 | # | Tier | Source | Rule |
 |---|---|---|---|
-| 1 | **Same-pool peers** | `/pools/{pool}/trades/range` | Median price of other traders' trades in the same pool within ±60s. Needs **≥ 3** trades. |
+| 1 | **Same-pool peers** | `/pools/{pool}/trades/range` | Median price of other traders' trades in the same pool within ±60s. Needs **≥ 3** trades. If a busy window can't be fetched in full (pages are newest first), it shrinks **symmetrically** around the fill to the part held in full, so a fill is never priced on one side of the market only because of a page limit. |
 | 2 | **Same-pool candle** | `/pools/{pool}/ohlcv/minute?currency=token` | Close of the fill's own minute, **unless > 50 % of that minute's volume is the wallet itself** (candle volume is in quote-token units). |
-| 3 | **Cross-pool peers** | `/tokens/{base}/trades/range` | Median USD price of other traders' trades of the same base token in **other** pools within ±60s (**≥ 3**), converted into the fill's quote token by dividing by the quote token's market USD price: the median of its USD price across ≥ 3 trades in the same window. If a busy window can't be fetched in full (pages are newest first), the window shrinks **symmetrically** around the fill to the part held in full. |
+| 3 | **Cross-pool peers** | `/tokens/{base}/trades/range` | Median USD price of other traders' trades of the same base token in **other** pools within ±60s (**≥ 3**), converted into the fill's quote token by dividing by the quote token's market USD price: the median of its USD price across ≥ 3 trades in the same window. Cut-off windows shrink the same way as in tier 1. |
 | 4 | **Unmeasured** | none | Shown and counted, excluded from every cost figure. **Never treated as zero slippage.** |
+
+An unmeasured fill's reason has a fixed order: if its minute's candle was mostly the wallet's own trading, that is the
+reason, whatever other pools showed. Otherwise it is the cross-pool tier's reason.
 
 Always excluded from every tier: the fill's own transaction (all legs), every other trade by the same wallet,
 and trades CoinGecko marks `is_anomalous`.
@@ -73,8 +76,8 @@ Such a fill gets its own status, `unreliable` (reason `fast-market`):
   per-DEX / per-hour cost and the worst-DEX/token line. Bucket tables show its count in a "Not counted" column.
 
 On the liquid and illiquid demo wallets every fill's spread is ≤ 2 %, so nothing changes there. On the
-launch-stage demo (`Ctd7…`) 109 of 150 fills are above 5 %, and they hold −$1,239 of the −$1,474 the
-old rule (count everything) would have shown. Candle references have no spread and are never flagged.
+launch-stage demo (`Ctd7…`) 110 of 150 fills are above 5 %. They hold −$1,489 and are set aside: counting everything
+would show −$1,456, where the headline is **+$33**. Candle references have no spread and are never flagged.
 
 **Outliers: one-directional.** On the peer tiers the reference also keeps the lowest and highest peer
 price in the window (cross-pool: converted into the fill's quote). A fill whose price is **better than every
@@ -85,10 +88,10 @@ peer** by more than 100 bps stays `measured` and counted in full, tagged "worse 
 (`PEER_OUTLIER_MIN_PEERS`, `PEER_OUTLIER_MIN_BPS` in `src/lib/engine/reference.ts`). The thresholds are
 symmetric, and small samples aren't judged.
 The asymmetry is deliberate: the rule can only remove implausible gains, never hide real costs (a sandwiched
-fill is exactly the cost this tool exists to show). Candle references have no peer range and are never flagged. On
-the launch-stage demo this catches one $1,912 PumpSwap sniper buy at −1,230 bps (−$268, reference spread only
-3.4 %), which moves the headline from −$235 to **+$33** (96 peers, 554 bps below the lowest). No other demo fill
-crosses either threshold.
+fill is exactly the cost this tool exists to show). Candle references have no peer range and are never flagged. No demo
+fill crosses either threshold. The launch-stage demo's $1,912 PumpSwap sniper buy of bun used to, but only because its
+window had been cut to the 96 trades made 42–60 s later. Against its full ±60s (316 peers) it is −978 bps (−$207) with a
+reference spread of 8.6 %, so it is set aside as a fast market instead.
 
 **Risk line.** Under the headline: the DEX and the token with the highest volume-weighted bps
 (cost ÷ measured volume), measured fills only, with their volume and fill count. A DEX or token is only
@@ -100,7 +103,7 @@ another pool's price was than the pool the wallet used. It has its own line unde
 own section, "Better venues".
 
 - **Definition.** The fill's own-pool reference (tier 1 above) against the best other pool's reference for the
-  same base token within ±60s: the lowest for buys, the highest for sells. Each other pool's reference is the median of
+  same base token within ±60s (or the own pool's narrower window, if it was cut off): the lowest for buys, the highest for sells. Each other pool's reference is the median of
   other traders' trades, converted into the fill's quote token with that token's median USD price in the
   window, as in tier 3. If the own pool is best, venue cost is 0.
 - **Which pools count.** A better venue must be one you could actually have used:
@@ -127,8 +130,8 @@ own section, "Better venues".
 - **Not a quote.** A pool that traded the fill's size over two minutes could still have moved its price on one order that
   big.
 
-Limits: at most the 150 most recent legs, 4 pages per same-pool window, 60 requests for the cross-pool tier and 40
-for venue cost per report. Notes in the report say when any limit was hit.
+Limits: at most the 150 most recent legs, 4 pages per same-pool window, 60 requests for the cross-pool tier and extra
+same-pool pages together (at most 40 of them for the latter, `SAME_POOL_EXTRA_REQUESTS`), and 40 for venue cost per report. Notes in the report say when any limit was hit.
 
 ## Run locally
 
@@ -142,7 +145,24 @@ yarn typecheck
 ```
 
 `yarn capture <wallet> fixtures/<dir>` records a full live run, so it can be replayed in tests.
-`yarn tsx scripts/record-venue.ts fixtures/<dir>` adds the venue-cost responses to an existing recording.
+`yarn tsx scripts/record-venue.ts fixtures/<dir>` fetches whatever an existing recording lacks (venue cost, extra pages).
+
+### Verify execution cost independently
+
+```bash
+yarn install                                  # once: the engine is run to get the output being checked
+python3 scripts/verify_execution.py           # all three demo wallets, offline, no API key
+python3 scripts/verify_execution.py demo-6kD1 # one wallet
+python3 scripts/verify_execution.py --csv out.csv   # also write both sides of every fill
+```
+
+Needs Python 3.9+ (standard library only). The script recomputes every fill's reference tier, reference price, bps, USD
+cost and status from the raw recorded responses (`fixtures/demo-*/responses/`) and compares them with the engine's
+output. The recomputation is a separate Python implementation of the rules above and uses no code from `src/`. It
+exits 0 when everything matches, 1 on any mismatch and 2 if it couldn't run.
+
+Current result: 317 fills, 0 mismatches. No fill's same-pool window is cut off. The script lists any that are, and also
+names two fills in thin pools where nobody else traded on one side of the fill, though nothing is missing.
 
 ### Offline demo
 

@@ -6,7 +6,7 @@ import type { Reference, UnmeasuredFill, UnmeasuredReason, UnreliableFill } from
 
 export const REASON: Record<UnmeasuredReason, string> = {
   "no-market-data": "No other trades in the pool within ±60s and no candle for that minute",
-  "candle-is-own-trade": "The only market data that minute is this wallet's own trading",
+  "candle-is-own-trade": "This wallet was most of the pool's trading that minute, and other pools couldn't give a price",
   "no-quote-conversion": "Other pools traded the token, but nobody priced this pool's quote token to convert with",
   "bad-fill-data": "Swap amounts were zero or unreadable",
 };
@@ -44,7 +44,7 @@ export const UNRELIABLE_LABEL: Record<UnreliableFill["reason"], string> = {
 /** One-line evidence under an unmeasured fill's reason; REASON has the full sentence. */
 export const REASON_SHORT: Record<UnmeasuredReason, string> = {
   "no-market-data": "No trades or candle near it",
-  "candle-is-own-trade": "Only your own trades",
+  "candle-is-own-trade": "Mostly your own trades",
   "no-quote-conversion": "Quote token unpriced",
   "bad-fill-data": "Unreadable amounts",
 };

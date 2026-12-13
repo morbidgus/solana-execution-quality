@@ -154,6 +154,8 @@ describe.each(RECORDINGS)("recorded run %s, replayed", (dir) => {
         expect(Number.isFinite(f.slippageBps)).toBe(true);
         expect(f.reference.price).toBeGreaterThan(0);
         if (f.reference.method !== "same-pool-candle") expect(f.reference.sampleSize).toBeGreaterThanOrEqual(3);
+        // The recordings hold every same-pool window in full.
+        if (f.reference.method === "same-pool-peers") expect(f.reference.windowSeconds).toBe(60);
         const fast = (f.reference.spread ?? 0) > VOLATILE_SPREAD;
         expect(fast).toBe(f.status === "unreliable" && f.reason === "fast-market");
         // Outlier tags, both directions: set exactly when the window has >= PEER_OUTLIER_MIN_PEERS peers and the
@@ -224,11 +226,23 @@ describe("demo wallets", () => {
     const t = r.totals;
     expect(t.unreliable.fills).toBeGreaterThan(0);
     expect(t.unreliable.costUsd).toBeLessThan(-1000); // the launch pump, read as fake "improvement"
-    // Under the old rule (counted in the net) the headline was −$1,474. Now it is the measured fills alone.
+    // Counted in the net, they would make the headline −$1,456. It is the measured fills alone.
     const all = r.fills.reduce((s, f) => s + (f.status === "unmeasured" ? 0 : f.costUsd), 0);
-    expect(all).toBeCloseTo(-1474.47, 1);
+    expect(all).toBeCloseTo(-1456.31, 1);
     expect(t.costUsd).toBeCloseTo(all - t.unreliable.costUsd, 6);
   });
+});
+
+it("bun/SOL launch buy, checked in Python: its whole ±60s is held, and it is a fast market", async () => {
+  // With the newest 400 trades only, its peers were the 96 trades 42-60 s after it and it read as "beats all peers".
+  const { rec, get } = loadRecording(new URL("../../fixtures/demo-Ctd7", import.meta.url).pathname);
+  const r = await analyzeWallet(rec.wallet, get, { now: rec.now });
+  const f = r.fills.find((x) => x.txHash.startsWith("66GtQHrw"))!;
+  expect(f).toMatchObject({ status: "unreliable", reason: "fast-market", reference: { sampleSize: 316, windowSeconds: 60 } });
+  if (f.status === "unmeasured") throw new Error("unmeasured");
+  expect(f.reference.spread).toBeCloseTo(0.08559537143020311, 10);
+  expect(f.slippageBps).toBeCloseTo(-977.7348157073592, 6);
+  expect(f.costUsd).toBeCloseTo(-207.22287042418955, 6);
 });
 
 describe("cross-pool fill checked by hand (Python, from the raw recorded responses)", () => {

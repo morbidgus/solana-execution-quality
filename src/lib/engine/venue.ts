@@ -106,7 +106,8 @@ export function venueOf(
   const covered = mergeIntervals(market?.covered ?? []).some((iv) => iv.from <= need.from && iv.to >= need.to);
   if (!market || !covered) return skip(uncovered);
 
-  const near = tokenTradesNear(f, market.trades, WINDOW_SECONDS);
+  // The same seconds as the own pool's reference, which is narrower than ±60s when that pool was too busy to fetch in full.
+  const near = tokenTradesNear(f, market.trades, f.reference.windowSeconds ?? WINDOW_SECONDS);
   const peers = otherPoolPeers(f, near);
   const pools = eligiblePools(f, peers);
   if (pools.length === 0) return skip("no-other-pool");

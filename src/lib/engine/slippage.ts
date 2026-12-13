@@ -1,5 +1,5 @@
 import { PEER_OUTLIER_MIN_BPS, PEER_OUTLIER_MIN_PEERS, pickReference, VOLATILE_SPREAD } from "./reference";
-import type { Candle, Fill, FillResult, MarketTrade, Reference, TokenMarket } from "./types";
+import type { Candle, Fill, FillResult, Interval, MarketTrade, Reference, TokenMarket } from "./types";
 
 /**
  * Slippage of one fill against a reference price (both quote per base).
@@ -68,11 +68,12 @@ export function measure(
   candles: Candle[] | undefined,
   walletFills?: Fill[],
   tokenMarket?: TokenMarket,
+  covered?: Interval[],
 ): FillResult {
   if (!(fill.execPrice > 0) || !Number.isFinite(fill.execPrice)) {
     return { ...fill, status: "unmeasured", reason: "bad-fill-data" };
   }
-  const r = pickReference(fill, trades, candles, walletFills, tokenMarket);
+  const r = pickReference(fill, trades, candles, walletFills, tokenMarket, covered);
   if (!r.ok) return { ...fill, status: "unmeasured", reason: r.reason };
   return measureWith(fill, r.reference);
 }

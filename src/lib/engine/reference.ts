@@ -1,6 +1,11 @@
 import type { Candle, Fill, Interval, MarketTrade, Reference, TokenMarket, TokenTrade, UnmeasuredReason } from "./types";
 
 export const WINDOW_SECONDS = 60;
+/**
+ * Same-pool windows with more trades than the first pages hold are paged further, with at most this many requests in
+ * all. They come out of the cross-pool tier's budget (so a report's total doesn't grow), which keeps the rest.
+ */
+export const SAME_POOL_EXTRA_REQUESTS = 40;
 /** Fewer other trades than this in the window and we fall back to the candle. */
 export const MIN_REFERENCE_TRADES = 3;
 /**
@@ -75,15 +80,15 @@ export function median(xs: number[]): number {
 }
 
 /**
- * Other people's trades in the same pool within ±WINDOW_SECONDS of the fill.
+ * Other people's trades in the same pool within ±d seconds of the fill (±WINDOW_SECONDS unless the window was cut off).
  * Leaves out: the fill's own transaction (all legs), any trade by the same wallet
  * (split orders would pull the reference toward the wallet's own prices), and trades
  * Coingecko flags as anomalous.
  */
-export function referenceTrades(fill: Fill, trades: MarketTrade[]): MarketTrade[] {
+export function referenceTrades(fill: Fill, trades: MarketTrade[], d = WINDOW_SECONDS): MarketTrade[] {
   return trades.filter(
     (t) =>
-      Math.abs(t.ts - fill.ts) <= WINDOW_SECONDS &&
+      Math.abs(t.ts - fill.ts) <= d &&
       t.txHash !== fill.txHash &&
       t.trader !== fill.wallet &&
       !t.anomalous &&
@@ -102,12 +107,16 @@ export type ReferenceResult =
 
 /**
  * Reference price for a fill, in quote per base. Tiers, in order:
- * 1. same-pool peers: median of other traders' trades in the pool within ±60s (needs MIN_REFERENCE_TRADES);
+ * 1. same-pool peers: median of other traders' trades in the pool within ±60s (needs MIN_REFERENCE_TRADES). When the
+ *    pool was too busy to fetch all of it, the window shrinks to the same width on both sides of the fill;
  * 2. same-pool candle: close of the fill's own minute, unless that minute is mostly the wallet's own volume;
  * 3. cross-pool peers: median USD price of other traders' trades of the same base token in OTHER pools
  *    within ±60s (needs MIN_REFERENCE_TRADES), converted into the fill's quote with the quote token's
  *    market USD price observed in those same trades;
  * 4. else unmeasured. Missing data is never treated as zero slippage.
+ *
+ * The unmeasured reason has a fixed order: an own-trade candle decides it, whatever the cross-pool tier found. It then
+ * can't depend on how much of the token's other trades happened to be loaded.
  */
 export function pickReference(
   fill: Fill,
@@ -116,8 +125,11 @@ export function pickReference(
   /** All of this wallet's fills (any pool); the ones in this pool and minute count as "own volume". */
   walletFills: Fill[] = [fill],
   tokenMarket?: TokenMarket,
+  /** Time for which `trades` holds every trade of the pool. Left out: it holds the whole window. */
+  covered?: Interval[],
 ): ReferenceResult {
-  const others = referenceTrades(fill, trades ?? []);
+  const d = covered ? coveredHalfWidth(fill.ts, covered) : WINDOW_SECONDS;
+  const others = referenceTrades(fill, trades ?? [], d);
   if (others.length >= MIN_REFERENCE_TRADES) {
     return {
       ok: true,
@@ -125,7 +137,7 @@ export function pickReference(
         method: "same-pool-peers",
         price: median(others.map((t) => t.price)),
         sampleSize: others.length,
-        windowSeconds: WINDOW_SECONDS,
+        windowSeconds: d,
         spread: relativeSpread(others.map((t) => t.price)),
         peerMin: Math.min(...others.map((t) => t.price)),
         peerMax: Math.max(...others.map((t) => t.price)),
@@ -147,7 +159,7 @@ export function pickReference(
   if (tokenMarket) {
     const cross = crossPoolReference(fill, tokenMarket);
     if (cross.ok) return cross;
-    if (cross.reason === "no-quote-conversion") failure = cross.reason;
+    if (failure === "no-market-data") failure = cross.reason;
   }
   return { ok: false, reason: failure };
 }

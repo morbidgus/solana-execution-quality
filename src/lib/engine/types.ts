@@ -84,15 +84,15 @@ export type ReferenceMethod = "same-pool-peers" | "same-pool-candle" | "cross-po
 
 export type UnmeasuredReason =
   | "no-market-data" // no usable peers in the pool or across pools, no candle for that minute
-  | "candle-is-own-trade" // the minute's candle is (mostly) this wallet's own trades, and no cross-pool peers
-  | "no-quote-conversion" // cross-pool peers exist, but no market USD price for the fill's quote token
+  | "candle-is-own-trade" // the minute's candle is (mostly) this wallet's own trades, and other pools gave no price either
+  | "no-quote-conversion" // no candle; cross-pool peers exist, but no market USD price for the fill's quote token
   | "bad-fill-data"; // zero / non-finite amounts
 
 export interface Reference {
   method: ReferenceMethod;
   price: number; // quote per base
   sampleSize: number; // trades used (or 1 for a candle)
-  /** Half-width of the time window actually used (seconds). 60 unless a busy cross-pool window was cut short. */
+  /** Half-width of the time window actually used (seconds). 60 unless a busy window was cut short. */
   windowSeconds?: number;
   /** cross-pool only: median token USD price of the peers, and the quote token's USD price used to convert it. */
   tokenUsd?: number;

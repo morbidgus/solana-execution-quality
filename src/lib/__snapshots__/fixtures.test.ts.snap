@@ -80,8 +80,8 @@ exports[`recorded run demo-76xX, replayed > replays with every request recorded 
 
 exports[`recorded run demo-Ctd7, replayed > replays with every request recorded and internally consistent numbers 1`] = `
 {
-  "avgBps": 43.07,
-  "costUsd": 32.99,
+  "avgBps": 43.2,
+  "costUsd": 33.09,
   "fills": 150,
   "measured": 40,
   "mix": {
@@ -99,14 +99,14 @@ exports[`recorded run demo-Ctd7, replayed > replays with every request recorded 
   "unmeasuredSharePct": 0,
   "unreliable": {
     "beats-all-peers": {
-      "costUsd": -268.25,
-      "fills": 1,
-      "notionalUsd": 1912.2,
+      "costUsd": 0,
+      "fills": 0,
+      "notionalUsd": 0,
     },
     "fast-market": {
-      "costUsd": -1239.22,
-      "fills": 109,
-      "notionalUsd": 16977.29,
+      "costUsd": -1489.4,
+      "fills": 110,
+      "notionalUsd": 18889.48,
     },
   },
   "worseThanAllPeers": {

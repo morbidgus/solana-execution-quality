@@ -163,6 +163,32 @@ describe("reference price", () => {
   });
 });
 
+describe("same-pool window cut off by the page limit", () => {
+  const f = fill({ side: "buy", baseAmount: 100, quoteAmount: 101 });
+  // Prices rise after the fill: a window holding only the later trades would read 1.5.
+  const trades = [mkt(1, -5), mkt(1, 0), mkt(1, 5), mkt(1.5, 20), mkt(1.5, 30), mkt(1.5, 40), mkt(1.5, 50)];
+  const cut = (before: number) => [{ from: f.ts - before, to: f.ts + 60 }];
+
+  it("shrinks to the same width on both sides of the fill", () => {
+    const r = pickReference(f, trades, undefined, [f], undefined, cut(10));
+    expect(r.ok && r.reference).toMatchObject({ method: "same-pool-peers", price: 1, sampleSize: 3, windowSeconds: 10 });
+  });
+
+  it("with fewer than 3 peers left it falls to the candle, then to unmeasured", () => {
+    const candles = [{ t: T0, close: 1.2, volume: 1e6 }];
+    for (const before of [4, 0, -1]) {
+      const r = pickReference(f, trades, candles, [f], undefined, cut(before));
+      expect(r.ok && r.reference).toMatchObject({ method: "same-pool-candle", price: 1.2 });
+      expect(pickReference(f, trades, undefined, [f], undefined, cut(before))).toEqual({ ok: false, reason: "no-market-data" });
+    }
+  });
+
+  it("uses the whole ±60s when all of it is held", () => {
+    const r = pickReference(f, trades, undefined, [f], undefined, cut(60));
+    expect(r.ok && r.reference).toMatchObject({ sampleSize: 7, windowSeconds: 60 });
+  });
+});
+
 describe("no data never means zero slippage", () => {
   it("a fill with no trades and no candle is unmeasured and carries no cost", () => {
     const r = measure(fill({ side: "buy", baseAmount: 100, quoteAmount: 150 }), [], []);
@@ -300,6 +326,16 @@ describe("cross-pool peers (tier 3)", () => {
     const candles = [{ t: Math.floor(f.ts / 60) * 60, close: 0.0011, volume: 1.2 }]; // fill is 1.1 of 1.2
     const r = measure(f, [], candles, [f], { covered, trades: [] });
     expect(r.status === "unmeasured" && r.reason).toBe("candle-is-own-trade");
+  });
+
+  it("the own-candle reason doesn't depend on what the cross-pool tier had loaded", () => {
+    const candles = [{ t: Math.floor(f.ts / 60) * 60, close: 0.0011, volume: 1.2 }];
+    const unpriced = [1, 2, 3].map(() => tt({ otherAddress: USDCM, otherUsd: 1 })); // peers, but nobody priced SOL
+    const markets: (TokenMarket | undefined)[] = [undefined, { covered: [], trades: [] }, { covered, trades: [] }, { covered, trades: unpriced }];
+    for (const m of markets) {
+      const r = measure(f, [], candles, [f], m);
+      expect(r.status === "unmeasured" && r.reason).toBe("candle-is-own-trade");
+    }
   });
 
   it("without a market price for the quote token it is unmeasured (no-quote-conversion)", () => {

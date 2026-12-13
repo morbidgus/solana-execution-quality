@@ -1,7 +1,7 @@
 import { SOLANA_ADDRESS } from "./address";
 import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { byDex, byToken, overTime, risk, totals } from "./engine/aggregate";
-import { minuteOf, VENUE_MAX_REQUESTS, WINDOW_SECONDS } from "./engine/reference";
+import { coveredHalfWidth, minuteOf, SAME_POOL_EXTRA_REQUESTS, VENUE_MAX_REQUESTS, WINDOW_SECONDS } from "./engine/reference";
 import { toCandle, toFill, toMarketTrade, toTokenTrade } from "./engine/normalize";
 import { measure } from "./engine/slippage";
 import { mergeIntervals, venueEligible, venueOf, venueReport, venueWindow } from "./engine/venue";
@@ -17,11 +17,11 @@ export interface AnalyzeOptions {
   maxWalletPages?: number;
   /** Analyze at most this many of the most recent fills. */
   maxFills?: number;
-  /** Max pages (100 trades each) per reference window. */
+  /** Max pages (100 trades each) per reference window. Busy same-pool windows can get more, from the budget below. */
   maxWindowPages?: number;
   /** Max in-flight requests. The fetcher does the per-minute throttling. */
   concurrency?: number;
-  /** Max requests spent on the cross-pool tier for one report. */
+  /** Max requests for one report on the cross-pool tier and on extra pages for busy same-pool windows, together. */
   maxCrossPoolRequests?: number;
   /** Max extra requests spent on venue cost for one report. */
   maxVenueRequests?: number;
@@ -81,41 +81,75 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
   // 4. Market trades around each fill, one request series per merged window.
   // Keyed by trade id: windows that were not merged can overlap, and a trade must count once.
   const marketByPool = new Map<string, Map<string, MarketTrade>>();
-  let truncatedWindows = 0;
   const byPool = groupFillsByPool(fills);
-  const windowJobs: Array<Promise<void>> = [];
-  for (const [poolAddr, poolFills] of byPool) {
-    const base = poolFills[0]!.pool.base.address;
-    marketByPool.set(poolAddr, new Map());
-    for (const w of mergeWindows(poolFills.map((f) => f.ts), o.now)) {
-      windowJobs.push(
-        run(async () => {
-          let c: string | undefined;
-          for (let page = 0; page < o.maxWindowPages; page++) {
-            const path =
-              `${NET}/pools/${poolAddr}/trades/range?from=${w.from}&to=${w.to}` + (c ? `&cursor=${encodeURIComponent(c)}` : "");
-            const res = (await get(path)) as CgPage<CgTrade>;
-            const list = marketByPool.get(poolAddr)!;
-            for (const t of res.data) {
-              const m = toMarketTrade(t.attributes, base);
-              if (m) list.set(t.id, m);
-            }
-            c = res.meta?.next_cursor;
-            if (!c) return;
-          }
-          truncatedWindows++;
-        }),
-      );
-    }
+  const windows: PoolWindow[] = [];
+  for (const [pool, poolFills] of byPool) {
+    marketByPool.set(pool, new Map());
+    for (const w of mergeWindows(poolFills.map((f) => f.ts), o.now))
+      windows.push({ ...w, pool, base: poolFills[0]!.pool.base.address, pages: 0, oldest: Infinity, done: false });
   }
-  await Promise.all(windowJobs);
-  if (truncatedWindows)
-    notes.push(`${truncatedWindows} busy time window(s) had more than ${o.maxWindowPages * 100} trades; the reference used the newest ${o.maxWindowPages * 100}.`);
+  const fetchPage = async (w: PoolWindow) => {
+    const path =
+      `${NET}/pools/${w.pool}/trades/range?from=${w.from}&to=${w.to}` + (w.cursor ? `&cursor=${encodeURIComponent(w.cursor)}` : "");
+    const res = (await get(path)) as CgPage<CgTrade>;
+    const list = marketByPool.get(w.pool)!;
+    for (const t of res.data) {
+      w.oldest = Math.min(w.oldest, toUnixSafe(t.attributes.block_timestamp));
+      const m = toMarketTrade(t.attributes, w.base);
+      if (m) list.set(t.id, m);
+    }
+    w.pages++;
+    w.cursor = res.meta?.next_cursor;
+    w.done = !w.cursor;
+  };
+  await Promise.all(
+    windows.map((w) =>
+      run(async () => {
+        while (!w.done && w.pages < o.maxWindowPages) await fetchPage(w);
+      }),
+    ),
+  );
+
+  // Busy windows: pages come newest first, so a cut-off one holds mostly trades made after its fills. Page further back,
+  // one page per open window per round (so the same data always gives the same requests), closest to complete first.
+  // A pool that fills a page in under a second can't be held in full within any budget, so it gets no more.
+  const budget = { left: o.maxCrossPoolRequests, narrowed: 0, exhausted: false };
+  let extra = Math.min(SAME_POOL_EXTRA_REQUESTS, budget.left);
+  while (extra > 0) {
+    const round = windows
+      .filter((w) => !w.done && secondsPerPage(w) >= 1)
+      .sort((a, b) => pagesLeft(a) - pagesLeft(b))
+      .slice(0, extra);
+    if (round.length === 0) break;
+    extra -= round.length;
+    budget.left -= round.length;
+    await Promise.all(round.map((w) => run(() => fetchPage(w))));
+  }
+
+  // The time each pool's trades are held in full. Fills whose ±60s isn't are priced on a narrower, centred window.
+  const coveredByPool = new Map<string, Interval[]>();
+  for (const w of windows) {
+    // The oldest second of a cut-off window may be only partly fetched, so it is not counted as covered.
+    const from = w.done ? w.from : w.oldest + 1;
+    // A window that ends now isn't cut off: nobody has traded later yet.
+    const to = w.to >= o.now - 1 ? w.to + WINDOW_SECONDS : w.to;
+    if (from > to) continue;
+    const l = coveredByPool.get(w.pool) ?? [];
+    l.push({ from, to });
+    coveredByPool.set(w.pool, l);
+  }
+  const coveredOf = (f: Fill) => coveredByPool.get(f.pool.address) ?? [];
+  const cutWindows = windows.filter((w) => !w.done).length;
+  const narrowedFills = fills.filter((f) => coveredHalfWidth(f.ts, coveredOf(f)) < WINDOW_SECONDS).length;
+  if (cutWindows)
+    notes.push(
+      `${cutWindows} busy same-pool window(s) had too many trades to fetch in full; ${narrowedFills} fill(s) there used a narrower window centred on the fill, or the next tier.`,
+    );
 
   const market = new Map([...marketByPool].map(([k, v]) => [k, [...v.values()]]));
 
   // 5. First pass with trades only, to see which fills need the OHLCV fallback.
-  const firstPass = fills.map((f) => measure(f, market.get(f.pool.address), undefined));
+  const firstPass = fills.map((f) => measure(f, market.get(f.pool.address), undefined, undefined, undefined, coveredOf(f)));
   const needCandles = new Map<string, Fill[]>();
   firstPass.forEach((r, i) => {
     if (r.status === "unmeasured" && r.reason === "no-market-data") {
@@ -138,7 +172,7 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
   // 6. Second pass: same-pool trades + candles.
   const secondPass: FillResult[] = fills.map((f, i) =>
     needCandles.has(f.pool.address) && firstPass[i]!.status === "unmeasured"
-      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills)
+      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills, undefined, coveredOf(f))
       : firstPass[i]!,
   );
 
@@ -152,7 +186,6 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
       needToken.set(f.pool.base.address, list);
     }
   });
-  const budget = { left: o.maxCrossPoolRequests, narrowed: 0, exhausted: false };
   const tokenMarkets = new Map<string, TokenMarket>();
   await Promise.all(
     [...needToken].map(([token, tf]) =>
@@ -164,13 +197,13 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
   if (budget.narrowed)
     notes.push(`${budget.narrowed} cross-pool window(s) had too many trades to fetch in full; those fills used a narrower window centred on the fill.`);
   if (budget.exhausted)
-    notes.push(`Stopped fetching cross-pool trades after ${o.maxCrossPoolRequests} requests; some fills may be unmeasured only for that reason.`);
+    notes.push(`Stopped fetching cross-pool trades: the limit of ${o.maxCrossPoolRequests} extra requests was used up; some fills may be unmeasured only for that reason.`);
 
   const results: FillResult[] = fills.map((f, i) => {
     const prev = secondPass[i]!;
     const tm = tokenMarkets.get(f.pool.base.address);
     return prev.status === "unmeasured" && tm
-      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills, tm)
+      ? measure(f, market.get(f.pool.address), candlesByPool.get(f.pool.address), fills, tm, coveredOf(f))
       : prev;
   });
 
@@ -195,6 +228,24 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
   };
 }
 
+/** A time window of one pool's trades, paged newest first. */
+interface PoolWindow {
+  pool: string;
+  base: string;
+  from: number;
+  to: number;
+  cursor?: string;
+  pages: number;
+  oldest: number;
+  done: boolean;
+}
+
+/** Seconds of market each page of this window has gone through so far. */
+const secondsPerPage = (w: PagedWindow) => (w.to - w.oldest) / w.pages;
+/** Pages still needed at that rate. */
+const pagesLeft = (w: PagedWindow) => Math.max(1, Math.ceil((w.oldest - w.from) / secondsPerPage(w)));
+type PagedWindow = Pick<PoolWindow, "from" | "to" | "oldest" | "pages">;
+
 /** One token's uninterrupted stretch of time to page through, newest trades first. */
 interface VenueWindow {
   token: string;
@@ -206,11 +257,6 @@ interface VenueWindow {
   done: boolean;
   trades: Map<string, TokenTrade>;
 }
-
-/** Seconds of market each page of this window has gone through so far. */
-const secondsPerPage = (w: VenueWindow) => (w.seg.to - w.oldest) / w.pages;
-/** Pages still needed at that rate. */
-const pagesLeft = (w: VenueWindow) => Math.max(1, Math.ceil((w.oldest - w.seg.from) / secondsPerPage(w)));
 
 /**
  * Venue cost for every eligible fill. Trades the cross-pool tier already loaded are reused; the rest of each token's
@@ -284,8 +330,8 @@ async function analyzeVenues(
     let left = pageBudget - requests;
     if (left <= 0) break;
     const open = windows
-      .filter((w) => w.pages > 0 && !w.done && secondsPerPage(w) >= 1)
-      .map((w) => ({ w, need: pagesLeft(w) }))
+      .filter((w) => w.pages > 0 && !w.done && secondsPerPage({ ...w, ...w.seg }) >= 1)
+      .map((w) => ({ w, need: pagesLeft({ ...w, ...w.seg }) }))
       .sort((a, b) => a.need - b.need);
     for (const { w, need } of open) {
       if (need > left) break;
