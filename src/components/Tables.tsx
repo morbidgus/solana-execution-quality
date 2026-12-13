@@ -1117,7 +1117,7 @@ const ledgerCompact = css`
     }
 `;
 
-const Worst = styled.div`
+export const Worst = styled.div`
   ${ledger}
   @media ${LEDGER_COMPACT} {
     ${ledgerCompact}

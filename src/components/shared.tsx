@@ -131,6 +131,12 @@ const Attr = styled.p<{ $tone: "dark" | "hero" }>`
   color: ${(p) => (p.$tone === "hero" ? "var(--on-hero-2)" : "var(--muted)")};
 `;
 
+/** The chart on its own near-black canvas, full bleed. */
+export const ChartBand = styled.section`
+  background: var(--night);
+  padding: clamp(28px, 3vw, 40px) 0 clamp(36px, 4vw, 56px);
+`;
+
 /** A section of the report on the dark ground: heading row with optional aside, then content. */
 export const Section = styled.section`
   padding-top: clamp(48px, 6vw, 88px);

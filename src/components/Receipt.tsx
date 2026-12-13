@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import { bps, short, usd } from "@/lib/format";
 import type { MeasuredFill, Report, RiskItem } from "@/lib/engine/types";
 import { coverage, plural, share } from "./inspect";
@@ -9,7 +9,7 @@ import { openMethodology } from "./Methodology";
 import { HATCH, SET_ASIDE_GRAY, setAsideOutline } from "./theme";
 
 /** Net result in words: the headline label and the benchmark comparison. */
-function verdict(report: Report) {
+export function verdict(report: Report) {
   const t = report.totals;
   const none = t.measured === 0;
   const flat = !none && Math.abs(t.costUsd) < 0.005;
@@ -294,13 +294,8 @@ function RiskLine({ risk, measured }: { risk: Report["risk"]; measured: number }
 
 /* ---------- styles ---------- */
 
-const rise = keyframes`
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-`;
-
 /** Amount on the left, everything that qualifies it on the right; one column on phones. */
-const Result = styled.section`
+export const Result = styled.section`
   position: relative;
   z-index: 1;
   display: grid;
@@ -324,7 +319,6 @@ const Result = styled.section`
     letter-spacing: -0.065em;
     line-height: 0.86;
     white-space: nowrap;
-    animation: ${rise} 700ms var(--ease-enter) both;
   }
   .big.none {
     font-size: clamp(48px, 6vw, 96px);
@@ -346,7 +340,6 @@ const Result = styled.section`
     display: grid;
     gap: 18px;
     padding-bottom: 6px;
-    animation: ${rise} 700ms 90ms var(--ease-enter) both;
   }
   .vol {
     margin: 0;
@@ -415,6 +408,20 @@ const Result = styled.section`
     line-height: 1.45;
     color: var(--on-hero-2);
   }
+  /* Room for "$96.15" or "$1,234", so the column beside it starts in one place for every amount under $10,000,
+     and where the loading skeleton (Skeleton.tsx) already put it. */
+  @media (min-width: 1100px) {
+    .big {
+      min-width: 3.18em;
+    }
+  }
+  /* Two rows of keys fit whether or not there are set-aside fills, so the button below doesn't move on load. */
+  @media (max-width: 459px) {
+    .keys {
+      min-height: calc(3.1em + 2px);
+      align-content: flex-start;
+    }
+  }
   @media (max-width: 1099px) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 22px;
@@ -480,7 +487,7 @@ const InspectButton = styled.button`
   }
 `;
 
-const StatementBox = styled.section`
+export const StatementBox = styled.section`
   padding-top: clamp(48px, 6vw, 88px);
   > header {
     display: flex;
@@ -529,7 +536,7 @@ const StatementBox = styled.section`
   }
 `;
 
-const Lines = styled.dl`
+export const Lines = styled.dl`
   margin: 0;
   font-size: 15px;
   .line {
@@ -592,7 +599,7 @@ const Lines = styled.dl`
 `;
 
 /** Under the sum, outside the list that adds up to it. */
-const Apart = styled.p`
+export const Apart = styled.p`
   margin: 8px 0 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
@@ -624,7 +631,7 @@ const Notes = styled.ul`
   }
 `;
 
-const Risk = styled.dl`
+export const Risk = styled.dl`
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -655,7 +662,7 @@ const Risk = styled.dl`
   }
 `;
 
-const Foot = styled.footer`
+export const Foot = styled.footer`
   padding-top: 12px;
   border-top: 1px solid var(--line);
   display: flex;

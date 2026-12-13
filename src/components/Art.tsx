@@ -9,11 +9,19 @@ import { ReportLoom } from "./loom/ReportLoom";
  * The header artwork. Decorative only.
  *
  * - report: a close-up of the landing page's loom, as a looping video over a still. `open` marks a header without a
- *   finished report (loading, error, no swaps).
+ *   finished report (loading, error, no swaps); `skeleton` one whose loading skeleton holds the report's layout.
  * - landing: the earlier sculpture, kept to compare with the loom (loom/Loom.tsx) that replaced it.
  */
-export function Plates({ variant, open = false }: { variant: "landing" | "report"; open?: boolean }) {
-  return variant === "report" ? <ReportLoom open={open} /> : <Sculpture />;
+export function Plates({
+  variant,
+  open = false,
+  skeleton = false,
+}: {
+  variant: "landing" | "report";
+  open?: boolean;
+  skeleton?: boolean;
+}) {
+  return variant === "report" ? <ReportLoom open={open} skeleton={skeleton} /> : <Sculpture />;
 }
 
 /**

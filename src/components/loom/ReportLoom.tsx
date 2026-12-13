@@ -21,7 +21,7 @@ import still from "../../../public/art/loom-report.webp";
  *
  * Re-export the video with scripts/loom/export-loop.mjs.
  */
-export function ReportLoom({ open }: { open: boolean }) {
+export function ReportLoom({ open, skeleton }: { open: boolean; skeleton: boolean }) {
   const image = useRef<HTMLImageElement>(null);
   const [onScreen, setOnScreen] = useState(false);
   const [tabActive, setTabActive] = useState(true);
@@ -61,7 +61,7 @@ export function ReportLoom({ open }: { open: boolean }) {
   }, []);
 
   return (
-    <Frame className={open ? "report open" : "report"} aria-hidden>
+    <Frame className={open && !skeleton ? "report open" : "report"} aria-hidden>
       <div className="art">
         {/* lazy: never fetched where the styles below hide it. Shown at 340px at most; asking for more gets a variant as
             sharp as the video. */}
@@ -105,8 +105,9 @@ function Flow({ playing, onFail }: { playing: boolean; onFail: () => void }) {
  * Hidden unless the browser can measure the room for it. The frame spans from the summary column (anchor --report-facts,
  * set in Receipt.tsx) to the page edge; the artwork has one size and place for every report and shows only if the frame
  * holds it, so a long dollar amount, which pushes the column right, keeps its space. Below 1100px the summary stacks and
- * the artwork never shows. `.open` is the header without a summary (loading, no swaps): there is no column to measure,
- * so it shows from 1280px, where the summaries usually leave room, and the artwork doesn't blink between wallets.
+ * the artwork never shows. The loading skeleton has the same column, so the artwork keeps its place between
+ * wallets. `.open` is the header without a summary (error, no swaps): there is no column to measure, so it shows from
+ * 1280px, where the summaries usually leave room.
  *
  * Up to --widest the artwork runs off the page's right edge. Past it the centered report stops growing, so the frame
  * moves in by the extra margin and keeps its distance from the summary. Its right edge is then in view, cutting through

@@ -12,8 +12,9 @@ import { Plates } from "./Art";
 import { FillPlot } from "./FillPlot";
 import { Loom } from "./loom/Loom";
 import { Methodology, openMethodology } from "./Methodology";
-import { ResultHero, Statement } from "./Receipt";
-import { Attribution, PrimaryButton, Section, TokenImages, stamp } from "./shared";
+import { ResultHero, Statement, verdict } from "./Receipt";
+import { Attribution, ChartBand, PrimaryButton, Section, TokenImages, stamp } from "./shared";
+import { DetailsSkeleton, HeroSkeleton, REPORT_FADE_MS, Sweep } from "./Skeleton";
 import { CostBreakdown, ExcludedFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
 import { BetterVenues } from "./Venues";
@@ -35,14 +36,16 @@ const NO_IMAGES: Record<string, string> = {};
 const EXPLORE = DEMO_WALLETS.find((d) => d.short === "Launch-stage") ?? DEFAULT_DEMO;
 
 export function App({ initialWallet, demo: demoParam }: { initialWallet: string; demo: boolean }) {
+  /** A link to a report starts in its loading state, so the server sends the skeleton instead of the landing page. */
+  const first = initialWallet.trim() || (demoParam ? DEFAULT_DEMO.wallet : "");
   const [wallet, setWallet] = useState(initialWallet);
   const [walletError, setWalletError] = useState<string | null>(null);
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const [active, setActive] = useState(initialWallet);
+  const [state, setState] = useState<State>(first ? { kind: "loading", wallet: first } : { kind: "idle" });
+  const [active, setActive] = useState(first);
   /** Offline (recorded) mode. Starts from ?demo=1; "Explore demo" switches it on without a page load. */
   const [demo, setDemo] = useState(demoParam);
   /** Once a report has been asked for, the landing hero gives way to the report's compact header. */
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(first !== "");
   const [entryOpen, setEntryOpen] = useState(false);
   /** The wallet panel's own field: it never starts from, or changes, the wallet of the report on screen. */
   const [draft, setDraft] = useState("");
@@ -96,12 +99,11 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
 
   useEffect(() => {
     if (started.current) return;
-    const first = initialWallet || (demoParam ? DEFAULT_DEMO.wallet : "");
     if (first) {
       started.current = true;
       void run(first, demoParam);
     }
-  }, [initialWallet, demoParam, run]);
+  }, [first, demoParam, run]);
 
   const busy = state.kind === "loading";
   /** The address in the wallet panel is the one being analyzed. */
@@ -391,20 +393,6 @@ function Mark() {
   );
 }
 
-function LoadingView({ wallet, demo }: { wallet: string; demo: boolean }) {
-  return (
-    <Skeleton aria-live="polite" aria-busy="true">
-      <p className="label">Net hidden cost</p>
-      <span className="big" />
-      <p className="msg">
-        {demo
-          ? `Replaying the recorded run for ${short(wallet)}…`
-          : `Pulling swaps for ${short(wallet)}, then every other trade in the same pools (and, where needed, other pools) around each fill. Usually 10–40 seconds for an active wallet.`}
-      </p>
-    </Skeleton>
-  );
-}
-
 /**
  * Everything after the landing. One band holds the header for loading, error and finished reports, so the artwork in it
  * stays mounted (and its video keeps playing) when the visitor switches wallets.
@@ -450,14 +438,44 @@ function ReportPage({
     [filled],
   );
 
+  const loading = state.kind === "loading";
+  /** The skeleton stays under a report that replaces it, while that fades in. */
+  const [last, setLast] = useState(state);
+  const [leaving, setLeaving] = useState(false);
+  if (last !== state) {
+    setLast(state);
+    setLeaving(last.kind === "loading" && filled !== null);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(false), REPORT_FADE_MS + 60);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const skeleton = loading || leaving;
+
   return (
-    <>
+    <ReportStage>
       <Band className="report">
-        <Plates variant="report" open={!filled} />
+        <Plates variant="report" open={!filled} skeleton={loading} />
         {header}
         {selectedLine}
         <div className="wrap hero">
-          {state.kind === "loading" && <LoadingView wallet={state.wallet} demo={demo} />}
+          <div className="swap">
+            {skeleton && (
+              <HeroSkeleton
+                key="skeleton"
+                wallet={loading ? state.wallet : (filled?.wallet ?? "")}
+                demo={demo}
+                label={filled ? verdict(filled).headline : "Net hidden cost"}
+                leaving={leaving}
+              />
+            )}
+            {filled && (
+              <FadeIn key={filled.wallet}>
+                <ResultHero report={filled} costliest={costliest} inspected={selectedId} onInspect={inspect} />
+              </FadeIn>
+            )}
+          </div>
           {state.kind === "error" && (
             <Notice role="alert" className="on-hero">
               <b>Couldn&apos;t build the report.</b> {state.message}
@@ -480,28 +498,24 @@ function ReportPage({
               </a>
             </Notice>
           )}
-          {filled && (
-            <ResultHero
-              key={filled.wallet}
-              report={filled}
-              costliest={costliest}
-              inspected={selectedId}
-              onInspect={inspect}
-            />
-          )}
         </div>
       </Band>
-      {filled && (
-        <ReportDetails
-          key={filled.wallet}
-          report={filled}
-          selectedId={selectedId}
-          focusKey={current?.focusKey ?? 0}
-          onSelect={select}
-          onInspect={inspect}
-        />
-      )}
-    </>
+      <div className="swap">
+        {skeleton && <DetailsSkeleton key="skeleton" leaving={leaving} />}
+        {filled && (
+          <FadeIn key={filled.wallet}>
+            <ReportDetails
+              report={filled}
+              selectedId={selectedId}
+              focusKey={current?.focusKey ?? 0}
+              onSelect={select}
+              onInspect={inspect}
+            />
+          </FadeIn>
+        )}
+      </div>
+      {skeleton && <Sweep leaving={leaving} />}
+    </ReportStage>
   );
 }
 
@@ -599,6 +613,25 @@ function ReportDetails({
 
 /* ---------- styles ---------- */
 
+/** Holds the report and the skeleton it replaces, one over the other. */
+const ReportStage = styled.div`
+  position: relative;
+  isolation: isolate;
+  .swap {
+    position: relative;
+  }
+`;
+
+const fade = keyframes`
+  from { opacity: 0; }
+`;
+
+/** The report, fading in over its skeleton. Opacity only: everything is already where it belongs. */
+const FadeIn = styled.div`
+  position: relative;
+  animation: ${fade} ${REPORT_FADE_MS}ms linear;
+`;
+
 /** Full-bleed aubergine: the landing hero, or the report's result band. */
 const Band = styled.div`
   position: relative;
@@ -616,6 +649,10 @@ const Band = styled.div`
   }
   &.landing > .wrap {
     width: 100%;
+  }
+  /* Above the skeleton's sweep of light. */
+  &.report > header {
+    z-index: 3;
   }
   &.report .hero {
     padding-top: clamp(18px, 2.4vw, 30px);
@@ -1068,12 +1105,6 @@ const Form = styled.form`
   }
 `;
 
-/** The chart on its own near-black canvas, full bleed. */
-const ChartBand = styled.section`
-  background: var(--night);
-  padding: clamp(28px, 3vw, 40px) 0 clamp(36px, 4vw, 56px);
-`;
-
 const SectionFoot = styled.div`
   display: flex;
   justify-content: flex-end;
@@ -1107,44 +1138,6 @@ const Notice = styled.div`
   }
   &[role="alert"] {
     border-left: 3px solid var(--accent);
-  }
-`;
-
-const shimmer = keyframes`
-  from { opacity: .35; }
-  to { opacity: .8; }
-`;
-
-const Skeleton = styled.div`
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  .label {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(26px, 1.6vw + 16px, 42px);
-    font-weight: 800;
-    letter-spacing: -0.035em;
-    line-height: 1;
-  }
-  .big {
-    display: block;
-    width: min(560px, 80vw);
-    height: clamp(72px, 10vw, 160px);
-    background: rgb(var(--ink-rgb) / 0.18);
-    animation: ${shimmer} 900ms ease-in-out infinite alternate;
-  }
-  .msg {
-    margin: 0;
-    max-width: 60ch;
-    font-size: 15px;
-    color: var(--on-hero-2);
-  }
-  /* As tall as the finished report's summary column (Receipt.tsx .facts), so the artwork, which sits on the band's
-     bottom edge, doesn't hop while switching wallets. */
-  @media (min-width: 1100px) {
-    min-height: 259px;
-    align-content: start;
   }
 `;
 

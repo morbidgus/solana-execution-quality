@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, usd } from "@/lib/format";
@@ -52,15 +52,20 @@ export const GAP_BREAK_SECONDS = 3600;
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
-  useEffect(() => {
+  // Measured before the first paint, so the chart never shows up a frame late and pushes its legend down.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    setW(Math.round(el.getBoundingClientRect().width));
     const ro = new ResizeObserver(([e]) => setW(Math.round(e!.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
   return [ref, w] as const;
 }
+
+export const INTRO =
+  "One mark per swap leg. The bright line is the benchmark: what other traders paid in the same pool at that moment. Marks above it executed worse, marks below it better.";
 
 const hhmm = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16);
 
@@ -313,8 +318,7 @@ export function FillPlot({
           <span className={`bar${selected ? " on" : ""}`} aria-hidden />
           {!selected && (
             <p className="intro">
-              One mark per swap leg. The bright line is the benchmark: what other traders paid in the same pool at that
-              moment. Marks above it executed worse, marks below it better.
+              {INTRO}
             </p>
           )}
         </header>
@@ -675,7 +679,7 @@ const appear = keyframes`
  * Title rail on the left (with the selected trade's details under it), plot and legend on the right. On narrower
  * screens the two columns dissolve into one sequence: title, plot, details, legend.
  */
-const Figure = styled.div`
+export const Figure = styled.div`
   display: grid;
   grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
   column-gap: clamp(28px, 3.4vw, 56px);
@@ -748,7 +752,7 @@ const Figure = styled.div`
   }
 `;
 
-const Plot = styled.div`
+export const Plot = styled.div`
   position: relative;
   min-height: 300px;
   &:focus {
@@ -929,7 +933,7 @@ const TipBox = styled.div`
 `;
 
 /** Legend cards (one per status; the set-aside card is the show/hide switch), then the reference mix. */
-const Series = styled.div`
+export const Series = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 8px;
@@ -1027,7 +1031,7 @@ const Series = styled.div`
   }
 `;
 
-const Legend = styled.div`
+export const Legend = styled.div`
   margin-top: 18px;
   font-size: 13px;
   color: var(--ink-2);
