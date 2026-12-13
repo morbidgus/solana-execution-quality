@@ -1,3 +1,4 @@
+import { SOLANA_ADDRESS } from "./address";
 import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { byDex, byToken, overTime, risk, totals } from "./engine/aggregate";
 import { minuteOf, WINDOW_SECONDS } from "./engine/reference";
@@ -27,8 +28,6 @@ const NET = "/onchain/networks/solana";
 const MAX_MERGED_SPAN = 300; // seconds; keep one window small enough to page through
 const POOLS_PER_MULTI = 30;
 const OHLCV_LIMIT = 1000;
-
-export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeOptions): Promise<Report> {
   if (!SOLANA_ADDRESS.test(wallet)) throw new InputError("That doesn't look like a Solana wallet address.");

@@ -4,6 +4,7 @@ import styled, { keyframes } from "styled-components";
 import { short } from "@/lib/format";
 import { costliestMeasured } from "./inspect";
 import type { MeasuredFill, Report, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
+import { SOLANA_ADDRESS } from "@/lib/address";
 import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
 import type { ReportPayload } from "@/lib/tokens";
 import { Plates } from "./Art";
@@ -28,6 +29,7 @@ const EXPLORE = DEMO_WALLETS.find((d) => d.short === "Launch-stage") ?? DEFAULT_
 
 export function App({ initialWallet, demo: demoParam }: { initialWallet: string; demo: boolean }) {
   const [wallet, setWallet] = useState(initialWallet);
+  const [walletError, setWalletError] = useState<string | null>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [active, setActive] = useState(initialWallet);
   /** Offline (recorded) mode. Starts from ?demo=1; "Explore demo" switches it on without a page load. */
@@ -82,29 +84,48 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   const activeDemo = DEMO_WALLETS.find((d) => d.wallet === active);
   const exploreDemo = () => void run(EXPLORE.wallet, true);
 
-  const walletForm = (id: string, label: string) => (
-    <Form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run(wallet);
-      }}
-    >
-      <label htmlFor={id}>{label}</label>
-      <div className="row">
-        <input
-          id={id}
-          value={wallet}
-          onChange={(e) => setWallet(e.target.value)}
-          placeholder="Solana wallet address"
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <button type="submit" disabled={busy || !wallet.trim()}>
-          {busy ? "Analyzing…" : "Analyze wallet"}
-        </button>
-      </div>
-    </Form>
-  );
+  /** The landing form checks the address shape before leaving the hero, so a typo is fixed in place. */
+  const walletForm = (id: string, label: string, validate = false) => {
+    const invalid = validate && walletError !== null;
+    return (
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (validate && !SOLANA_ADDRESS.test(wallet.trim())) {
+            setWalletError("That doesn't look like a Solana wallet address. Check it and try again.");
+            document.getElementById(id)?.focus();
+            return;
+          }
+          void run(wallet);
+        }}
+      >
+        <label htmlFor={id}>{label}</label>
+        <div className="row">
+          <input
+            id={id}
+            value={wallet}
+            onChange={(e) => {
+              setWallet(e.target.value);
+              if (walletError) setWalletError(null);
+            }}
+            placeholder="Solana wallet address"
+            spellCheck={false}
+            autoComplete="off"
+            aria-invalid={invalid || undefined}
+            aria-describedby={validate ? `${id}-error` : undefined}
+          />
+          <button type="submit" disabled={busy || !wallet.trim()}>
+            {busy ? "Analyzing…" : "Analyze wallet"}
+          </button>
+        </div>
+        {validate && (
+          <p id={`${id}-error`} className="error" aria-live="polite">
+            {walletError}
+          </p>
+        )}
+      </Form>
+    );
+  };
 
   const header = (
     <Bar className="wrap" aria-label="Report controls">
@@ -238,7 +259,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             <div className="or" aria-hidden>
               or
             </div>
-            {walletForm("wallet-landing", "Analyze your own wallet")}
+            {walletForm("wallet-landing", "Analyze your own wallet", true)}
           </div>
           {state.kind === "error" && (
             <Notice role="alert" className="on-hero">
@@ -674,31 +695,52 @@ const Landing = styled.section`
     line-height: 1.5;
     color: var(--on-hero-2);
   }
+  /* Desktop: three rows on one grid. Row 1 labels the wallet field; row 2 holds the three controls at one
+     shared height; row 3 holds the demo hint and the wallet validation message, which can wrap freely. */
   .actions {
+    --control-h: 52px;
     margin-top: 36px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 16px 22px;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 420px);
+    grid-template-rows: auto var(--control-h) auto;
+    column-gap: 22px;
+    row-gap: 8px;
+    justify-content: start;
+    align-items: start;
   }
   .demo {
+    grid-column: 1;
+    grid-row: 2 / 4;
     display: grid;
-    gap: 8px;
+    grid-template-rows: subgrid;
+    justify-items: start;
   }
+  /* The hint wraps to the button's width rather than widening its column, so "or" stays centered between
+     the controls. */
   .hint {
+    contain: inline-size;
+    justify-self: stretch;
+    line-height: 1.45;
     font-size: 13px;
     color: var(--on-hero-2);
   }
   .or {
+    grid-column: 2;
+    grid-row: 2;
     align-self: center;
-    margin-bottom: 18px;
     font-size: 14px;
+    line-height: 1;
     color: var(--on-hero-2);
   }
   form {
-    flex: 0 1 420px;
+    grid-column: 3;
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
     min-width: 0;
-    padding-bottom: 25px;
+  }
+  form label {
+    margin-bottom: 0;
   }
   @media (max-width: 899px) {
     justify-content: flex-end;
@@ -707,17 +749,28 @@ const Landing = styled.section`
       font-size: 16px;
       margin-top: 20px;
     }
+    /* Narrow: the demo and its hint first, then the labeled wallet form, each a full-width block. */
     .actions {
-      flex-direction: column;
-      align-items: stretch;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      row-gap: 28px;
       margin-top: 28px;
+    }
+    .demo,
+    form {
+      grid-column: 1;
+      grid-row: auto;
+      grid-template-rows: none;
+      row-gap: 8px;
+    }
+    .demo {
+      justify-items: stretch;
+    }
+    .hint {
+      contain: none;
     }
     .or {
       display: none;
-    }
-    form {
-      flex: none;
-      padding-bottom: 0;
     }
   }
 `;
@@ -727,8 +780,8 @@ const DemoButton = styled.button`
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 60px;
-  padding: 0 26px 0 28px;
+  height: var(--control-h, 52px);
+  padding: 0 24px 0 26px;
   border: 0;
   border-radius: 0;
   background: var(--accent);
@@ -779,7 +832,7 @@ const Form = styled.form`
   input {
     flex: 1;
     min-width: 0;
-    height: 52px;
+    height: var(--control-h, 52px);
     background: rgb(var(--ink-rgb) / 0.1);
     border: 1px solid rgb(var(--ink-rgb) / 0.4);
     border-right: 0;
@@ -800,8 +853,26 @@ const Form = styled.form`
     border-color: var(--ink);
     background: rgb(var(--ink-rgb) / 0.16);
   }
+  input[aria-invalid="true"] {
+    border-color: var(--accent);
+  }
+  .error {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .error:not(:empty)::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 8px;
+    vertical-align: 2px;
+    background: var(--accent);
+  }
   button {
-    height: 52px;
+    height: var(--control-h, 52px);
     padding: 0 20px;
     border: 1px solid var(--ink);
     border-radius: 0;
