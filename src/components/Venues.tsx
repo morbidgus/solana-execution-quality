@@ -1,6 +1,7 @@
 "use client";
 import styled from "styled-components";
 import { bps, short, usd } from "@/lib/format";
+import { VENUE_MIN_GAP_BPS } from "@/lib/engine/reference";
 import type { VenuePool, VenueReport, VenueSkipReason } from "@/lib/engine/types";
 import { plural, share } from "./inspect";
 import { Attribution, TokenLogo } from "./shared";
@@ -12,7 +13,7 @@ const SKIP_LABEL: Record<VenueSkipReason, string> = {
   "cross-pool-reference": "priced from other pools already",
   "request-cap": "over the request cap",
   "fetch-failed": "market data failed to load",
-  "no-other-pool": "no other pool with enough trades",
+  "no-other-pool": "no other pool that traded your size",
   "no-quote-conversion": "quote token unpriced",
   "fast-market": "fast market across pools",
 };
@@ -27,7 +28,7 @@ const Pool = ({ pool }: { pool: VenuePool }) => (
 );
 
 /**
- * Venue cost per token: the pool used against the best other pool in the same minute. Hindsight, and apart from net
+ * Venue cost per token: the pool used against the best other pool it could have used in the same minute. Hindsight, and apart from net
  * cost. Explicit table roles, because phones re-lay the rows as grids and would otherwise lose the semantics.
  */
 export function BetterVenues({ venue }: { venue: VenueReport }) {
@@ -35,6 +36,14 @@ export function BetterVenues({ venue }: { venue: VenueReport }) {
   const skipped = (Object.keys(SKIP_LABEL) as VenueSkipReason[]).filter((k) => venue.skipped[k].fills > 0);
   return (
     <Wrap>
+      {venue.evaluated > 0 && (
+        <p className="count num">
+          <b>
+            Materially better on {venue.better} of {plural(venue.evaluated, "evaluated fill")}
+          </b>{" "}
+          <span>Gaps of {VENUE_MIN_GAP_BPS} bps or less are within noise and cost $0.</span>
+        </p>
+      )}
       {venue.byToken.length > 0 ? (
         <table role="table">
           <thead role="rowgroup">
@@ -49,7 +58,7 @@ export function BetterVenues({ venue }: { venue: VenueReport }) {
                 Best pool
               </th>
               <th role="columnheader" scope="col" className="n c-share">
-                Better elsewhere
+                Materially better
               </th>
               <th role="columnheader" scope="col" className="n c-gap">
                 Avg gap
@@ -87,11 +96,11 @@ export function BetterVenues({ venue }: { venue: VenueReport }) {
                       )}
                     </>
                   ) : (
-                    <span className="own">The pool used</span>
+                    <span className="own">None materially better</span>
                   )}
                 </td>
                 <td role="cell" className="n shr">
-                  <span className="lbl">Better elsewhere</span>
+                  <span className="lbl">Materially better</span>
                   <span className="num">{share(t.better / t.evaluated)}</span>
                   <span className="sub num">
                     {t.better} of {plural(t.evaluated, "fill")}
@@ -130,7 +139,17 @@ export function BetterVenues({ venue }: { venue: VenueReport }) {
 }
 
 const Wrap = styled.div`
-  margin-top: 18px;
+  margin-top: 10px;
+  .count {
+    margin: 0 0 18px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .count b {
+    margin-right: 8px;
+    font-weight: 600;
+    color: var(--ink);
+  }
   table {
     width: 100%;
     table-layout: fixed;

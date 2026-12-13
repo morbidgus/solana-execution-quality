@@ -92,6 +92,7 @@ export function toTokenTrade(a: CgWalletTradeAttributes, token: string): TokenTr
     trader: a.tx_from_address,
     pool: a.pool_address,
     tokenUsd: vol / amount,
+    volumeUsd: vol,
     otherAddress,
     otherUsd,
     anomalous: a.is_anomalous,

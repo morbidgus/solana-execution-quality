@@ -1,7 +1,7 @@
 {
   "wallet": "6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo",
   "now": 1796959877,
-  "calls": 98,
+  "calls": 97,
   "index": {
     "/onchain/networks/solana/wallets/6kD1by4DuFkkLvFmBDW4fiDqgD513dZmJsJ3X6zTkTRo/trades": "fa6f147cc1be8ada.json",
     "/onchain/networks/solana/pools/multi/AfoA6WEkkEnNzaxWe3dbGLSD1M8cFhWTCTkiBTNGdz7m,Ph2aw6fSKja9MT39L27gwJcZi3F8hZL4xMnuVh36h8a,7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49,6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d,AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg,8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu,zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX,G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU,BwNJma5cJzn9jobrsc4d7UuWHekjai1B7oUdRzRnVqAM,7DyH4hFA9KY2Uf3ZC2fUGP9ATsLqAEq3pUpyJPA2Mjft,5BQCndqT4ZHv4PDqVX4kXD2rZNLfDb64akKd1ATrVwsz,HyKbc1vUxNL9xJC2Q44qdGiuKC1Ey95KNdokfHivrFnZ,BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW,23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT,4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw?include=base_token,quote_token,dex": "65954ff1f72a0070.json",

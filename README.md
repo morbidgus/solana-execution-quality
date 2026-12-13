@@ -103,16 +103,25 @@ own section, "Better venues".
   same base token within ±60s: the lowest for buys, the highest for sells. Each other pool's reference is the median of
   other traders' trades (≥ 3 per pool), converted into the fill's quote token with that token's median USD price in the
   window, as in tier 3. If the own pool is best, venue cost is 0.
+- **Which pools count.** A better venue must be one you could actually have used:
+  1. It trades the token against **SOL, USDC or USDT** (`VENUE_QUOTE_TOKENS`). Other pairs depend on the USD price of a
+     token that may hardly trade, and when that price is wrong the pool only looks better.
+  2. Other traders moved **at least the fill's size** through it within the ±60s. Three one-dollar trades don't show that
+     a $2,000 order would have got that price.
+- **Small gaps are noise.** Picking the best of several pools always finds one slightly better by chance. Venue cost
+  counts only when the best eligible pool beats the own pool by **more than 25 bps** (`VENUE_MIN_GAP_BPS`); up to that it
+  is 0. Above it the whole gap counts. The report says on how many evaluated fills another pool was materially better.
+- **SOL fills aren't evaluated.** SOL trades 100+ times a second, so loading ±60s of every SOL pool would take hundreds of
+  requests.
 - **Not evaluated** (counted and shown, never zero): unmeasured and set-aside fills, fills priced by tier 3, no other
-  pool with ≥ 3 trades, no price for the quote token, and fast markets (other pools' prices spread > 5 %, the same rule
+  pool that meets the rules above, no price for the quote token, and fast markets (other pools' prices spread > 5 %, the same rule
   as above).
 - **Cap.** At most 40 extra requests per report (`VENUE_MAX_REQUESTS`). Overlapping ±60s windows of a token are merged
-  and already loaded trades are reused. Fills whose full ±60s doesn't fit are not evaluated; very busy tokens (SOL trades
-  100+ times a second) never fit.
+  and already loaded trades are reused. Fills whose full ±60s doesn't fit are not evaluated.
 - **Why it is separate.** Execution cost compares your price with your pool's market, while venue cost compares two
   pools' markets and is only knowable in hindsight, so adding them would mix how a trade was filled with where it was sent.
-- **Not a quote.** Pool size isn't checked. A tiny pool, or one paired with a token CoinGecko misprices, can look best at
-  a price nobody could have traded at size (see `docs/data-notes.md`).
+- **Not a quote.** A pool that traded the fill's size over two minutes could still have moved its price on one order that
+  big.
 
 Limits: at most the 150 most recent legs, 4 pages per same-pool window, 60 requests for the cross-pool tier and 40
 for venue cost per report. Notes in the report say when any limit was hit.

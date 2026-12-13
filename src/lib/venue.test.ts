@@ -151,16 +151,23 @@ describe.each(["demo-6kD1", "demo-76xX", "demo-Ctd7"])("recorded run %s", (dir) 
   });
 });
 
-it("venue cost checked by hand (Python, from the raw recorded responses): STONK/SOL Meteora sell at 2026-12-11T03:04:53Z", async () => {
-  const report = await replay("demo-76xX");
-  const f = report.fills.find((x) => x.txHash.startsWith("2CvkJpRL"))!;
+it("venue cost checked by hand (Python, from the raw recorded responses): STONK/SOL Orca buy at 2026-12-09T23:53:25Z", async () => {
+  const report = await replay("demo-6kD1");
+  const f = report.fills.find((x) => x.txHash.startsWith("4ip9yccT") && x.pool.name === "STONK / SOL")!;
   const r = report.venue.results.find((x) => x.fillId === f.id)!;
   if (r.status !== "evaluated") throw new Error("not evaluated");
-  expect(r.best).toMatchObject({ pool: "EKPjNvowpSFPaZcroeUcgAPtdUTZZrP3v8sCKKyfpe5x", trades: 14 });
-  expect(r.poolsCompared).toBe(36);
-  expect(r.ownPrice).toBeCloseTo(0.0009751328936975069, 15);
-  expect(r.quoteUsd).toBeCloseTo(57.69260693577948, 9);
-  expect(r.best.price).toBeCloseTo(0.0009777480645770129, 15);
-  expect(r.gapBps).toBeCloseTo(26.74687861067052, 6);
-  expect(r.costUsd).toBeCloseTo(6.042084559093253, 6);
+  expect(r.best).toMatchObject({ pool: "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX", trades: 142 });
+  expect(r.best.volumeUsd).toBeCloseTo(3134.480381190535, 6);
+  expect(r.poolsCompared).toBe(1);
+  expect(r.ownPrice).toBeCloseTo(0.0010827589646669415, 15);
+  expect(r.quoteUsd).toBeCloseTo(62.48, 9);
+  expect(r.best.price).toBeCloseTo(0.0010759044422045698, 15);
+  expect(r.gapBps).toBeCloseTo(63.70939828379657, 6);
+  expect(r.costUsd).toBeCloseTo(18.142141115637845, 6);
+});
+
+it("the demo fill once 'beaten' by a dust pool has no pool it could have used", async () => {
+  const report = await replay("demo-76xX");
+  const f = report.fills.find((x) => x.txHash.startsWith("2CvkJpRL"))!;
+  expect(report.venue.results.find((x) => x.fillId === f.id)).toMatchObject({ reason: "no-other-pool" });
 });

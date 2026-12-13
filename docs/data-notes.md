@@ -79,6 +79,7 @@ as zero by construction. Instead the engine:
 - **Exotic quote tokens.** The "both sides equal `volume_in_usd`" rule above doesn't hold for every pool. In STONK / VCF
   (`86atKC…`) `volume_in_usd` follows VCF's USD price and gives STONK = $0.0572, while the same trades'
   `price_to_in_usd` says $0.0679, the price in every liquid pool: a false 16 % discount.
+- Venue cost therefore only compares pools quoted in SOL / USDC / USDT that traded at least the fill's size.
 - **Density.** SOL fills a 100-trade page in under a second, so ±60s would take hundreds of pages. STONK: 5–90 s per page.
 
 ## Minute OHLCV: `/pools/{pool}/ohlcv/minute`

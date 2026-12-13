@@ -9,6 +9,8 @@ import {
   relativeSpread,
   tokenTradesNear,
   VENUE_MAX_REQUESTS,
+  VENUE_MIN_GAP_BPS,
+  VENUE_QUOTE_TOKENS,
   VOLATILE_SPREAD,
   WINDOW_SECONDS,
 } from "./reference";
@@ -18,6 +20,7 @@ import type {
   Interval,
   MeasuredFill,
   TokenMarket,
+  TokenTrade,
   VenuePool,
   VenueReport,
   VenueResult,
@@ -52,8 +55,40 @@ export function mergeIntervals(xs: Interval[]): Interval[] {
   return out;
 }
 
+interface PoolStats {
+  pool: string;
+  tokenUsd: number; // median
+  trades: number;
+  volumeUsd: number;
+}
+
 /**
- * One fill against every other pool that traded its base token within ±60s.
+ * The other pools the fill could really have used, from other traders' trades in its window. Each needs
+ * MIN_REFERENCE_TRADES, a SOL / USDC / USDT pair (other quote tokens' USD prices can be far off), and at least the
+ * fill's size traded (a pool of dust trades says nothing about a real order).
+ */
+export function eligiblePools(fill: { notionalUsd: number }, peers: TokenTrade[]): PoolStats[] {
+  const byPool = new Map<string, TokenTrade[]>();
+  for (const t of peers) {
+    if (!VENUE_QUOTE_TOKENS.has(t.otherAddress)) continue;
+    const l = byPool.get(t.pool);
+    if (l) l.push(t);
+    else byPool.set(t.pool, [t]);
+  }
+  return [...byPool]
+    .filter(([, ts]) => ts.length >= MIN_REFERENCE_TRADES)
+    .map(([pool, ts]) => ({
+      pool,
+      tokenUsd: median(ts.map((t) => t.tokenUsd)),
+      trades: ts.length,
+      volumeUsd: ts.reduce((s, t) => s + (t.volumeUsd ?? 0), 0),
+    }))
+    .filter((p) => p.volumeUsd >= fill.notionalUsd);
+}
+
+/**
+ * One fill against every other pool it could have used within ±60s. The best one counts only when it beats the own
+ * pool by more than VENUE_MIN_GAP_BPS.
  * `uncovered` is the reason given when the market data doesn't hold the fill's whole window.
  */
 export function venueOf(
@@ -71,13 +106,7 @@ export function venueOf(
 
   const near = tokenTradesNear(f, market.trades, WINDOW_SECONDS);
   const peers = otherPoolPeers(f, near);
-  const byPool = new Map<string, number[]>();
-  for (const t of peers) {
-    const l = byPool.get(t.pool);
-    if (l) l.push(t.tokenUsd);
-    else byPool.set(t.pool, [t.tokenUsd]);
-  }
-  const pools = [...byPool].filter(([, xs]) => xs.length >= MIN_REFERENCE_TRADES);
+  const pools = eligiblePools(f, peers);
   if (pools.length === 0) return skip("no-other-pool");
 
   const quoteObs = quoteUsdPrices(f, near);
@@ -87,16 +116,17 @@ export function venueOf(
   const quoteUsd = median(quoteObs);
   const sign = f.side === "buy" ? 1 : -1; // buys want the lowest price, sells the highest
   const best = pools
-    .map(([pool, xs]) => ({ pool, price: median(xs) / quoteUsd, trades: xs.length }))
+    .map((p) => ({ pool: p.pool, price: p.tokenUsd / quoteUsd, trades: p.trades, volumeUsd: p.volumeUsd }))
     // Ties: the pool with more trades, then the address, so the result doesn't depend on fetch order.
     .reduce((a, b) =>
       (sign * (a.price - b.price) || b.trades - a.trades || (b.pool < a.pool ? 1 : -1)) > 0 ? b : a,
     );
 
   const ownPrice = f.reference.price;
-  const better = sign * (ownPrice - best.price) > 0;
   // Same formula as execution cost, with the own pool's reference in the place of the fill's price.
-  const gap = better ? slippage({ ...f, execPrice: ownPrice }, best.price) : { slippageBps: 0, costUsd: 0 };
+  const raw = slippage({ ...f, execPrice: ownPrice }, best.price);
+  const better = raw.slippageBps > VENUE_MIN_GAP_BPS;
+  const gap = better ? raw : { slippageBps: 0, costUsd: 0 };
   return {
     fillId: f.id,
     status: "evaluated",
@@ -104,6 +134,7 @@ export function venueOf(
     best,
     poolsCompared: pools.length,
     quoteUsd,
+    rawGapBps: raw.slippageBps,
     better,
     gapBps: gap.slippageBps,
     costUsd: gap.costUsd,

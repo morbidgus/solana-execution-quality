@@ -512,8 +512,8 @@ function ReportDetails({
           <header className="stack">
             <h2 id="venues-title">Better venues</h2>
             <p className="lede">
-              The best other pool&apos;s median price in the same minute, in hindsight. Not part of net cost, and not a
-              quote: it doesn&apos;t show whether that pool could have filled your size.{" "}
+              How much better the best other pool was in the same minute, among pools that traded at least your size. In
+              hindsight, and not part of net cost.{" "}
               <a href="#methodology" onClick={() => openMethodology("venue")}>
                 How it works
               </a>

@@ -21,6 +21,7 @@ import {
   RISK_MIN_FILLS,
   RISK_MIN_MEASURED_USD,
   VENUE_MAX_REQUESTS,
+  VENUE_MIN_GAP_BPS,
   VOLATILE_SPREAD,
   WINDOW_SECONDS,
 } from "@/lib/engine/reference";
@@ -652,6 +653,25 @@ function VenueTopic() {
           </tr>
         </tbody>
       </table>
+      <h4>When another pool counts</h4>
+      <ul className="plain">
+        <li>
+          <b>It trades against SOL, USDC or USDT.</b> Other pairs need the USD price of a token that may hardly trade, and
+          when that price is wrong the pool looks cheap or dear without being either.
+        </li>
+        <li>
+          <b>It traded at least your size</b> within {PEER_WINDOW}. A better venue must be one you could actually have
+          used: three one-dollar trades don&apos;t show that a $2,000 order would have got that price.
+        </li>
+        <li>
+          <b>It beat your pool by more than {VENUE_MIN_GAP_BPS} bps.</b> Pick the best of several pools and one is always
+          slightly better by chance. Smaller gaps are treated as noise and cost $0; above the margin the whole gap counts.
+        </li>
+      </ul>
+      <p className="note">
+        <b>SOL fills are not evaluated.</b> SOL trades so often (100+ swaps a second) that loading every pool&apos;s trades
+        for {PEER_WINDOW} would take hundreds of requests, and a report spends at most {VENUE_MAX_REQUESTS} on this.
+      </p>
       <p className="note">
         It is kept apart from execution cost because it compares two pools&apos; prices, not your price with the market:
         adding them would mix how well a trade was filled with where it was sent, which is only clear in hindsight.
@@ -666,16 +686,16 @@ function VenueTopic() {
           </li>
           <li>
             <b>Not evaluated</b>: unmeasured and set-aside fills, fills priced from other pools already, fills with no
-            other pool to compare or no price for the quote token, and fast markets, where the other pools&apos; prices
+            other pool that meets the first two rules or no price for the quote token, and fast markets, where the other pools&apos; prices
             spread more than {pct(VOLATILE_SPREAD)}. They are counted under the table, never shown as zero.
           </li>
           <li>
-            <b>Request cap</b>: at most {VENUE_MAX_REQUESTS} extra CoinGecko requests per report. Very busy tokens such
-            as SOL don&apos;t fit, so those fills are not evaluated.
+            <b>Request cap</b>: at most {VENUE_MAX_REQUESTS} extra CoinGecko requests per report. Fills of any token
+            whose full window doesn&apos;t fit are not evaluated.
           </li>
           <li>
-            <b>Not a quote</b>: pool size isn&apos;t checked. A small pool with a few tiny trades, or one paired with a
-            token whose USD price is off, can look best at a price it couldn&apos;t have given you.
+            <b>Not a quote</b>: a pool that traded your size over two minutes could still have moved its price on a single
+            order that big.
           </li>
         </ul>
       </More>
@@ -1023,6 +1043,25 @@ const Body = styled.div`
   }
   .cond .name {
     width: 30%;
+  }
+  h4 {
+    margin: 26px 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .plain {
+    margin: 0;
+    padding-left: 18px;
+    max-width: 75ch;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .plain li + li {
+    margin-top: 8px;
+  }
+  .plain b {
+    color: var(--ink);
+    font-weight: 600;
   }
   .note {
     margin: 12px 0 0;

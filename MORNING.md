@@ -1,46 +1,46 @@
 # Morning report: session 7 (2026-12-13)
 
-**Venue cost in hindsight** is built on branch **`venue-cost`**, committed, **not merged or pushed**. 104 tests pass (the 76
-existing ones unmodified, 28 new), types check, `next build` passes.
+**Venue cost in hindsight** is built on branch **`venue-cost`**, committed, **not merged or pushed**. 111 tests pass (the 76 existing ones unmodified), types check,
+`next build` passes.
 
-## Decide before merging: the number is mostly noise under the current definition
-
-| Wallet | Net hidden cost (unchanged) | Venue cost | Evaluated | Another pool better | Requests |
+| Wallet | Net hidden cost (unchanged) | Venue cost | Evaluated | Materially better | Requests |
 |---|---|---|---|---|---|
-| 6kD1 | $96.15 | **$7,154.80** | 54 of 82 | 52 | 35 |
-| 76xX | $239 | **$375.87** | 47 of 85 | 46 | 26 |
-| Ctd7 | $32.99 | **$20.82** | 35 of 150 | 35 | 35 |
+| 6kD1 | $96.15 | **$119.51** | 34 of 82 | 17 | 34 |
+| 76xX | $239 | **$0.00** | 35 of 85 | 0 | 25 |
+| Ctd7 | $32.99 | **$4.06** | 34 of 150 | 1 | 35 |
 
-$7,126 of 6kD1's figure is STONK, mostly against one STONK / VCF pool whose trades are about $0.10–$1.50 each, in a token
-CoinGecko misprices by about 16 %. The code does what the definition says (an independent Python run gives the same three
-totals); the definition lets any pool with 3 trades be "best". The same data with a guard added (Python only, not built):
+## The three rules
 
-| Guard on the other pool | 6kD1 | 76xX | Ctd7 |
-|---|---|---|---|
-| None (as specified, built) | $7,154.80 | $375.87 | $20.82 |
-| Quoted in SOL / USDC / USDT | $587.33 | $71.05 | $11.98 |
-| Window volume ≥ the fill's size | $131.40 | $14.79 | $17.31 |
-| Both | $128.15 | $8.57 | $6.03 |
+The first version let any pool with 3 trades be "best" and showed $7,155 / $376 / $20.82, mostly dust pools and one
+mispriced quote token (STONK / VCF). Now another pool counts only if:
 
-Recommended: both. It means a pool only counts if it traded at least the fill's size that minute, at a price we can
-convert. It leaves 34 / 35 / 34 fills evaluated.
+1. it trades the token against SOL, USDC or USDT (`VENUE_QUOTE_TOKENS`);
+2. other traders moved at least the fill's size through it within the ±60s;
+3. it beats the own pool by more than 25 bps (`VENUE_MIN_GAP_BPS`). Up to that the cost is 0 ("within noise"); above it the
+   whole gap counts.
+
+A fill with no pool passing 1 and 2 is "not evaluated" (20 on 6kD1, 12 on 76xX, 2 on Ctd7), not 0.
+
+## Please check
+
+- All 17 materially better fills on 6kD1 are STONK buys from one 3-minute burst (Dec 9, 23:52–23:55 UTC), so the $119.51
+  describes one episode. The biggest one's own-pool reference rests on only 4 trades (the other pool's on 142).
+- SOL fills are never evaluated: ±60s of SOL is hundreds of pages. That is 11 fills on 6kD1 and 5 on 76xX. The
+  methodology panel and README say so.
 
 ## What changed
 
-- `src/lib/engine/venue.ts` (pure), the paging step in `src/lib/analyze.ts`, `VENUE_MAX_REQUESTS = 40` in `reference.ts`.
-  Three filters of the cross-pool tier were pulled into shared helpers; results are the same.
+- `src/lib/engine/venue.ts` (pure), the paging step in `src/lib/analyze.ts` (at most 40 requests), constants in
+  `reference.ts`. Three filters of the cross-pool tier were pulled into shared helpers; results are the same.
 - Everything in the three replayed reports except the new `venue` field is byte-identical to `main`.
-- **One fill checked by hand** (76xX, STONK/SOL Meteora sell, $2,248, tx `2CvkJpRL…`): Python 26.7469 bps / $6.0421,
-  engine 26.7469 bps / $6.0421. It is a test now.
-- **Live timing, Ctd7 (150 legs):** 18.7 s with venue cost (28 extra requests), 14.2 s without it in the same session.
-- Fixtures: venue responses added with `scripts/record-venue.ts`.
+- **Checked with independent Python** from the raw recorded responses: the three totals and counts match, and so does one fill
+  (6kD1, STONK/SOL Orca buy, $2,861, tx `4ip9yccT…`): 63.7094 bps / $18.1421 in both. It is a test now.
+- **Live timing, Ctd7 (150 legs):** 18.7 s with venue cost, 14.2 s without, measured before the three rules, which add no
+  trade requests.
 - UI: the line under Net hidden cost, the "Better venues" section, and a "Venue cost" methodology topic.
-
-## Good to know
-
-- SOL fills are never evaluated: ±60s of SOL is hundreds of pages. That is 11 fills on 6kD1 and 5 on 76xX.
-- `fixtures/*/report.snapshot.json` were already out of date on `main` (older engine) and nothing reads them, so they were
-  left alone.
+- Fixtures: venue responses added with `scripts/record-venue.ts`. One pool-names response per demo from the first version
+  is no longer requested and can be deleted. `fixtures/*/report.snapshot.json` were already out of date on `main` (older
+  engine) and nothing reads them, so they were left alone.
 
 ---
 

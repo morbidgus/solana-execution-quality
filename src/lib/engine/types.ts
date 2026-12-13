@@ -60,6 +60,8 @@ export interface TokenTrade {
   pool: string;
   /** USD per 1 token, from this trade's own amounts: volume_in_usd / token amount. */
   tokenUsd: number;
+  /** volume_in_usd. Only venue cost reads it (has the pool traded the fill's size?). */
+  volumeUsd?: number;
   /** USD price the API gave for the OTHER side of this trade, keyed by its mint. Used to price the fill's quote token. */
   otherAddress: string;
   otherUsd: number;
@@ -185,7 +187,7 @@ export type VenueSkipReason =
   | "cross-pool-reference" // the fill's own pool has no reference of its own
   | "request-cap" // ±60s of the token's trades didn't fit in VENUE_MAX_REQUESTS
   | "fetch-failed" // CoinGecko failed while loading the venue data
-  | "no-other-pool" // no other pool with enough trades in the window
+  | "no-other-pool" // no other pool the fill could have used: enough trades, a SOL/USDC/USDT pair, enough volume
   | "no-quote-conversion" // too few trades to price the fill's quote token in USD
   | "fast-market"; // other pools' prices spread more than VOLATILE_SPREAD
 
@@ -202,12 +204,14 @@ export type VenueResult = { fillId: string } & (
       status: "evaluated";
       /** The fill's own pool reference (quote per base): the same number execution cost is measured against. */
       ownPrice: number;
-      /** Best other pool for the fill's direction: its median price in the fill's quote, and trades behind it. */
-      best: { pool: string; price: number; trades: number };
-      /** Other pools with enough trades to compare. */
+      /** Best eligible other pool for the fill's direction: its median price in the fill's quote, and what is behind it. */
+      best: { pool: string; price: number; trades: number; volumeUsd: number };
+      /** Other pools the fill could have used (see eligiblePools). */
       poolsCompared: number;
       quoteUsd: number;
-      /** True when the other pool's price was better. When false, gapBps and costUsd are 0. */
+      /** How much better the best other pool was, whatever the size of the gap. Negative: the own pool was best. */
+      rawGapBps: number;
+      /** True when rawGapBps is above VENUE_MIN_GAP_BPS. When false, gapBps and costUsd are 0 (within noise). */
       better: boolean;
       gapBps: number;
       costUsd: number;
@@ -219,13 +223,13 @@ export interface VenueTokenRow {
   key: string; // mint
   label: string;
   evaluated: number;
-  /** Evaluated fills where another pool was better. */
+  /** Evaluated fills where another pool was materially better. */
   better: number;
   evaluatedNotionalUsd: number;
   costUsd: number;
-  /** costUsd / evaluatedNotionalUsd in bps (fills in the best pool count as 0). */
+  /** costUsd / evaluatedNotionalUsd in bps (fills without a materially better pool count as 0). */
   avgBps: number | null;
-  /** The used pool → better pool pair with the most venue cost, and how many such pairs there were. null: own pool always best. */
+  /** The used pool → better pool pair with the most venue cost, and how many such pairs there were. null: no pool materially better. */
   top: { used: VenuePool; best: VenuePool; fills: number; costUsd: number } | null;
   pairs: number;
   /** The pool with the most evaluated volume, for rows without a better pool. */

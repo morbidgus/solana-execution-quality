@@ -3,7 +3,8 @@ import type { Fill, FillResult, PoolInfo, Reference, TokenMarket, TokenTrade } f
 import { mergeIntervals, venueOf, venueReport } from "./venue";
 
 const BASE = { address: "BASE", symbol: "TKN", name: "Token" };
-const QUOTE = { address: "QUOTE", symbol: "SOL", name: "Solana" };
+const QUOTE = { address: "So11111111111111111111111111111111111111112", symbol: "SOL", name: "Solana" };
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const POOL: PoolInfo = { address: "own", name: "TKN / SOL", dexId: "orca", dexName: "Orca", base: BASE, quote: QUOTE };
 const TS = 10_000;
 const NOW = 20_000;
@@ -41,6 +42,7 @@ const trade = (pool: string, tokenUsd: number, over: Partial<TokenTrade> = {}): 
   trader: "other",
   pool,
   tokenUsd,
+  volumeUsd: 1000,
   otherAddress: QUOTE.address,
   otherUsd: 100,
   anomalous: false,
@@ -123,9 +125,59 @@ describe("best pool", () => {
   });
 });
 
+describe("a pool the fill could have used", () => {
+  it("only pools quoted in SOL, USDC or USDT count", () => {
+    const usdt = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+    const exotic = trades("exotic", [9.6, 9.6, 9.6], { otherAddress: "VCF", otherUsd: 0.00005 });
+    const r = evaluated(measured(), market(exotic, trades("A", [9.8, 9.8, 9.8], { otherAddress: usdt, otherUsd: 1 }), trades("B", [9.9, 9.9, 9.9])));
+    expect(r.best.pool).toBe("A");
+    expect(r.poolsCompared).toBe(2);
+    expect(reason(measured(), market(exotic))).toBe("no-other-pool");
+  });
+
+  it("the pool must have traded at least the fill's size in the window", () => {
+    const pool = (each: number) => market(trades("A", [9.8, 9.8, 9.8, 9.8], { volumeUsd: each }));
+    expect(reason(measured(), pool(249.99))).toBe("no-other-pool");
+    expect(evaluated(measured(), pool(250)).best).toMatchObject({ pool: "A", volumeUsd: 1000 });
+    // Excluded trades don't add to a pool's size.
+    const mine = trades("A", [9.8], { trader: "me", volumeUsd: 5000 });
+    expect(reason(measured(), market(trades("A", [9.8, 9.8, 9.8], { volumeUsd: 100 }), mine))).toBe("no-other-pool");
+  });
+
+  it("a small, better-priced pool gives way to the best one that is big enough", () => {
+    const r = evaluated(measured({ side: "sell" }), market(trades("dust", [10.3, 10.3, 10.3], { volumeUsd: 1 }), trades("A", [10.1, 10.1, 10.1])));
+    expect(r.best.pool).toBe("A");
+    expect(r.poolsCompared).toBe(1);
+  });
+});
+
+describe("materiality", () => {
+  /** Own reference so that a buy's best pool (0.1 SOL) is `gap` bps better. */
+  const at = (gap: number) => evaluated(measured({}, { price: 0.1 * (1 + gap / 1e4) }), market(trades("A", [10, 10, 10])));
+
+  it("a gap of 25 bps or less is within noise: evaluated, cost 0, real gap kept apart", () => {
+    const r = at(24.9);
+    expect(r).toMatchObject({ better: false, gapBps: 0, costUsd: 0 });
+    expect(r.rawGapBps).toBeCloseTo(24.9, 6);
+  });
+
+  it("above 25 bps the whole gap counts, not just the part above", () => {
+    const r = at(25.1);
+    expect(r.better).toBe(true);
+    expect(r.gapBps).toBeCloseTo(25.1, 6);
+    expect(r.costUsd).toBeCloseTo(2.51, 6);
+  });
+
+  it("applies to sells too", () => {
+    const sell = (usd: number) => evaluated(measured({ side: "sell" }), market(trades("A", [usd, usd, usd])));
+    expect(sell(10.02).better).toBe(false);
+    expect(sell(10.03).better).toBe(true);
+  });
+});
+
 describe("quote conversion", () => {
   it("converts with the median USD price of the fill's quote token, whatever the other pool is quoted in", () => {
-    const usdc = { otherAddress: "USDC", otherUsd: 1 };
+    const usdc = { otherAddress: USDC, otherUsd: 1 };
     const r = evaluated(
       measured(),
       market(
@@ -167,7 +219,7 @@ describe("not evaluated", () => {
   });
 
   it("fewer than 3 prices for the quote token", () => {
-    expect(reason(measured(), market(trades("A", [9.9, 9.9, 9.9], { otherAddress: "USDC", otherUsd: 1 })))).toBe(
+    expect(reason(measured(), market(trades("A", [9.9, 9.9, 9.9], { otherAddress: USDC, otherUsd: 1 })))).toBe(
       "no-quote-conversion",
     );
   });

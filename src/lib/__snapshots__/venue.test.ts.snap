@@ -2,21 +2,21 @@
 
 exports[`recorded run demo-6kD1 > venue numbers, with every fill evaluated or counted under a reason 1`] = `
 {
-  "better": 52,
+  "better": 17,
   "byToken": [
-    "STONK $7126.23 1294.8 bps, 40 of 41",
-    "USDT $24.97 38.2 bps, 3 of 3",
-    "SPYx $3.00 3.9 bps, 7 of 8",
-    "PUMP $0.59 11.9 bps, 2 of 2",
+    "STONK $119.51 35.1 bps, 17 of 29",
+    "SPYx $0.00 0.0 bps, 0 of 2",
+    "USDT $0.00 0.0 bps, 0 of 1",
+    "PUMP $0.00 0.0 bps, 0 of 2",
   ],
-  "costUsd": 7154.8,
-  "evaluated": 54,
-  "requests": 35,
+  "costUsd": 119.51,
+  "evaluated": 34,
+  "requests": 34,
   "skipped": {
     "cross-pool-reference": 11,
     "fast-market": 0,
     "fetch-failed": 0,
-    "no-other-pool": 0,
+    "no-other-pool": 20,
     "no-quote-conversion": 0,
     "request-cap": 11,
     "set-aside": 0,
@@ -27,20 +27,20 @@ exports[`recorded run demo-6kD1 > venue numbers, with every fill evaluated or co
 
 exports[`recorded run demo-76xX > venue numbers, with every fill evaluated or counted under a reason 1`] = `
 {
-  "better": 46,
+  "better": 0,
   "byToken": [
-    "STONK $358.30 164.2 bps, 36 of 37",
-    "USDT $12.39 18.8 bps, 5 of 5",
-    "SPYx $5.18 14.9 bps, 5 of 5",
+    "STONK $0.00 0.0 bps, 0 of 26",
+    "USDT $0.00 0.0 bps, 0 of 5",
+    "SPYx $0.00 0.0 bps, 0 of 4",
   ],
-  "costUsd": 375.87,
-  "evaluated": 47,
-  "requests": 26,
+  "costUsd": 0,
+  "evaluated": 35,
+  "requests": 25,
   "skipped": {
     "cross-pool-reference": 29,
     "fast-market": 0,
     "fetch-failed": 0,
-    "no-other-pool": 0,
+    "no-other-pool": 12,
     "no-quote-conversion": 0,
     "request-cap": 5,
     "set-aside": 0,
@@ -51,21 +51,20 @@ exports[`recorded run demo-76xX > venue numbers, with every fill evaluated or co
 
 exports[`recorded run demo-Ctd7 > venue numbers, with every fill evaluated or counted under a reason 1`] = `
 {
-  "better": 35,
+  "better": 1,
   "byToken": [
-    "FRONTIER $12.53 40.9 bps, 13 of 13",
-    "WBTC $5.34 21.6 bps, 7 of 7",
-    "bun $1.57 152.8 bps, 1 of 1",
-    "ANT $1.38 15.0 bps, 14 of 14",
+    "FRONTIER $4.06 13.3 bps, 1 of 13",
+    "WBTC $0.00 0.0 bps, 0 of 7",
+    "ANT $0.00 0.0 bps, 0 of 14",
   ],
-  "costUsd": 20.82,
-  "evaluated": 35,
+  "costUsd": 4.06,
+  "evaluated": 34,
   "requests": 35,
   "skipped": {
     "cross-pool-reference": 0,
     "fast-market": 0,
     "fetch-failed": 0,
-    "no-other-pool": 1,
+    "no-other-pool": 2,
     "no-quote-conversion": 0,
     "request-cap": 4,
     "set-aside": 110,

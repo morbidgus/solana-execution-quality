@@ -40,6 +40,17 @@ export const RISK_MIN_MEASURED_USD = 1000;
  * whose ±60s can't be fetched in full within it are "not evaluated".
  */
 export const VENUE_MAX_REQUESTS = 40;
+/**
+ * Venue cost: another pool must beat the fill's own pool by more than this to count. Picking the best of several pools
+ * always finds one slightly better by chance, so smaller gaps are noise and cost 0.
+ */
+export const VENUE_MIN_GAP_BPS = 25;
+/** Venue cost: only pools that trade the token against one of these count. Their USD prices are reliable. */
+export const VENUE_QUOTE_TOKENS: ReadonlySet<string> = new Set([
+  "So11111111111111111111111111111111111111112", // SOL
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+]);
 
 /** Interquartile range divided by the median (linear-interpolated quartiles). 0 for fewer than 2 values. */
 export function relativeSpread(xs: number[]): number {
