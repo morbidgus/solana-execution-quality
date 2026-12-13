@@ -17,6 +17,11 @@
     "capture": "tsx scripts/capture.ts"
   },
   "dependencies": {
+    "@solana/wallet-adapter-base": "0.9.28",
+    "@solana/wallet-standard-wallet-adapter-base": "1.1.7",
+    "@solana/web3.js": "1.99.0",
+    "@wallet-standard/app": "1.1.1",
+    "bs58": "6.0.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

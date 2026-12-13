@@ -15,6 +15,8 @@ import { ResultHero, Statement } from "./Receipt";
 import { Attribution, Section, TokenImages, stamp } from "./shared";
 import { CostBreakdown, ExcludedFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
+import { ConnectButton, ConnectStatus } from "./wallet/WalletConnect";
+import { useWalletConnect } from "./wallet/useWalletConnect";
 
 type State =
   | { kind: "idle" }
@@ -89,6 +91,13 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
     }
   }, [initialWallet, demoParam, run]);
 
+  /** A connected wallet always gets a live report, also from demo mode: only the example wallets are recorded. */
+  const analyzeLive = (address: string) => {
+    setWalletError(null);
+    void run(address, false);
+  };
+  const connection = useWalletConnect(analyzeLive);
+
   const busy = state.kind === "loading";
   const activeDemo = DEMO_WALLETS.find((d) => d.wallet === active);
   const exploreDemo = () => void run(EXPLORE.wallet, true);
@@ -101,6 +110,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
         onSubmit={(e) => {
           e.preventDefault();
           if (validate && !SOLANA_ADDRESS.test(wallet.trim())) {
+            connection.dismissNote();
             setWalletError("That doesn't look like a Solana wallet address. Check it and try again.");
             document.getElementById(id)?.focus();
             return;
@@ -116,6 +126,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             onChange={(e) => {
               setWallet(e.target.value);
               if (walletError) setWalletError(null);
+              connection.dismissNote();
             }}
             placeholder="Solana wallet address"
             spellCheck={false}
@@ -126,12 +137,18 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           <button type="submit" disabled={busy || !wallet.trim()}>
             {busy ? "Analyzing…" : "Analyze wallet"}
           </button>
+          <ConnectButton wallet={connection} disabled={busy} onStart={() => setWalletError(null)} />
         </div>
-        {validate && (
-          <p id={`${id}-error`} className="error" aria-live="polite">
-            {walletError}
-          </p>
-        )}
+        <div className="foot">
+          {validate && (
+            <p id={`${id}-error`} className="error" aria-live="polite">
+              {walletError}
+            </p>
+          )}
+          {!invalid && (
+            <ConnectStatus wallet={connection} active={active} disabled={busy} onAnalyze={analyzeLive} />
+          )}
+        </div>
       </Form>
     );
   };
@@ -215,7 +232,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           <p className="mode">
             {demo ? (
               <>
-                Offline demo: only the recorded wallets work here.{" "}
+                Offline demo: only the recorded wallets work here. Connecting a wallet switches to live mode.{" "}
                 <a
                   href="/"
                   onClick={(e) => {
@@ -653,6 +670,9 @@ const Bar = styled.header`
     padding: 8px 0 4px;
     margin-left: auto;
   }
+  .foot {
+    margin-top: 8px;
+  }
   .mode {
     margin: 8px 0 0;
     font-size: 13px;
@@ -748,7 +768,7 @@ const Landing = styled.section`
     --control-h: 52px;
     margin-top: 36px;
     display: grid;
-    grid-template-columns: auto auto minmax(0, 420px);
+    grid-template-columns: auto auto minmax(0, 590px);
     grid-template-rows: auto var(--control-h) auto;
     column-gap: 22px;
     row-gap: 8px;
@@ -877,6 +897,7 @@ const Form = styled.form`
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
   }
   input {
     flex: 1;
@@ -941,13 +962,77 @@ const Form = styled.form`
     opacity: 0.55;
     cursor: default;
   }
+  /* Secondary: outlined, so the pink demo button and the solid submit keep their rank. */
+  .connect,
+  .wallets button {
+    border-color: rgb(var(--ink-rgb) / 0.4);
+    background: transparent;
+    color: var(--ink);
+  }
+  .connect {
+    margin-left: 12px;
+    min-width: 148px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .connect:hover:not(:disabled),
+    .wallets button:hover:not(:disabled) {
+      background: rgb(var(--ink-rgb) / 0.12);
+    }
+  }
+  .connect-status {
+    scroll-margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--on-hero-2);
+  }
+  .connect-status p {
+    margin: 0;
+  }
+  .wallets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wallets button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+  }
+  .link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover:not(:disabled) {
+      background: none;
+    }
+  }
+  @media (max-width: 719px) {
+    .connect {
+      width: 100%;
+      margin: 10px 0 0;
+    }
+  }
   @media (max-width: 359px) {
     .row {
       flex-direction: column;
+      flex-wrap: nowrap;
       gap: 8px;
     }
     input {
+      flex: none;
       border-right: 1px solid rgb(var(--ink-rgb) / 0.4);
+    }
+    .connect {
+      margin: 0;
     }
   }
 `;

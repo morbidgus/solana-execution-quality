@@ -23,6 +23,16 @@ axis marks two consecutive fills more than an hour apart. The itemized statement
 loom is a three.js scene (`src/components/loom/`); the report header plays a looping clip of it, exported with
 `node scripts/loom/export-loop.mjs public/art/loom-report.mp4` (needs Google Chrome and ffmpeg; see the script's notes).
 
+## How Solana is used
+
+- **Onchain swap data.** Every fill, and the market price it is compared with, comes from swaps that settled on Solana
+  DEX pools, read through the CoinGecko onchain API.
+- **Read-only wallet connect.** "Connect wallet" uses the Solana wallet adapter and finds installed wallets through
+  Wallet Standard (Phantom, Solflare, Backpack and others). It reads the public address and runs the live report for
+  it. It never asks for a signature or a transaction, opens no RPC connection and stores nothing: the address only goes
+  in the `?wallet=` URL parameter, as a pasted one does. The adapter is a separate chunk, loaded when the visitor
+  reaches for the button (`src/components/wallet/`).
+
 ## Methodology
 
 Each swap leg of the wallet (last 7 days, from `GET /onchain/networks/solana/wallets/{w}/trades`) is a **fill**.
