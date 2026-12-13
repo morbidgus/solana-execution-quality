@@ -22,7 +22,7 @@ export const TIER_LABEL: Record<MixKey, string> = {
   "same-pool-peers": "Same-pool peers",
   "same-pool-candle": "Same-pool candle",
   "cross-pool-peers": "Cross-pool peers",
-  unreliable: "Set aside (unreliable benchmark)",
+  unreliable: "Set aside",
   unmeasured: "Unmeasured",
 };
 

@@ -764,7 +764,7 @@ function ChartTopic({ uid }: { uid: string }) {
           <line x1={GW / 2} x2={GW / 2} y1={GH / 2 - 8} y2={GH / 2 + 8} stroke={TIER_COLOR.unmeasured} strokeWidth={2} />
         </>
       ),
-      text: "No benchmark, so no bps: a tick on the “n/a” row under the time axis.",
+      text: "No benchmark, so no bps: a tick in the “No benchmark” row under the time axis.",
     },
     {
       name: "Outlier",
@@ -774,7 +774,7 @@ function ChartTopic({ uid }: { uid: string }) {
           <circle cx={GW / 2} cy={GH / 2} r={10} fill="none" stroke="var(--ink)" strokeOpacity={0.85} strokeWidth={1.25} />
         </>
       ),
-      text: "Ivory ring: the 5 costliest measured fills (numbered as in Worst fills on wider screens), fills worse than every peer, and fills that beat every peer.",
+      text: "Ivory ring: the 5 costliest measured fills (on wider screens #1 is named and the rest are numbered as in Worst fills). A ring without a number is a fill worse than every peer, or one that beat every peer.",
     },
     {
       name: "Time break",
@@ -839,8 +839,8 @@ function ChartTopic({ uid }: { uid: string }) {
       <More title="Inspecting a fill">
         <ul>
           <li>
-            Click or tap a mark, or focus the chart and use the arrow keys to step through fills in time order. Escape
-            closes the details.
+            Hover over a mark to preview it; click or tap it to open its details. On a keyboard, focus the chart, step
+            through fills in execution order with the arrow keys, and press Enter to open one. Escape closes the details.
           </li>
           <li>
             The selected fill turns pink, with its distance from the benchmark drawn in, and its details open beside the

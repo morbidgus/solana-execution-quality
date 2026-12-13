@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { FocusEvent, KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, usd } from "@/lib/format";
-import type { FillResult, ReferenceMethod, Report, UnmeasuredFill } from "@/lib/engine/types";
+import type { FillResult, Report, UnmeasuredFill } from "@/lib/engine/types";
 import { FillDetail } from "./FillDetail";
-import type { Priced } from "./inspect";
+import { costliestMeasured, plural, type Priced } from "./inspect";
+import { around, leastCovered, placeCallout, timeTicks, type Box } from "./plotLayout";
+import { ReadingGuide, SOURCES } from "./ReadingGuide";
 import {
   HATCH,
   SET_ASIDE_GRAY,
@@ -15,18 +17,7 @@ import {
   TIER_COLOR,
   TIER_LABEL,
 } from "./theme";
-import {
-  Attribution,
-  REASON,
-  Swatch,
-  TokenLogo,
-  TokenPair,
-  dayLabel,
-  referenceDetail,
-  sideLabel,
-  stamp,
-  unreliableWhy,
-} from "./shared";
+import { Attribution, Swatch, dayLabel, exactTime, stamp } from "./shared";
 
 interface Mark {
   f: Priced;
@@ -36,16 +27,24 @@ interface Mark {
   rank?: number;
   outlier: boolean;
 }
-type Hover = { kind: "mark"; m: Mark } | { kind: "rug"; f: UnmeasuredFill; x: number };
-
 /** Symmetric log: linear-ish near zero, log for the launch-stage tails (thousands of bps). */
 const C = 10;
 const g = (v: number) => Math.sign(v) * Math.log10(1 + Math.abs(v) / C);
 const TICKS = [10, 30, 100, 300, 1000, 3000, 10000];
-/** Plot margins. The right one holds the "Benchmark" label on wide screens. */
-const margins = (w: number) => ({ top: 28, right: w < 600 ? 10 : 136, bottom: 58, left: w < 600 ? 44 : 54 });
-/** Width of a rank label: a 16px token logo, a gap and one digit. */
-const LABEL_W = 28;
+/** Below this plot width there is no right margin: the benchmark's name and the direction cues move into the plot. */
+const NARROW = 600;
+/** Below this one (phones): no rank numbers and no standing annotation, only the selected fill's amount. */
+const PHONE = 480;
+export const plotHeight = (narrow: boolean) => (narrow ? 364 : 426);
+/** Room under the axis: time labels, the axis title and, when there are any, the row of fills with no benchmark. */
+const margins = (narrow: boolean, rug: boolean) => ({
+  top: 34,
+  right: narrow ? 10 : 136,
+  bottom: rug ? 98 : 54,
+  left: narrow ? 44 : 54,
+});
+/** Phones keep a strip above the axis free of marks for the "better" cue. */
+const CUE_STRIP = 18;
 /** Consecutive fills further apart than this get an axis break mark between their slots. */
 export const GAP_BREAK_SECONDS = 3600;
 
@@ -64,15 +63,15 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-export const INTRO =
-  "One mark per swap leg. The bright line is the benchmark: what other traders paid in the same pool at that moment. Marks above it executed worse, marks below it better.";
-
 const hhmm = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16);
 
 /**
  * One mark per fill: x = time (UTC), y = slippage vs. the market in bps (cost above zero, improvement below),
- * area = trade size, colour = how the market price was found, hatched = set aside (not counted).
- * The costliest fills and peer outliers are the only marks in the alert colour.
+ * area = trade size, colour = how the market price was found, hatched = set aside (not counted). Fills with no
+ * benchmark are ticks in a row of their own. The costliest fills (numbered) and peer outliers are ringed in ivory.
+ *
+ * Two independent states: the preview (under the mouse or the keyboard cursor, ivory) and the selection (pink, with the
+ * details panel), which the header's Inspect button and the Worst fills table share.
  */
 export function FillPlot({
   report,
@@ -90,22 +89,44 @@ export function FillPlot({
   focusKey: number;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<Hover | null>(null);
+  /** The fill under the mouse, and the one the arrow keys are on. Ids, so they survive a change of geometry. */
+  const [hover, setHover] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  /** Where the arrow keys carry on from: the last fill stepped to or selected. */
+  const last = useRef<string | null>(null);
   const [showSetAside, setShowSetAside] = useState(true);
   const detailRef = useRef<HTMLElement>(null);
   const uid = useId().replace(/:/g, "");
-  const H = width < 600 ? 300 : 380;
-  const M = margins(width);
+  const narrow = width < NARROW;
+  const phone = width < PHONE;
+  const H = plotHeight(narrow);
+  const t = report.totals;
+  const M = margins(narrow, t.unmeasured > 0);
 
   const allPriced = useMemo(() => report.fills.filter((f): f is Priced => f.status !== "unmeasured"), [report]);
+  const unmeasured = useMemo(
+    () => report.fills.filter((f): f is UnmeasuredFill => f.status === "unmeasured"),
+    [report],
+  );
   const setAsideCount = allPriced.length - report.totals.measured;
   const priced = useMemo(
     () => allPriced.filter((f) => showSetAside || f.status === "measured"),
     [allPriced, showSetAside],
   );
-  /** Visible priced fills in time order: what the arrow keys and the detail panel's arrows step through. */
-  const sequence = useMemo(() => [...priced].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id)), [priced]);
-  const selected = selectedId ? (allPriced.find((f) => f.id === selectedId) ?? null) : null;
+  /** Every fill in execution order: one slot each on the time axis. */
+  const order = useMemo(() => [...report.fills].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id)), [report]);
+  /** The ones on the chart now: what the arrow keys and the detail panel's arrows step through. */
+  const sequence = useMemo(() => order.filter((f) => showSetAside || f.status !== "unreliable"), [order, showSetAside]);
+  const selected = selectedId ? (report.fills.find((f) => f.id === selectedId) ?? null) : null;
+  /** The fill the header's Inspect button opens, when it cost anything. */
+  const costliest = useMemo(() => {
+    const f = costliestMeasured(report);
+    return f && f.costUsd > 0.005 ? f : null;
+  }, [report]);
+
+  useEffect(() => {
+    if (selectedId) last.current = selectedId;
+  }, [selectedId]);
 
   // A selection made outside the chart (receipt button, table row): bring the details on screen and focus them, so
   // keyboard and screen-reader users land on the trade. preventScroll + an explicit scroll keeps it smooth.
@@ -133,29 +154,42 @@ export function FillPlot({
     if (!showSetAside && selected?.status === "unreliable") onSelect(null);
   }, [showSetAside, selected, onSelect]);
 
-  function step(dir: 1 | -1) {
-    if (!sequence.length) return;
-    const i = selected ? sequence.findIndex((f) => f.id === selected.id) : -1;
+  /** The fill `dir` steps from `from` in execution order, wrapping around; from nowhere, the first or the last. */
+  function neighbour(from: string | null, dir: 1 | -1): string | null {
+    const i = from ? sequence.findIndex((f) => f.id === from) : -1;
     const next = i < 0 ? (dir === 1 ? 0 : sequence.length - 1) : (i + dir + sequence.length) % sequence.length;
-    onSelect(sequence[next]!.id);
+    return sequence[next]?.id ?? null;
+  }
+  /** Move the keyboard cursor. It previews; only Enter or Space selects. */
+  function moveTo(id: string | null) {
+    last.current = id;
+    setCursor(id);
+    setHover(null);
+  }
+  const toggle = (id: string) => onSelect(id === selectedId ? null : id);
+
+  function onFocus(e: FocusEvent<HTMLDivElement>) {
+    // Keyboard focus only: a click selects what it hits and needs no cursor.
+    if (!e.currentTarget.matches(":focus-visible")) return;
+    const back = sequence.some((f) => f.id === last.current) ? last.current : null;
+    moveTo(back ?? neighbour(null, 1));
   }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.target !== e.currentTarget) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
-    if (k === "ArrowRight" || k === "ArrowDown") step(1);
-    else if (k === "ArrowLeft" || k === "ArrowUp") step(-1);
-    else if (k === "Home" && sequence.length) onSelect(sequence[0]!.id);
-    else if (k === "End" && sequence.length) onSelect(sequence[sequence.length - 1]!.id);
-    else if (k === "Escape" && selected) onSelect(null);
-    else if ((k === "Enter" || k === " ") && !selected) step(1);
+    if (k === "ArrowRight" || k === "ArrowDown") moveTo(neighbour(cursor ?? last.current, 1));
+    else if (k === "ArrowLeft" || k === "ArrowUp") moveTo(neighbour(cursor ?? last.current, -1));
+    else if (k === "Home") moveTo(neighbour(null, 1));
+    else if (k === "End") moveTo(neighbour(null, -1));
+    else if ((k === "Enter" || k === " ") && cursor) toggle(cursor);
+    else if (k === "Escape" && (hover ?? cursor) && (hover ?? cursor) !== selectedId) {
+      setHover(null);
+      setCursor(null);
+    } else if (k === "Escape" && selected) onSelect(null);
     else return;
     e.preventDefault();
   }
-  const unmeasured = useMemo(
-    () => report.fills.filter((f): f is UnmeasuredFill => f.status === "unmeasured"),
-    [report],
-  );
 
   const geo = useMemo(() => {
     if (!width) return null;
@@ -164,7 +198,6 @@ export function FillPlot({
     const y1px = H - M.bottom;
     // Ordinal time axis: one evenly spaced slot per fill, in time order. Wallets trade in bursts, so a linear
     // clock would stack most marks into a few columns; slots keep every fill visible.
-    const order = [...report.fills].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
     const slot = new Map(order.map((f, i) => [f.id, i]));
     const n = order.length;
     const xi = (i: number) => M.left + ((i + 0.5) / n) * iw;
@@ -173,7 +206,7 @@ export function FillPlot({
     const vals = priced.map((f) => f.slippageBps);
     const hi = g(Math.max(30, ...vals)) * 1.08;
     const lo = g(Math.min(-30, ...vals)) * 1.08;
-    const y = (v: number) => y0px + ((hi - g(v)) / (hi - lo)) * (y1px - y0px);
+    const y = (v: number) => y0px + ((hi - g(v)) / (hi - lo)) * (y1px - (narrow ? CUE_STRIP : 0) - y0px);
 
     const yTicks: number[] = [0];
     for (const sign of [1, -1]) {
@@ -189,14 +222,13 @@ export function FillPlot({
 
     const target = Math.max(3, Math.floor(iw / 96));
     const every = Math.max(1, Math.ceil(n / target));
-    const xTicks: { x: number; label: string }[] = [];
-    let lastDay = "";
-    for (let i = 0; i < n; i += every) {
-      const ts = order[i]!.ts;
-      const day = dayLabel(ts);
-      xTicks.push({ x: xi(i), label: day !== lastDay ? day : hhmm(ts) });
-      lastDay = day;
-    }
+    const xTicks = timeTicks(
+      order.map((f) => f.ts),
+      xi,
+      every,
+      dayLabel,
+      hhmm,
+    ).map((tk) => ({ ...tk, lx: Math.min(tk.x, width - 22) }));
     // Slots are evenly spaced whatever the clock did, so mark every jump of more than an hour on the axis.
     const breaks: number[] = [];
     for (let i = 1; i < n; i++) {
@@ -206,7 +238,7 @@ export function FillPlot({
     const t1 = order[n - 1]!.ts;
 
     const maxN = Math.max(...priced.map((f) => f.notionalUsd), 1);
-    const rMax = width < 600 ? 11 : 14;
+    const rMax = narrow ? 11 : 14;
     const marks: Mark[] = priced
       .map((f) => {
         const rank = worstRank.get(f.id);
@@ -224,38 +256,131 @@ export function FillPlot({
         };
       })
       .sort((a, b) => b.r - a.r);
-    // Rank labels (token logo + number, ~LABEL_W wide) sit above their mark; neighbours that would print on top
-    // of each other step upward.
-    const labels = marks
-      .filter((m) => m.rank !== undefined)
-      .sort((a, b) => a.x - b.x)
-      .map((m) => ({ m, lx: m.x, ly: m.y - m.r - 13 }));
-    for (let i = 1; i < labels.length; i++) {
-      const b = labels[i]!;
-      for (let j = 0; j < i; j++) {
-        const a = labels[j]!;
-        if (Math.abs(a.lx - b.lx) < LABEL_W + 2 && Math.abs(a.ly - b.ly) < 19) b.ly = a.ly - 19;
-      }
+    /** In paint order: set-aside marks first and quiet, measured ones on top, small over large. */
+    const painted = [...marks].sort(
+      (a, b) => Number(b.f.status === "unreliable") - Number(a.f.status === "unreliable"),
+    );
+    // Each rank number takes the spot around its ring that covers the least, above it if that is free. The costliest
+    // fill has its annotation instead, and phones show neither.
+    const labels: { m: Mark; box: Box }[] = [];
+    for (const m of phone ? [] : marks) {
+      if (m.rank === undefined || m.f.id === costliest?.id) continue;
+      const d = m.r + 12;
+      const spots = [-90, 90, -45, -135, 45, 135, 180, 0].map((deg) => {
+        const a = (deg * Math.PI) / 180;
+        return { x: m.x + d * Math.cos(a) - 5, y: m.y + d * Math.sin(a) - 7, w: 10, h: 14 };
+      });
+      const inside = spots.filter((b) => b.y > y0px - 8 && b.y + b.h < y1px && b.x + b.w < width - M.right);
+      labels.push({ m, box: leastCovered(inside, labels.map((l) => l.box), marks.filter((o) => o !== m)) });
     }
-    for (const l of labels) if (l.ly < y0px + 9) l.ly = l.m.y + l.m.r + 14;
-    return { x, y, y0px, y1px, yTicks, xTicks, breaks, marks, labels, t0, t1 };
-  }, [width, H, report, priced, worstRank]);
+    return { x, y, y0px, y1px, yTicks, xTicks, breaks, marks, painted, labels, t0, t1 };
+  }, [width, narrow, phone, H, M.top, M.right, M.bottom, M.left, order, priced, worstRank, costliest]);
 
-  /** The mark (or unmeasured tick) under a pointer position, with a forgiving hit radius for fingers. */
-  function hit(px: number, py: number, touch: boolean): Hover | null {
+  const selMark = geo?.marks.find((m) => m.f.id === selected?.id);
+  const activeId = hover ?? cursor;
+  const active = activeId ? (sequence.find((f) => f.id === activeId) ?? null) : null;
+  const activeMark = geo?.marks.find((m) => m.f.id === activeId);
+  const rugY = H - 12;
+
+  // Text around the marks, placed in order of importance: the benchmark's name (inside the plot on phones only), the
+  // costliest fill's annotation, then the selected fill's amount. Each keeps clear of the ones before it.
+  const notes = useMemo(() => {
     if (!geo) return null;
-    if (py > geo.y1px + 30) {
-      let best: UnmeasuredFill | null = null;
+    const bounds: Box = {
+      x: M.left,
+      y: geo.y0px - 6,
+      w: width - M.left - M.right,
+      h: geo.y1px - geo.y0px - (narrow ? CUE_STRIP : 0),
+    };
+    const zero = geo.y(0);
+    let base: Box | null = null;
+    if (narrow) {
+      // "Benchmark" at 13px, wherever along the line it covers the fewest marks; the right end if it's all the same.
+      const size = { w: 72, h: 16 };
+      const spots: Box[] = [];
+      for (let x = width - M.right - size.w; x >= M.left + 2; x -= 6)
+        spots.push({ x, y: zero - 19, ...size }, { x, y: zero + 4, ...size });
+      base = leastCovered(spots, [], geo.marks);
+    }
+    /** A fill's text stays on its side of the benchmark, so its leader never crosses the line; unless that side is thin. */
+    const side = (m: Mark): Box => {
+      const half =
+        m.y <= zero
+          ? { ...bounds, h: zero - 3 - bounds.y }
+          : { ...bounds, y: zero + 3, h: bounds.y + bounds.h - zero - 3 };
+      return half.h >= 70 ? half : bounds;
+    };
+    const ranked = geo.marks.filter((m) => m.rank !== undefined);
+    /** Everything a fill's text must not cover: other ranked marks with their numbers, the benchmark, the selection. */
+    const taken = (own: Mark): Box[] => [
+      ...(base ? [base] : [{ x: M.left, y: zero - 2, w: bounds.w, h: 4 }]),
+      ...ranked.filter((m) => m !== own).map((m) => around(m, 4)),
+      ...geo.labels.filter((l) => l.m !== own).map((l) => l.box),
+      ...(selMark && selMark !== own
+        ? [
+            around(selMark, 9),
+            { x: selMark.x - 3, y: Math.min(zero, selMark.y), w: 6, h: Math.abs(zero - selMark.y) },
+          ]
+        : []),
+    ];
+    const top = costliest && geo.marks.find((m) => m.f.id === costliest.id);
+    const annotated = top && top !== selMark && !phone ? top : null;
+    const cost = annotated && {
+      m: annotated,
+      text: `${COSTLIEST} · ${usd(annotated.f.costUsd)}`,
+      ...placeCallout(
+        { x: annotated.x, y: annotated.y, r: annotated.r + 3 },
+        { w: 8 + 6.8 * `${COSTLIEST} · ${usd(annotated.f.costUsd)}`.length, h: 20 },
+        side(annotated),
+        taken(annotated),
+        geo.marks.filter((m) => m !== annotated),
+        -1,
+      ),
+    };
+    let sel = null;
+    if (selMark) {
+      const amount = usd(selMark.f.costUsd);
+      const named = selMark === top;
+      const w = 12.6 * amount.length + 4;
+      const place = (size: { w: number; h: number }) =>
+        placeCallout(
+          { x: selMark.x, y: selMark.y, r: Math.max(selMark.r, 5) + 4 },
+          size,
+          side(selMark),
+          [...taken(selMark), ...(cost ? [cost.box, around(cost.m, 6)] : [])],
+          geo.marks.filter((m) => m !== selMark),
+          selMark.y > zero ? 1 : -1,
+        );
+      const line = place({ w: named ? w + 100 : w, h: 26 });
+      // Phones may stack the name over the amount, when that hides less of the chart.
+      const stack = named && phone ? place({ w: Math.max(w, 88), h: 40 }) : null;
+      const stacked = stack !== null && stack.box.cost < line.box.cost;
+      sel = { amount, named, stacked, ...(stacked ? stack : line) };
+    }
+    return { base, cost, sel };
+  }, [geo, narrow, phone, width, M.left, M.right, selMark, costliest]);
+
+  /** The fill under a pointer position, with a forgiving radius for fingers. The annotation stands for its fill. */
+  function hit(px: number, py: number, touch: boolean): string | null {
+    if (!geo) return null;
+    if (py > geo.y1px + 50) {
+      let best: string | null = null;
       let bd = touch ? 16 : 10;
       for (const f of unmeasured) {
         const d = Math.abs(geo.x(f) - px);
         if (d < bd) {
           bd = d;
-          best = f;
+          best = f.id;
         }
       }
-      return best ? { kind: "rug", f: best, x: geo.x(best) } : null;
+      return best;
     }
+    const a = notes?.cost;
+    if (a && px > a.box.x - 4 && px < a.box.x + a.box.w + 4 && py > a.box.y - 3 && py < a.box.y + a.box.h + 3)
+      return a.m.f.id;
+    // Where marks overlap, a mouse means the one painted on top under it; a finger, the one whose center is nearest.
+    const over = !touch && geo.painted.findLast((m) => Math.hypot(m.x - px, m.y - py) <= m.r);
+    if (over) return over.f.id;
     let best: Mark | null = null;
     let bd = Infinity;
     for (const m of geo.marks) {
@@ -265,11 +390,11 @@ export function FillPlot({
         best = m;
       }
     }
-    return best ? { kind: "mark", m: best } : null;
+    return best?.f.id ?? null;
   }
 
   function onMove(e: ReactPointerEvent<SVGSVGElement>) {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType === "touch") return;
     const box = e.currentTarget.getBoundingClientRect();
     setHover(hit(e.clientX - box.left, e.clientY - box.top, false));
   }
@@ -277,35 +402,34 @@ export function FillPlot({
   function onClick(e: ReactMouseEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const touch = (e.nativeEvent as PointerEvent).pointerType === "touch";
-    const h = hit(e.clientX - box.left, e.clientY - box.top, touch);
-    if (h?.kind === "mark") {
-      onSelect(h.m.f.id === selectedId ? null : h.m.f.id);
-      setHover(null);
-    } else if (h?.kind === "rug") setHover(h);
-    else setHover(null);
+    const id = hit(e.clientX - box.left, e.clientY - box.top, touch);
+    setHover(null);
+    setCursor(null);
+    if (id) toggle(id);
   }
 
-  const tiers: ReferenceMethod[] = ["same-pool-peers", "same-pool-candle", "cross-pool-peers"];
-  const t = report.totals;
-  const selMark = geo && selected ? geo.marks.find((m) => m.f.id === selected.id) : undefined;
-  const narrow = width < 600;
-
-  // The selected fill's cost, printed in pink at the end of a short elbow leader that points away from the baseline.
-  let callout: { path: string; x: number; y: number; anchor: "start" | "end" } | null = null;
-  if (geo && selMark) {
-    const away = selMark.y >= geo.y(0) ? 1 : -1;
-    const flip = selMark.x > width - M.right - 110;
-    const r = Math.max(selMark.r, 5) + 4;
-    const ex = selMark.x + (flip ? -1 : 1) * (r * 0.7 + 12);
-    const ey = Math.min(Math.max(selMark.y + away * (r * 0.7 + 12), geo.y0px + 10), geo.y1px - 8);
-    const hx = ex + (flip ? -16 : 16);
-    callout = {
-      path: `M${selMark.x + (flip ? -1 : 1) * r * 0.7} ${selMark.y + away * r * 0.7}L${ex} ${ey}H${hx}`,
-      x: hx + (flip ? -6 : 6),
-      y: ey,
-      anchor: flip ? "end" : "start",
-    };
-  }
+  const optionId = (id: string) => `${uid}-fill-${order.findIndex((f) => f.id === id)}`;
+  // The chart for assistive technology: one option per fill, with what its preview shows. Arrow keys move through them.
+  const options = useMemo(
+    () =>
+      sequence.map((f) => (
+        <div
+          key={f.id}
+          id={`${uid}-fill-${order.indexOf(f)}`}
+          role="option"
+          aria-selected={f.id === selectedId}
+          onClick={() => onSelect(f.id === selectedId ? null : f.id)}
+        >
+          {spoken(f, worstRank.get(f.id))}
+        </div>
+      )),
+    [sequence, order, uid, selectedId, onSelect, worstRank],
+  );
+  /** The ways this report's fills were priced: the whole report, whatever the chart shows. */
+  const mix = ([...SOURCES, "unreliable", "unmeasured"] as const).filter((k) => t.referenceMix[k].fills > 0);
+  const peerOutliers = allPriced.some(
+    (f) => (f.status === "measured" && f.worseThanAllPeers) || (f.status === "unreliable" && f.reason === "beats-all-peers"),
+  );
 
   return (
     <Figure>
@@ -316,11 +440,8 @@ export function FillPlot({
             <br /> by fill
           </h2>
           <span className={`bar${selected ? " on" : ""}`} aria-hidden />
-          {!selected && (
-            <p className="intro">
-              {INTRO}
-            </p>
-          )}
+          {/* The details take the guide's place beside the plot; above it (narrow screens) the guide stays put. */}
+          <ReadingGuide priced={allPriced} className={selected ? "guide yields" : "guide"} />
         </header>
         {selected && (
           <FillDetail
@@ -328,7 +449,10 @@ export function FillPlot({
             fill={selected}
             rank={worstRank.get(selected.id)}
             onClose={() => onSelect(null)}
-            onStep={step}
+            onStep={(dir) => {
+              const id = neighbour(selected.id, dir);
+              if (id) onSelect(id);
+            }}
           />
         )}
       </div>
@@ -338,12 +462,17 @@ export function FillPlot({
           className="plot"
           ref={ref}
           tabIndex={0}
-          role="group"
-          aria-roledescription="chart"
+          role="listbox"
           aria-labelledby="plot-title"
-          aria-description={`${t.measured} measured, ${t.unreliable.fills} set aside, ${t.unmeasured} unmeasured. Arrow keys step through the fills in time order and show each one's details; Escape closes them.`}
+          aria-description={`Chart of slippage vs. benchmark. ${t.measured} measured, ${t.unreliable.fills} set aside, ${t.unmeasured} unmeasured. Arrow keys step through the fills in execution order, Enter opens one's details, Escape closes them.`}
+          aria-activedescendant={cursor && active ? optionId(cursor) : undefined}
           onKeyDown={onKey}
+          onFocus={onFocus}
+          onBlur={() => setCursor(null)}
         >
+          <div className="sr-only" role="presentation">
+            {options}
+          </div>
           {geo && (
             <svg
               width={width}
@@ -355,7 +484,7 @@ export function FillPlot({
               onClick={onClick}
             >
               <defs>
-                {tiers.map((k) => (
+                {SOURCES.map((k) => (
                   <pattern
                     key={k}
                     id={`${uid}-h-${k}`}
@@ -379,8 +508,8 @@ export function FillPlot({
                   </g>
                 ),
               )}
-              <text x={M.left - 8} y={geo.y0px - 20} dy="0.34em" textAnchor="end" className="unit">
-                {narrow ? "" : "bps"}
+              <text x={0} y={10} dy="0.34em" className="title">
+                Slippage vs. benchmark (bps)
               </text>
 
               {/* time axis, cut by a break mark wherever consecutive fills are more than an hour apart */}
@@ -395,56 +524,50 @@ export function FillPlot({
               {geo.xTicks.map((tk) => (
                 <g key={tk.x}>
                   <line x1={tk.x} x2={tk.x} y1={geo.y1px} y2={geo.y1px + 4} className="axis" />
-                  <text x={tk.x} y={geo.y1px + 20} textAnchor="middle" className="tick">
+                  <text x={tk.lx} y={geo.y1px + 20} textAnchor="middle" className="tick">
                     {tk.label}
                   </text>
                 </g>
               ))}
 
-              {/* unmeasured rug: fills with no market price, shown in time but not on the bps axis */}
-              <line x1={M.left} x2={width - M.right} y1={H - 12} y2={H - 12} className="grid" />
-              {unmeasured.map((f) => (
-                <line
-                  key={f.id}
-                  x1={geo.x(f)}
-                  x2={geo.x(f)}
-                  y1={H - 20}
-                  y2={H - 4}
-                  className={`rug${hover?.kind === "rug" && hover.f.id === f.id ? " on" : ""}`}
-                />
-              ))}
-              <text x={M.left - 8} y={H - 12} dy="0.34em" textAnchor="end" className="tick">
-                n/a
+              <text
+                x={(M.left + width - M.right) / 2}
+                y={geo.y1px + 42}
+                dy="0.34em"
+                textAnchor="middle"
+                className="title"
+              >
+                Fills in execution order · UTC
               </text>
 
-              {/* set-aside marks first and quiet, measured marks on top and solid */}
-              {[...geo.marks]
-                .sort((a, b) => Number(b.f.status === "unreliable") - Number(a.f.status === "unreliable"))
-                .map((m) => {
-                  const tier = m.f.reference.method;
-                  const set = m.f.status === "unreliable";
-                  const on = hover?.kind === "mark" && hover.m.f.id === m.f.id;
-                  return (
-                    <g key={m.f.id} className={set ? "set" : "meas"}>
-                      <circle
-                        cx={m.x}
-                        cy={m.y}
-                        r={m.r}
-                        fill={set ? `url(#${uid}-h-${tier})` : TIER_COLOR[tier]}
-                        stroke={on ? "var(--ink)" : set ? TIER_COLOR[tier] : "none"}
-                        strokeOpacity={set && !on ? SET_ASIDE_OUTLINE_OPACITY : 1}
-                        strokeWidth={on ? 2 : 1}
-                        strokeDasharray={set && !on ? "2 2" : undefined}
-                      />
-                      {m.outlier && <circle cx={m.x} cy={m.y} r={m.r + 3} className="ring" />}
-                    </g>
-                  );
-                })}
+              {/* fills with no benchmark: in their time slot, but in a row off the bps scale */}
+              {unmeasured.length > 0 && (
+                <g>
+                  <text x={M.left} y={rugY - 18} dy="0.34em" className="tick">
+                    No benchmark · {plural(unmeasured.length, "fill")}
+                  </text>
+                  <line x1={M.left} x2={width - M.right} y1={rugY} y2={rugY} className="grid" />
+                  {unmeasured.map((f) => (
+                    <line
+                      key={f.id}
+                      x1={geo.x(f)}
+                      x2={geo.x(f)}
+                      y1={rugY - 8}
+                      y2={rugY + 8}
+                      className={`rug${f.id === selectedId ? " sel" : ""}${f.id === activeId ? " on" : ""}`}
+                    />
+                  ))}
+                </g>
+              )}
+
+              {geo.painted.map((m) => (
+                <Dot key={m.f.id} m={m} uid={uid} />
+              ))}
 
               {/* the benchmark: drawn over the marks so it reads as one unbroken line */}
               <line x1={M.left} x2={width - M.right} y1={geo.y(0)} y2={geo.y(0)} className="baseline" />
-              {narrow ? (
-                <text x={width - M.right} y={geo.y(0) - 8} textAnchor="end" className="base-label">
+              {notes?.base ? (
+                <text x={notes.base.x + 2} y={notes.base.y + 8} dy="0.34em" className="base-label inside">
                   Benchmark
                 </text>
               ) : (
@@ -458,11 +581,11 @@ export function FillPlot({
               {/* which side is which, in words that hold for buys and sells alike */}
               {narrow ? (
                 <>
-                  <text x={M.left + 6} y={geo.y0px + 4} dy="0.34em" className="region">
-                    ↑ Worse execution
+                  <text x={width - M.right} y={10} dy="0.34em" textAnchor="end" className="region">
+                    ↑ Worse
                   </text>
-                  <text x={M.left + 6} y={geo.y1px - 10} className="region">
-                    ↓ Better execution
+                  <text x={width - M.right} y={geo.y1px - 9} dy="0.34em" textAnchor="end" className="region">
+                    ↓ Better
                   </text>
                 </>
               ) : (
@@ -476,23 +599,29 @@ export function FillPlot({
                 </>
               )}
 
-              {/* Rank labels on wide charts only: on phones they crowd the plot, so only the selected fill is annotated
-                  (its rings still mark the outliers). */}
-              {!narrow &&
-                geo.labels
-                .filter((l) => l.m.f.id !== selMark?.f.id)
+              {geo.labels
+                .filter((l) => l.m !== selMark)
                 .map((l) => (
-                <g key={l.m.f.id} className="label">
-                  <foreignObject x={l.lx - LABEL_W / 2 - 2} y={l.ly - 10} width={20} height={20}>
-                    <TokenLogo token={l.m.f.pool.base} size={16} />
-                  </foreignObject>
-                  <text x={l.lx + LABEL_W / 2 - 4} y={l.ly} dy="0.34em" textAnchor="middle" className="rank">
+                  <text key={l.m.f.id} x={l.box.x + 5} y={l.box.y + 7} dy="0.34em" textAnchor="middle" className="rank">
                     {l.m.rank}
                   </text>
-                </g>
-              ))}
+                ))}
 
-              {selMark && callout && (
+              {notes?.cost && (
+                <g className="note">
+                  <path d={notes.cost.leader} />
+                  <text
+                    x={notes.cost.side === "right" ? notes.cost.box.x : notes.cost.box.x + notes.cost.box.w}
+                    y={notes.cost.box.y + notes.cost.box.h / 2}
+                    dy="0.34em"
+                    textAnchor={notes.cost.side === "right" ? "start" : "end"}
+                  >
+                    {notes.cost.text}
+                  </text>
+                </g>
+              )}
+
+              {selMark && notes?.sel && (
                 // Keyed by fill: the distance line draws once per selection, not on every re-render.
                 <g key={selMark.f.id} className="sel">
                   <line
@@ -506,21 +635,40 @@ export function FillPlot({
                   <circle cx={selMark.x} cy={geo.y(0)} r={3} className="foot" />
                   <circle cx={selMark.x} cy={selMark.y} r={Math.max(selMark.r, 5) + 4} className="halo" />
                   <circle cx={selMark.x} cy={selMark.y} r={Math.max(selMark.r, 5)} className="core" />
-                  <path d={callout.path} className="leader" />
-                  <text x={callout.x} y={callout.y} dy="0.34em" textAnchor={callout.anchor} className="amount">
-                    {usd(selMark.f.costUsd)}
-                  </text>
+                  <path d={notes.sel.leader} className="leader" />
+                  <Amount {...notes.sel} />
+                </g>
+              )}
+
+              {/* the previewed mark, lifted over its neighbours and outlined; drawn last so a cluster can't hide it */}
+              {activeMark && (
+                <g className="active">
+                  {activeMark !== selMark && <Dot m={activeMark} uid={uid} lifted />}
+                  <circle
+                    cx={activeMark.x}
+                    cy={activeMark.y}
+                    r={activeMark === selMark ? Math.max(activeMark.r, 5) + 7 : activeMark.r + 1.5}
+                  />
                 </g>
               )}
             </svg>
           )}
-          {geo && hover && !(hover.kind === "mark" && hover.m.f.id === selectedId) && (
-            <Tip hover={hover} width={width} H={H} />
+          {geo && active && active.id !== selectedId && (
+            <Tip
+              fill={active}
+              x={geo.x(active)}
+              top={activeMark ? activeMark.y - activeMark.r : rugY - 8}
+              bottom={activeMark ? activeMark.y + activeMark.r : rugY + 8}
+              width={width}
+            />
           )}
         </Plot>
         {!selected && sequence.length > 0 && (
           <p className="plot-hint">
-            Select a mark, or focus the chart and use the arrow keys, to see that trade&apos;s details beside it.
+            <span className="mouse">
+              Hover to preview a fill, click to open its details. Arrow keys and Enter work too.
+            </span>
+            <span className="touch">Tap a fill to open its details.</span>
           </p>
         )}
 
@@ -533,79 +681,84 @@ export function FillPlot({
               <span className="d">counted in the total</span>
             </div>
             {setAsideCount > 0 && (
-              <button
-                type="button"
-                className="card toggle"
-                aria-pressed={showSetAside}
-                onClick={() => setShowSetAside((v) => !v)}
-              >
+              <div className={`card aside${showSetAside ? "" : " off"}`}>
                 <i className="k-set" aria-hidden />
-                <span className="key">Set aside</span>
-                <span className="n num">{setAsideCount.toLocaleString("en-US")}</span>
-                <span className="d">
-                  not counted · <span className="state">{showSetAside ? "shown, select to hide" : "hidden, select to show"}</span>
+                <span className="key" id={`${uid}-aside`}>
+                  Set aside
                 </span>
-              </button>
+                <span className="n num">{setAsideCount.toLocaleString("en-US")}</span>
+                <span className="d">Excluded from net cost</span>
+                <button type="button" aria-describedby={`${uid}-aside`} onClick={() => setShowSetAside((v) => !v)}>
+                  {/* Both labels hold the button's width; only the one that applies is visible, or read out. */}
+                  {["Hide", "Show"].map((verb) => (
+                    <span key={verb} className={(verb === "Hide") === showSetAside ? "num" : "num unused"}>
+                      {verb} {plural(setAsideCount, "fill")}
+                    </span>
+                  ))}
+                </button>
+              </div>
             )}
             <div className="card">
               <i className="k-rug" aria-hidden />
               <span className="key">Unmeasured</span>
               <span className="n num">{t.unmeasured.toLocaleString("en-US")}</span>
-              <span className="d">no benchmark · n/a row</span>
+              <span className="d">no benchmark, not counted</span>
             </div>
           </Series>
           <div className="mixhead">How each fill was priced, share of volume</div>
           <div className="bar" role="img" aria-label="Reference mix by volume">
-            {(["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unreliable", "unmeasured"] as const).map(
-              (k) =>
-                t.referenceMix[k].notionalUsd > 0 ? (
-                  <span
-                    key={k}
-                    style={{
-                      flexGrow: t.referenceMix[k].notionalUsd,
-                      background: k === "unreliable" ? HATCH : TIER_COLOR[k],
-                    }}
-                  />
-                ) : null,
-            )}
+            {mix.map((k) => (
+              <span
+                key={k}
+                style={{
+                  flexGrow: t.referenceMix[k].notionalUsd,
+                  background: k === "unreliable" ? HATCH : TIER_COLOR[k],
+                }}
+              />
+            ))}
           </div>
           <ul className="keys">
-            {(["same-pool-peers", "same-pool-candle", "cross-pool-peers", "unreliable", "unmeasured"] as const).map(
-              (k) =>
-                k === "unreliable" && t.referenceMix[k].fills === 0 ? null : (
-                  <li key={k}>
-                    <Swatch $bg={k === "unreliable" ? HATCH : TIER_COLOR[k]} />
-                    <span>{TIER_LABEL[k]}</span>
-                    <b className="num">
-                      {t.notionalUsd > 0 ? ((t.referenceMix[k].notionalUsd / t.notionalUsd) * 100).toFixed(0) : 0}%
-                    </b>
-                    <span className="muted num">
-                      {t.referenceMix[k].fills} {t.referenceMix[k].fills === 1 ? "fill" : "fills"}
-                    </span>
-                  </li>
-                ),
-            )}
+            {mix.map((k) => (
+              <li key={k}>
+                <Swatch $bg={k === "unreliable" ? HATCH : TIER_COLOR[k]} />
+                <span>
+                  {TIER_LABEL[k]} ·{" "}
+                  <b className="num">
+                    {t.notionalUsd > 0 ? ((t.referenceMix[k].notionalUsd / t.notionalUsd) * 100).toFixed(0) : 0}%
+                  </b>{" "}
+                  · <span className="num">{plural(t.referenceMix[k].fills, "fill")}</span>
+                </span>
+              </li>
+            ))}
           </ul>
           <ul className="keys marks">
-            <li>
-              <i className="k-ring" aria-hidden />
-              <span>Outlier: a costliest fill{narrow ? "" : " (numbered as in the table)"} or a peer outlier</span>
-            </li>
-            <li>
-              <i className="k-size" aria-hidden />
-              <span>Mark area is trade size</span>
-            </li>
-            <li>
-              <i className="k-sel" aria-hidden />
-              <span>Selected fill and its distance from the benchmark</span>
-            </li>
+            {worstRank.size > 0 && (
+              <li>
+                <i className="k-ring" aria-hidden />
+                <span>
+                  {phone
+                    ? `Ringed: one of the ${worstRank.size} costliest fills${peerOutliers ? ", or a price beyond every peer" : ""}`
+                    : "Numbered ring: a costliest fill, ranked as in the table"}
+                </span>
+              </li>
+            )}
+            {peerOutliers && (!phone || worstRank.size === 0) && (
+              <li>
+                <i className="k-ring" aria-hidden />
+                <span>Ring without a number: a price beyond every peer</span>
+              </li>
+            )}
+            {geo && geo.breaks.length > 0 && (
+              <li>
+                <i className="k-brk" aria-hidden />
+                <span>More than 1 h between fills</span>
+              </li>
+            )}
           </ul>
           <div className="caption">
             <span>
-              Slippage vs. the benchmark in bps (symmetric log scale: ±30, ±300, ±3k are equal steps) · fills evenly
-              spaced in time order, UTC
-              {geo ? `, ${stamp(geo.t0)} to ${stamp(geo.t1)}` : ""} · <i className="k-brk" aria-hidden /> a gap of
-              more than 1 h between fills
+              {geo ? `${stamp(geo.t0)} to ${stamp(geo.t1)} UTC · ` : ""}fills evenly spaced · symmetric log scale: ±30,
+              ±300 and ±3k are equal steps
             </span>
             <Attribution />
           </div>
@@ -615,53 +768,108 @@ export function FillPlot({
   );
 }
 
-function Tip({ hover, width, H }: { hover: Hover; width: number; H: number }) {
-  const x = hover.kind === "mark" ? hover.m.x : hover.x;
-  const y = hover.kind === "mark" ? hover.m.y : H - 20;
-  const below = hover.kind === "mark" && y < 150;
-  const tx = x < 130 ? "0%" : x > width - 130 ? "-100%" : "-50%";
-  const style = {
-    left: x,
-    top: below ? y + 18 : y - 14,
-    transform: `translate(${tx}, ${below ? "0" : "-100%"})`,
-  };
-  if (hover.kind === "rug") {
-    const f = hover.f;
+const COSTLIEST = "Costliest fill";
+
+function Dot({ m, uid, lifted }: { m: Mark; uid: string; lifted?: boolean }) {
+  const tier = m.f.reference.method;
+  const set = m.f.status === "unreliable";
+  return (
+    <g>
+      {lifted && <circle cx={m.x} cy={m.y} r={m.r} fill="var(--night)" />}
+      <circle
+        cx={m.x}
+        cy={m.y}
+        r={m.r}
+        fill={set ? `url(#${uid}-h-${tier})` : TIER_COLOR[tier]}
+        stroke={set ? TIER_COLOR[tier] : "none"}
+        strokeOpacity={set ? SET_ASIDE_OUTLINE_OPACITY : 1}
+        strokeDasharray={set ? "2 2" : undefined}
+      />
+      {m.outlier && !lifted && <circle cx={m.x} cy={m.y} r={m.r + 3} className="ring" />}
+    </g>
+  );
+}
+
+/** The selected fill's cost. On the costliest fill it also says so, in place of that fill's annotation. */
+function Amount({
+  amount,
+  named,
+  box,
+  side,
+  stacked,
+}: {
+  amount: string;
+  named: boolean;
+  box: Box;
+  side: "left" | "right";
+  stacked: boolean;
+}) {
+  const x = side === "right" ? box.x : box.x + box.w;
+  const mid = box.y + box.h / 2;
+  const anchor = side === "right" ? "start" : "end";
+  if (named && stacked)
     return (
-      <TipBox style={style} role="status">
-        <div className="t num">{stamp(f.ts)} UTC</div>
-        <div className="who">
-          <TokenPair base={f.pool.base} quote={f.pool.quote} size={16} />
+      <>
+        <text x={x} y={mid - 13} dy="0.34em" textAnchor={anchor} className="amount">
+          <tspan className="name">{COSTLIEST}</tspan>
+        </text>
+        <text x={x} y={mid + 7} dy="0.34em" textAnchor={anchor} className="amount">
+          {amount}
+        </text>
+      </>
+    );
+  return (
+    <text x={x} y={mid} dy="0.34em" textAnchor={anchor} className="amount">
+      {named && <tspan className="name">{`${COSTLIEST} ·`}</tspan>}
+      <tspan dx={named ? 6 : 0}>{amount}</tspan>
+    </text>
+  );
+}
+
+/** What the preview says about a fill: its slippage and dollar figure, or that it has neither. */
+function figures(f: FillResult): { slippage: string; label: string; amount: string } | null {
+  if (f.status === "unmeasured") return null;
+  return {
+    slippage: bps(f.slippageBps, { sign: true }),
+    label: f.status === "unreliable" ? "Observed gap" : "Cost",
+    amount: usd(f.costUsd),
+  };
+}
+
+function spoken(f: FillResult, rank: number | undefined): string {
+  const n = figures(f);
+  return [
+    f.pool.name,
+    ...(n ? [n.slippage, `${n.label} ${n.amount}`] : ["No benchmark"]),
+    ...(f.status === "unreliable" ? ["set aside, not counted"] : []),
+    ...(rank !== undefined ? [`number ${rank} costliest fill`] : []),
+    exactTime(f.ts),
+  ].join(", ");
+}
+
+/** The preview beside the active mark: above it, or below when there is no room. Decorative; the options say the same. */
+function Tip({ fill, x, top, bottom, width }: { fill: FillResult; x: number; top: number; bottom: number; width: number }) {
+  const n = figures(fill);
+  const below = top < 100;
+  const tx = x < 120 ? "-20px" : x > width - 120 ? "calc(-100% + 20px)" : "-50%";
+  return (
+    <TipBox
+      className="tip"
+      aria-hidden
+      style={{ left: x, top: below ? bottom + 10 : top - 10, transform: `translate(${tx}, ${below ? "0" : "-100%"})` }}
+    >
+      <div className="pair">{fill.pool.name}</div>
+      {n ? (
+        <div className="fig num">
+          <b>{n.slippage}</b>
           <span>
-            {f.pool.name} · {f.pool.dexName}
+            {n.label} <b>{n.amount}</b>
           </span>
         </div>
-        <div className="num">{usd(f.notionalUsd)}</div>
-        <div className="muted">Unmeasured: {REASON[f.reason]}</div>
-      </TipBox>
-    );
-  }
-  const { f, rank } = hover.m;
-  return (
-    <TipBox style={style} role="status">
-      <div className="t num">{stamp(f.ts)} UTC</div>
-      <div className="who">
-        <TokenPair base={f.pool.base} quote={f.pool.quote} size={16} />
-        <span>
-          {sideLabel(f.side, f.pool.base.symbol)} · {f.pool.name} · {f.pool.dexName}
-        </span>
-      </div>
-      <div className="fig num">
-        <b>{bps(f.slippageBps)}</b> <span>{usd(f.costUsd)}</span> <span className="muted">on {usd(f.notionalUsd)}</span>
-      </div>
-      <div className="muted">
-        {TIER_LABEL[f.reference.method]}, {referenceDetail(f.reference)}
-      </div>
-      {f.status === "unreliable" && <div className="flag">Set aside, not counted. {unreliableWhy(f)}</div>}
-      {f.status === "measured" && f.worseThanAllPeers && (
-        <div className="flag">Worse than every peer, counted in full</div>
+      ) : (
+        <div className="none">No benchmark</div>
       )}
-      {rank !== undefined && <div className="flag">Costliest fill #{rank}</div>}
+      <div className="when num">{exactTime(fill.ts)}</div>
     </TipBox>
   );
 }
@@ -707,16 +915,27 @@ export const Figure = styled.div`
   .head .bar.on {
     background: var(--accent);
   }
-  .intro {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--ink-2);
+  /* Beside the plot the rail has room for one: the guide, or the selected trade. */
+  @media (min-width: 960px) {
+    .guide.yields {
+      display: none;
+    }
   }
   .plot-hint {
     margin: 6px 0 0;
     font-size: 13px;
     color: var(--muted);
+  }
+  .plot-hint .touch {
+    display: none;
+  }
+  @media (hover: none), (max-width: 599px) {
+    .plot-hint .mouse {
+      display: none;
+    }
+    .plot-hint .touch {
+      display: inline;
+    }
   }
   @media (max-width: 959px) {
     display: flex;
@@ -784,6 +1003,9 @@ export const Plot = styled.div`
     stroke-width: 5px;
     pointer-events: none;
   }
+  .base-label.inside {
+    font-size: 13px;
+  }
   .grid {
     stroke: var(--line-strong);
     stroke-width: 1;
@@ -799,10 +1021,14 @@ export const Plot = styled.div`
     stroke: var(--ink-2);
     stroke-width: 1.5;
   }
-  .tick,
-  .unit {
+  .tick {
     font-size: 12.5px;
     fill: var(--muted);
+  }
+  .title {
+    font-size: 12.5px;
+    font-weight: 500;
+    fill: var(--ink-2);
   }
   .region {
     font-size: 13px;
@@ -817,8 +1043,13 @@ export const Plot = styled.div`
     stroke: ${TIER_COLOR.unmeasured};
     stroke-width: 2;
   }
+  .rug.sel {
+    stroke: var(--accent);
+    stroke-width: 4;
+  }
   .rug.on {
     stroke: var(--ink);
+    stroke-width: 4;
   }
   .ring {
     fill: none;
@@ -826,28 +1057,35 @@ export const Plot = styled.div`
     stroke-opacity: 0.85;
     stroke-width: 1.25;
   }
-  .label {
-    pointer-events: none;
-  }
-  .label foreignObject {
-    overflow: visible;
-  }
-  /* 2px inset inside the 20px foreignObject leaves room for the ring that lifts the logo off the marks. */
-  .label .tlogo {
-    margin: 2px;
-    display: flex;
-    color: var(--ink-2);
-    box-shadow: 0 0 0 1.5px var(--night);
-    --logo-ground: var(--night);
-  }
   .rank {
-    font-size: 13px;
-    font-weight: 700;
-    fill: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    fill: var(--ink-2);
     paint-order: stroke;
     stroke: var(--night);
     stroke-width: 4px;
     pointer-events: none;
+  }
+  .note text {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--night);
+    stroke-width: 5px;
+  }
+  .note path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.25;
+  }
+  .active {
+    pointer-events: none;
+  }
+  .active > circle {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
   }
   /* Pink is the selection's alone: the fill, its distance from the benchmark, and the amount. */
   .sel {
@@ -893,6 +1131,12 @@ export const Plot = styled.div`
     stroke: var(--night);
     stroke-width: 5px;
   }
+  .sel .name {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
 `;
 
 const TipBox = styled.div`
@@ -900,43 +1144,47 @@ const TipBox = styled.div`
   z-index: 2;
   pointer-events: none;
   width: max-content;
-  max-width: min(320px, 86vw);
+  max-width: 240px;
   background: var(--raised);
   border: 1px solid var(--line-strong);
   padding: 8px 10px;
   font-size: 13px;
   line-height: 1.5;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
-  .t {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  .pair {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .fig,
+  .when {
+    white-space: nowrap;
+  }
+  .when {
     color: var(--muted);
+  }
+  .fig {
+    display: flex;
+    gap: 14px;
+    color: var(--ink-2);
   }
   .fig b {
-    font-size: 15px;
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .flag {
     color: var(--ink);
-    font-weight: 500;
+    font-weight: 600;
   }
-  .who {
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-    --logo-ground: var(--raised);
-    --pair-ring: var(--raised);
-  }
-  .who > .tpair {
-    margin-top: 2px;
+  .none {
+    color: var(--ink-2);
   }
 `;
 
-/** Legend cards (one per status; the set-aside card is the show/hide switch), then the reference mix. */
+/** Legend cards (one per status; the set-aside card carries the show/hide button), then the reference mix. */
 export const Series = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  /* Three cards: the set-aside one is wider, for its button. Without the room it takes a row of its own. */
+  &:has(.aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(350px, 1.5fr) minmax(0, 1fr);
+  }
   margin-bottom: 16px;
   .card {
     display: grid;
@@ -964,30 +1212,44 @@ export const Series = styled.div`
     font-size: 12px;
     color: var(--muted);
   }
-  .toggle {
+  .aside {
+    grid-template-columns: auto 1fr auto auto;
+    border-style: dashed;
+  }
+  .aside .d {
+    grid-column: 2 / 4;
+  }
+  .aside.off .k-set {
+    opacity: 0.45;
+  }
+  .aside button {
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 4 / 3 / 5;
+    min-height: 40px;
+    margin-left: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--ink-2);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 13px var(--font-sans);
+    white-space: nowrap;
     cursor: pointer;
-    min-height: 44px;
     transition:
       border-color 150ms var(--ease),
       background-color 150ms var(--ease);
   }
-  .toggle[aria-pressed="true"] {
-    border-style: dashed;
+  .aside button span {
+    grid-area: 1 / 1;
   }
-  .toggle[aria-pressed="false"] {
-    color: var(--muted);
-  }
-  .toggle[aria-pressed="false"] .n {
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
-  }
-  .toggle .state {
-    color: var(--ink-2);
+  .aside .unused {
+    visibility: hidden;
   }
   @media (hover: hover) and (pointer: fine) {
-    .toggle:hover {
-      background: var(--surface);
-      border-color: var(--ink-2);
+    .aside button:hover {
+      background: var(--raised);
+      border-color: var(--ink);
     }
   }
   i {
@@ -1011,27 +1273,30 @@ export const Series = styled.div`
     margin: 0 5px;
     background: ${TIER_COLOR.unmeasured};
   }
-  @media (max-width: 599px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    .card {
-      padding: 7px 8px;
-      grid-template-columns: auto 1fr;
+  @container (max-width: 759px) {
+    &:has(.aside) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .key {
-      font-size: 13px;
-    }
-    .n {
+    .aside {
+      order: 1;
       grid-column: 1 / -1;
-      font-size: 16px;
     }
-    .d {
+  }
+  @container (max-width: 479px) {
+    .card {
+      padding: 8px 10px;
+    }
+    .card:not(.aside) .d {
       display: none;
+    }
+    .aside button {
+      min-height: 44px;
     }
   }
 `;
 
 export const Legend = styled.div`
+  container-type: inline-size;
   margin-top: 18px;
   font-size: 13px;
   color: var(--ink-2);
@@ -1103,18 +1368,5 @@ export const Legend = styled.div`
     height: 12px;
     border-radius: 50%;
     border: 1.5px solid var(--ink);
-  }
-  .k-size {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 1px solid var(--muted);
-    background: radial-gradient(circle at 50% 50%, var(--muted) 0 3px, transparent 3.5px);
-  }
-  .k-sel {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
   }
 `;

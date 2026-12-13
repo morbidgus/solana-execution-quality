@@ -2,7 +2,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
 import { short } from "@/lib/format";
-import { Figure, INTRO, Legend, Plot, Series } from "./FillPlot";
+import { Figure, Legend, Plot, Series } from "./FillPlot";
+import { GuideFrame } from "./ReadingGuide";
 import { Apart, Foot, Lines, Result, Risk, StatementBox } from "./Receipt";
 import { ChartBand, Section } from "./shared";
 import { Worst } from "./Tables";
@@ -117,18 +118,11 @@ const DOTS = [
   [95, 52, 10],
 ] as const;
 const PRICED = [
-  "Same-pool peers__78%__65 fills",
-  "Same-pool candle__0%__0 fills",
-  "Cross-pool peers__17%__11 fills",
-  "Unmeasured__5%__6 fills",
+  "Same-pool peers · 78% · 65 fills",
+  "Cross-pool peers · 17% · 11 fills",
+  "Unmeasured · 5% · 6 fills",
 ];
-const MARKS = [
-  <>
-    Outlier: a costliest fill<span className="wide"> (numbered as in the table)</span> or a peer outlier
-  </>,
-  "Mark area is trade size",
-  "Selected fill and its distance from the benchmark",
-];
+const MARKS = ["Numbered ring: a costliest fill, ranked as in the table", "More than 1 h between fills"];
 const LINES: [label: string, amount: string, note?: string][] = [
   ["Swap legs 82 in 29 txs", "$115,219"],
   ["Less unmeasured 6 fills", "$5,942", "No fair reference: left out, not counted as zero"],
@@ -159,7 +153,10 @@ export function DetailsSkeleton({ leaving }: { leaving: boolean }) {
                   <br /> by fill
                 </h2>
                 <span className="bar" aria-hidden />
-                <p className="intro">{INTRO}</p>
+                <GuideFrame className="guide">
+                  <p className="k">Color shows the benchmark source</p>
+                  <ul aria-hidden>{ghosts(["Same-pool peers", "Cross-pool peers"])}</ul>
+                </GuideFrame>
               </header>
             </div>
             <div className="plotcol" aria-hidden>
@@ -181,12 +178,15 @@ export function DetailsSkeleton({ leaving }: { leaving: boolean }) {
               </Plot>
               <p className="plot-hint">
                 <Ghost>
-                  Select a mark, or focus the chart and use the arrow keys, to see that trade&apos;s details beside it.
+                  <span className="mouse">
+                    Hover to preview a fill, click to open its details. Arrow keys and Enter work too.
+                  </span>
+                  <span className="touch">Tap a fill to open its details.</span>
                 </Ghost>
               </p>
               <Legend className="legend">
                 <Series>
-                  {["counted in the total", "no benchmark · n/a row"].map((text) => (
+                  {["counted in the total", "no benchmark, not counted"].map((text) => (
                     <div key={text} className="card">
                       <i />
                       <span className="key">
@@ -210,9 +210,8 @@ export function DetailsSkeleton({ leaving }: { leaving: boolean }) {
                 <div className="caption">
                   <span>
                     <Ghost>
-                      Slippage vs. the benchmark in bps (symmetric log scale: ±30, ±300, ±3k are equal steps) · fills
-                      evenly spaced in time order, UTC, Dec 05 14:32 to Dec 10 23:48 · __ a gap of more than 1 h between
-                      fills
+                      Dec 05 14:32 to Dec 10 23:48 UTC · fills evenly spaced · symmetric log scale: ±30, ±300 and ±3k
+                      are equal steps
                     </Ghost>
                   </span>
                   <Ghost>Data: CoinGecko</Ghost>
@@ -445,9 +444,6 @@ const Layer = styled.div`
     .button {
       width: auto;
     }
-    .wide {
-      display: none;
-    }
   }
   .mix {
     height: 6px;
@@ -469,18 +465,18 @@ const PlotArea = styled.div.attrs({ className: "ghost" })`
   container-type: inline-size;
   .size {
     position: relative;
-    height: 380px;
+    height: 426px;
   }
   .area {
     position: absolute;
-    inset: 28px 136px 58px 54px;
+    inset: 34px 136px 98px 54px;
   }
   @container (max-width: 599px) {
     .size {
-      height: 300px;
+      height: 364px;
     }
     .area {
-      inset: 28px 10px 58px 44px;
+      inset: 34px 10px 98px 44px;
     }
   }
   .line {

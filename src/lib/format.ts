@@ -8,10 +8,10 @@ export function usd(x: number, opts: { sign?: boolean } = {}): string {
   return `${opts.sign ? "+" : ""}$${s}`;
 }
 
-export function bps(x: number | null): string {
+export function bps(x: number | null, opts: { sign?: boolean } = {}): string {
   if (x === null || !Number.isFinite(x)) return "–";
   if (Math.abs(x) < 0.05) return "0.0 bps";
-  return `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)} bps`;
+  return `${x < 0 ? "−" : opts.sign ? "+" : ""}${Math.abs(x).toFixed(1)} bps`;
 }
 
 export function price(x: number): string {

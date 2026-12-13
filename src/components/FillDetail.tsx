@@ -3,17 +3,15 @@ import { forwardRef } from "react";
 import styled, { keyframes } from "styled-components";
 import { bps, price, usd } from "@/lib/format";
 import { PEER_OUTLIER_MIN_BPS } from "@/lib/engine/reference";
+import type { FillResult } from "@/lib/engine/types";
 import type { Priced } from "./inspect";
 import { TIER_COLOR, TIER_LABEL, hatch } from "./theme";
-import { Swatch, TokenPair, sideLabel, stamp, unreliableWhy } from "./shared";
+import { REASON, Swatch, TokenPair, exactTime, sideLabel, unreliableWhy } from "./shared";
 
-/** "Dec 05 14:32:07 UTC" */
 const reveal = keyframes`
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 `;
-
-const fullTime = (ts: number) => `${stamp(ts)}:${String(new Date(ts * 1000).getUTCSeconds()).padStart(2, "0")} UTC`;
 
 function peerShort(f: Priced): string {
   const r = f.reference;
@@ -30,32 +28,50 @@ function peerCount(f: Priced): string {
 
 /**
  * The inspected fill, as labelled fields: what was traded and where, your price next to the benchmark, how the
- * benchmark was formed, and what the gap cost. Linked to its mark on the chart (the same selection).
+ * benchmark was formed, and what the gap cost. An unmeasured fill has no benchmark, so it shows why, and only the
+ * fields that don't need one. Linked to its mark on the chart (the same selection).
  */
 export const FillDetail = forwardRef<
   HTMLElement,
-  { fill: Priced; rank?: number; onClose: () => void; onStep: (dir: 1 | -1) => void }
+  { fill: FillResult; rank?: number; onClose: () => void; onStep: (dir: 1 | -1) => void }
 >(function FillDetail({ fill: f, rank, onClose, onStep }, ref) {
   const quote = f.pool.quote.symbol;
   const base = f.pool.base.symbol;
   const set = f.status === "unreliable";
-  const cost = f.costUsd;
-  const better = cost < -0.005;
+  const priced = f.status === "unmeasured" ? null : f;
+  const better = priced !== null && priced.costUsd < -0.005;
   return (
-    <Panel ref={ref} id="fill-detail" aria-labelledby="fill-detail-title" tabIndex={-1} $set={set}>
+    <Panel ref={ref} id="fill-detail" aria-labelledby="fill-detail-title" tabIndex={-1} $set={f.status !== "measured"}>
       <header>
-        <TokenPair base={f.pool.base} quote={f.pool.quote} size={22} />
-        <div className="title">
-          <h3 id="fill-detail-title">
-            {sideLabel(f.side, base)} <span className="muted">/ {quote}</span>
-            <span className="pool">
-              {f.pool.dexName} · {peerShort(f)}
-            </span>
-          </h3>
+        <div className="top">
+          <p className="label">Selected fill</p>
+          <div className="tools">
+            <button type="button" onClick={() => onStep(-1)} aria-label="Previous fill">
+              ←
+            </button>
+            <button type="button" onClick={() => onStep(1)} aria-label="Next fill">
+              →
+            </button>
+            <button type="button" onClick={onClose} aria-label="Close fill details" className="close">
+              ×
+            </button>
+          </div>
+        </div>
+        <div className="trade">
+          <TokenPair base={f.pool.base} quote={f.pool.quote} size={22} />
+          <div className="title">
+            <h3 id="fill-detail-title">
+              {sideLabel(f.side, base)} <span className="muted">/ {quote}</span>
+            </h3>
+            <p className="pool">
+              {f.pool.dexName}
+              {priced && ` · ${peerShort(priced)}`}
+            </p>
+          </div>
         </div>
         <p className="status">
-          {set ? (
-            <span className="chip set">Set aside, not counted</span>
+          {f.status !== "measured" ? (
+            <span className="chip set">{set ? "Set aside" : "Unmeasured"}, not counted</span>
           ) : (
             <span className="chip">Measured, counted in the total</span>
           )}
@@ -66,31 +82,30 @@ export const FillDetail = forwardRef<
             </span>
           )}
         </p>
-        <div className="tools">
-          <button type="button" onClick={() => onStep(-1)} aria-label="Previous fill on the chart">
-            ←
-          </button>
-          <button type="button" onClick={() => onStep(1)} aria-label="Next fill on the chart">
-            →
-          </button>
-          <button type="button" onClick={onClose} aria-label="Close trade details" className="close">
-            ×
-          </button>
-        </div>
       </header>
 
       <div className="bodyx">
-        <div className="cost">
-          <div className="k">
-            {set ? "Gap to the median (not counted)" : better ? "Estimated improvement" : "Estimated cost"}
+        {priced ? (
+          <div className="cost">
+            <div className="k">
+              {set ? "Gap to the median (not counted)" : better ? "Estimated improvement" : "Estimated cost"}
+            </div>
+            <div className="big num">{usd(better ? Math.abs(priced.costUsd) : priced.costUsd)}</div>
+            <div className="line">
+              <span className="num">{bps(Math.abs(priced.slippageBps))}</span>{" "}
+              {priced.slippageBps < 0 ? "better than" : "worse than"} the benchmark on a{" "}
+              <span className="num">{usd(f.notionalUsd)}</span> trade
+            </div>
           </div>
-          <div className="big num">{usd(better ? Math.abs(cost) : cost)}</div>
-          <div className="line">
-            <span className="num">{bps(Math.abs(f.slippageBps))}</span>{" "}
-            {f.slippageBps < 0 ? "better than" : "worse than"} the benchmark on a{" "}
-            <span className="num">{usd(f.notionalUsd)}</span> trade
+        ) : (
+          <div className="cost">
+            <div className="big none">No benchmark</div>
+            <div className="line">
+              {f.status === "unmeasured" && REASON[f.reason]}, so this <span className="num">{usd(f.notionalUsd)}</span>{" "}
+              trade has no slippage or cost.
+            </div>
           </div>
-        </div>
+        )}
         <dl>
           <div>
             <dt>Fill price</dt>
@@ -101,15 +116,17 @@ export const FillDetail = forwardRef<
               </span>
             </dd>
           </div>
-          <div>
-            <dt>Benchmark price</dt>
-            <dd className="num">
-              {price(f.reference.price)}{" "}
-              <span className="u">
-                {quote} per {base}
-              </span>
-            </dd>
-          </div>
+          {priced && (
+            <div>
+              <dt>Benchmark price</dt>
+              <dd className="num">
+                {price(priced.reference.price)}{" "}
+                <span className="u">
+                  {quote} per {base}
+                </span>
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Pool</dt>
             <dd>
@@ -118,27 +135,33 @@ export const FillDetail = forwardRef<
           </div>
           <div>
             <dt>Time</dt>
-            <dd className="num">{fullTime(f.ts)}</dd>
+            <dd className="num">{exactTime(f.ts)}</dd>
           </div>
-          <div>
-            <dt>Benchmark</dt>
-            <dd className="ref">
-              <Swatch $bg={set ? hatch(TIER_COLOR[f.reference.method]) : TIER_COLOR[f.reference.method]} />
-              {TIER_LABEL[f.reference.method]}
-            </dd>
-          </div>
-          <div>
-            <dt>Peer trades</dt>
-            <dd>{peerCount(f)}</dd>
-          </div>
+          {priced && (
+            <>
+              <div>
+                <dt>Benchmark</dt>
+                <dd className="ref">
+                  <Swatch
+                    $bg={set ? hatch(TIER_COLOR[priced.reference.method]) : TIER_COLOR[priced.reference.method]}
+                  />
+                  {TIER_LABEL[priced.reference.method]}
+                </dd>
+              </div>
+              <div>
+                <dt>Peer trades</dt>
+                <dd>{peerCount(priced)}</dd>
+              </div>
+            </>
+          )}
         </dl>
       </div>
-      {set && <p className="why">{unreliableWhy(f)}. The gap mostly measures when you traded, not how well.</p>}
+      {f.status === "unreliable" && <p className="why">{unreliableWhy(f)}. The gap mostly measures when you traded, not how well.</p>}
       <footer>
         <a href={`https://solscan.io/tx/${f.txHash}`} target="_blank" rel="noreferrer">
           View transaction on Solscan <span aria-hidden>↗</span>
         </a>
-        <span className="muted">Cost = size × price gap, in USD at the quote token&apos;s price</span>
+        {priced && <span className="muted">Cost = size × price gap, in USD at the quote token&apos;s price</span>}
       </footer>
     </Panel>
   );
@@ -158,18 +181,27 @@ const Panel = styled.section<{ $set: boolean }>`
     outline: 2px solid var(--ink);
     outline-offset: 6px;
   }
-  header {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0 10px;
+  .top,
+  .trade {
+    display: flex;
+    gap: 10px;
   }
-  header > .status {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .top {
+    align-items: center;
+    justify-content: space-between;
   }
-  header > .tpair {
-    margin-top: 3px;
+  .label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .trade {
+    align-items: flex-start;
+    margin-top: 12px;
+  }
+  .trade > .tpair {
+    margin-top: 1px;
   }
   .title {
     min-width: 0;
@@ -180,13 +212,14 @@ const Panel = styled.section<{ $set: boolean }>`
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.25;
+    overflow-wrap: anywhere;
   }
   .muted {
     color: var(--muted);
     font-weight: 400;
   }
   .pool {
-    display: block;
+    margin: 2px 0 0;
     font-size: 14px;
     color: var(--muted);
     font-weight: 400;
@@ -259,6 +292,10 @@ const Panel = styled.section<{ $set: boolean }>`
     margin: 4px 0 6px;
     color: ${(p) => (p.$set ? "var(--ink-2)" : "var(--accent)")};
   }
+  .cost .none {
+    font-size: 30px;
+    letter-spacing: -0.035em;
+  }
   .cost .line {
     font-size: 14px;
     color: var(--ink-2);
@@ -302,6 +339,10 @@ const Panel = styled.section<{ $set: boolean }>`
     min-height: 24px;
   }
   @media (max-width: 959px) {
+    .tools button {
+      width: 44px;
+      height: 44px;
+    }
     margin-top: 20px;
     padding: 16px;
     border: 1px solid var(--line-strong);

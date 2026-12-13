@@ -64,6 +64,9 @@ export function stamp(ts: number): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${MONTHS[d.getUTCMonth()]} ${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
+/** "Dec 05 14:32:07 UTC": one fill's exact time. */
+export const exactTime = (ts: number) =>
+  `${stamp(ts)}:${String(new Date(ts * 1000).getUTCSeconds()).padStart(2, "0")} UTC`;
 export function dayLabel(ts: number): string {
   const d = new Date(ts * 1000);
   return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")}`;
