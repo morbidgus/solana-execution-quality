@@ -69,6 +69,50 @@ export function dayLabel(ts: number): string {
   return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
+/** The pink primary action: the landing's demo button and the wallet panel's submit. */
+export const PrimaryButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: var(--control-h, 52px);
+  padding: 0 24px 0 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+  svg {
+    transition: transform 160ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      box-shadow: 6px 6px 0 var(--accent-ink);
+      transform: translate(-2px, -2px);
+    }
+    &:hover:not(:disabled, [aria-disabled="true"]) svg {
+      transform: translate(2px, -2px);
+    }
+  }
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+    transition-duration: 80ms;
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+`;
+
 /** CoinGecko attribution: every surface that shows its data carries one. */
 export function Attribution({ tone = "dark" }: { tone?: "dark" | "hero" }) {
   return (

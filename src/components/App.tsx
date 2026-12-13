@@ -1,23 +1,25 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import styled, { keyframes } from "styled-components";
 import { short } from "@/lib/format";
 import { costliestMeasured } from "./inspect";
 import type { MeasuredFill, Report, UnmeasuredFill, UnreliableFill } from "@/lib/engine/types";
 import { SOLANA_ADDRESS } from "@/lib/address";
-import { DEFAULT_DEMO, DEMO_WALLETS } from "@/lib/demo";
+import { DEFAULT_DEMO, DEMO_WALLETS, findDemo } from "@/lib/demo";
 import type { ReportPayload } from "@/lib/tokens";
 import { Plates } from "./Art";
 import { FillPlot } from "./FillPlot";
 import { Loom } from "./loom/Loom";
 import { Methodology, openMethodology } from "./Methodology";
 import { ResultHero, Statement } from "./Receipt";
-import { Attribution, Section, TokenImages, stamp } from "./shared";
+import { Attribution, PrimaryButton, Section, TokenImages, stamp } from "./shared";
 import { CostBreakdown, ExcludedFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
 import { BetterVenues } from "./Venues";
 import { ConnectButton, ConnectStatus } from "./wallet/WalletConnect";
 import { useWalletConnect } from "./wallet/useWalletConnect";
+import { useSheet, WALLET_PANEL_ID, WalletPanel } from "./wallet/WalletPanel";
 
 type State =
   | { kind: "idle" }
@@ -27,6 +29,7 @@ type State =
 
 /** How many of the costliest fills get the outlier treatment (ring, numbered marks). */
 const HOT = 5;
+const BAD_ADDRESS = "That doesn't look like a Solana wallet address. Check it and try again.";
 const NO_IMAGES: Record<string, string> = {};
 /** "Explore demo" opens this recorded wallet: the launch-stage example shows every state the report has. */
 const EXPLORE = DEMO_WALLETS.find((d) => d.short === "Launch-stage") ?? DEFAULT_DEMO;
@@ -41,43 +44,51 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   /** Once a report has been asked for, the landing hero gives way to the report's compact header. */
   const [compact, setCompact] = useState(false);
   const [entryOpen, setEntryOpen] = useState(false);
+  /** The wallet panel's own field: it never starts from, or changes, the wallet of the report on screen. */
+  const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const sheet = useSheet() && entryOpen;
   const [recordedAt, setRecordedAt] = useState<number | null>(null);
   const started = useRef(false);
   /** The request whose answer may be shown: starting another aborts it, so a slow answer never replaces a newer wallet. */
   const request = useRef<AbortController | null>(null);
 
+  /** Resolves to how it ended: "done", the error shown, or null when a newer request replaced it. */
   const run = useCallback(
-    async (w: string, offline = demo) => {
+    async (w: string, offline = demo): Promise<"done" | { error: string } | null> => {
       const addr = w.trim();
-      if (!addr) return;
+      if (!addr) return null;
       request.current?.abort();
       const { signal } = (request.current = new AbortController());
       setWallet(addr);
       setActive(addr);
       setDemo(offline);
       setCompact(true);
-      setEntryOpen(false);
       setState({ kind: "loading", wallet: addr });
       const url = new URL(window.location.href);
       url.searchParams.set("wallet", addr);
       if (offline) url.searchParams.set("demo", "1");
       else url.searchParams.delete("demo");
       window.history.replaceState(null, "", url);
+      const fail = (error: string) => {
+        setState({ kind: "error", message: error });
+        return { error };
+      };
       try {
         const res = await fetch(`/api/report?wallet=${encodeURIComponent(addr)}${offline ? "&demo=1" : ""}`, {
           signal,
         });
         const body = await res.json();
-        if (signal.aborted) return;
-        if (!res.ok) setState({ kind: "error", message: body.error ?? `Request failed (${res.status})` });
-        else {
-          const report = body as ReportPayload;
-          setState({ kind: "done", report });
-          setRecordedAt(report.source?.kind === "recording" ? report.source.recordedAt : null);
-        }
+        if (signal.aborted) return null;
+        if (!res.ok) return fail(body.error ?? `Request failed (${res.status})`);
+        const report = body as ReportPayload;
+        setState({ kind: "done", report });
+        setRecordedAt(report.source?.kind === "recording" ? report.source.recordedAt : null);
+        return "done";
       } catch {
-        if (signal.aborted) return;
-        setState({ kind: "error", message: "Couldn't reach the server. Check your connection and try again." });
+        if (signal.aborted) return null;
+        return fail("Couldn't reach the server. Check your connection and try again.");
       }
     },
     [demo],
@@ -92,27 +103,69 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
     }
   }, [initialWallet, demoParam, run]);
 
+  const busy = state.kind === "loading";
+  /** The address in the wallet panel is the one being analyzed. */
+  const pending = busy && draft.trim() === active;
+
+  /** The next opening starts empty, unless the panel's own request is still running: it may come back with an error. */
+  const closeEntry = (restoreFocus: boolean, reset = !pending) => {
+    // Flushed first: the trigger can't take focus while the page behind the sheet is inert.
+    flushSync(() => {
+      setEntryOpen(false);
+      if (reset) {
+        setDraft("");
+        setDraftError(null);
+      }
+    });
+    connection.dismissNote();
+    if (restoreFocus) trigger.current?.focus({ preventScroll: true });
+  };
+  /** Close after an answer, which can come while the visitor is elsewhere: take focus back only if closing loses it. */
+  const finishEntry = () => {
+    const at = document.activeElement;
+    closeEntry(at === document.body || !!document.getElementById(WALLET_PANEL_ID)?.contains(at), true);
+  };
+  const analyzeExample = (address: string) => {
+    closeEntry(false, true);
+    void run(address);
+  };
+  /** Recorded wallets replay in demo mode; any other address switches to live mode. */
+  const submitDraft = async () => {
+    if (busy) return;
+    connection.dismissNote();
+    const address = draft.trim();
+    if (!SOLANA_ADDRESS.test(address)) {
+      setDraftError(address ? BAD_ADDRESS : "Paste a Solana wallet address first.");
+      document.querySelector<HTMLInputElement>(`#${WALLET_PANEL_ID} input`)?.focus();
+      return;
+    }
+    setDraftError(null);
+    const result = await run(address, demo && findDemo(address) !== undefined);
+    if (result === "done") finishEntry();
+    else if (result) setDraftError(result.error);
+  };
+
   /** A connected wallet always gets a live report, also from demo mode: only the example wallets are recorded. */
   const analyzeLive = (address: string) => {
     setWalletError(null);
+    finishEntry();
     void run(address, false);
   };
   const connection = useWalletConnect(analyzeLive);
 
-  const busy = state.kind === "loading";
   const activeDemo = DEMO_WALLETS.find((d) => d.wallet === active);
   const exploreDemo = () => void run(EXPLORE.wallet, true);
 
   /** The landing form checks the address shape before leaving the hero, so a typo is fixed in place. */
-  const walletForm = (id: string, label: string, validate = false) => {
-    const invalid = validate && walletError !== null;
+  const walletForm = (id: string, label: string) => {
+    const invalid = walletError !== null;
     return (
       <Form
         onSubmit={(e) => {
           e.preventDefault();
-          if (validate && !SOLANA_ADDRESS.test(wallet.trim())) {
+          if (!SOLANA_ADDRESS.test(wallet.trim())) {
             connection.dismissNote();
-            setWalletError("That doesn't look like a Solana wallet address. Check it and try again.");
+            setWalletError(BAD_ADDRESS);
             document.getElementById(id)?.focus();
             return;
           }
@@ -133,7 +186,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             spellCheck={false}
             autoComplete="off"
             aria-invalid={invalid || undefined}
-            aria-describedby={validate ? `${id}-error` : undefined}
+            aria-describedby={`${id}-error`}
           />
           <button type="submit" disabled={busy || !wallet.trim()}>
             {busy ? "Analyzing…" : "Analyze wallet"}
@@ -141,11 +194,9 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           <ConnectButton wallet={connection} disabled={busy} onStart={() => setWalletError(null)} />
         </div>
         <div className="foot">
-          {validate && (
-            <p id={`${id}-error`} className="error" aria-live="polite">
-              {walletError}
-            </p>
-          )}
+          <p id={`${id}-error`} className="error" aria-live="polite">
+            {walletError}
+          </p>
           {!invalid && (
             <ConnectStatus wallet={connection} active={active} disabled={busy} onAnalyze={analyzeLive} />
           )}
@@ -199,7 +250,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
                 <button
                   type="button"
                   aria-pressed={active === d.wallet}
-                  onClick={() => void run(d.wallet)}
+                  onClick={() => analyzeExample(d.wallet)}
                   // A live report costs 60–150 CoinGecko requests even if abandoned; recorded ones switch freely.
                   disabled={busy && !demo}
                   title={d.blurb}
@@ -210,11 +261,20 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             ))}
           </div>
           <button
+            ref={trigger}
             type="button"
             className="other"
+            aria-label={activeDemo ? "Other wallet" : `Other wallet, showing ${short(active)}`}
+            aria-haspopup="dialog"
             aria-expanded={entryOpen}
-            aria-controls="wallet-entry"
-            onClick={() => setEntryOpen((o) => !o)}
+            aria-controls={entryOpen ? WALLET_PANEL_ID : undefined}
+            onClick={() => (entryOpen ? closeEntry(true) : setEntryOpen(true))}
+            onKeyDown={(e) => {
+              // The open panel is at the end of the document; Tab reaches it from here.
+              if (e.key !== "Tab" || e.shiftKey || !entryOpen) return;
+              e.preventDefault();
+              document.querySelector<HTMLElement>(`#${WALLET_PANEL_ID} button`)?.focus();
+            }}
           >
             {activeDemo ? (
               <>
@@ -225,30 +285,6 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
             )}
             <span aria-hidden>{entryOpen ? " ▴" : " ▾"}</span>
           </button>
-        </div>
-      )}
-      {compact && entryOpen && (
-        <div id="wallet-entry" className="entry">
-          {walletForm("wallet", "Solana wallet address")}
-          <p className="mode">
-            {demo ? (
-              <>
-                Offline demo: only the recorded wallets work here. Connecting a wallet switches to live mode.{" "}
-                <a
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setDemo(false);
-                    window.history.replaceState(null, "", "/");
-                  }}
-                >
-                  Switch to live mode
-                </a>
-              </>
-            ) : (
-              "Any Solana wallet, analyzed live from CoinGecko onchain data."
-            )}
-          </p>
         </div>
       )}
     </Bar>
@@ -276,18 +312,18 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
           </p>
           <div className="actions">
             <div className="demo">
-              <DemoButton type="button" onClick={exploreDemo} disabled={busy}>
+              <PrimaryButton type="button" onClick={exploreDemo} disabled={busy}>
                 Explore demo
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
                   <path d="M5 13 13 5M6.5 5H13v6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
                 </svg>
-              </DemoButton>
+              </PrimaryButton>
               <span className="hint">Recorded launch-stage wallet, opens instantly</span>
             </div>
             <div className="or" aria-hidden>
               or
             </div>
-            {walletForm("wallet-landing", "Analyze your own wallet", true)}
+            {walletForm("wallet-landing", "Analyze your own wallet")}
           </div>
           {state.kind === "error" && (
             <Notice role="alert" className="on-hero">
@@ -308,8 +344,30 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   return (
     <>
       <GlobalStyle />
-      <main>{body}</main>
-      <Footer className="wrap">
+      <main inert={sheet}>{body}</main>
+      {entryOpen && (
+        <WalletPanel
+          trigger={trigger}
+          sheet={sheet}
+          demo={demo}
+          draft={draft}
+          error={draftError}
+          busy={busy}
+          pending={pending}
+          active={active}
+          connection={connection}
+          onDraft={(value) => {
+            setDraft(value);
+            setDraftError(null);
+            connection.dismissNote();
+          }}
+          onSubmit={() => void submitDraft()}
+          onConnectStart={() => setDraftError(null)}
+          onAnalyze={analyzeLive}
+          onClose={closeEntry}
+        />
+      )}
+      <Footer className="wrap" inert={sheet}>
         <span>
           Market data from{" "}
           <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
@@ -587,7 +645,7 @@ const Band = styled.div`
   }
 `;
 
-/** Brand, data status, example switcher and other-wallet entry, on the aubergine. */
+/** Brand, data status, example switcher and the wallet panel's trigger, on the aubergine. */
 const Bar = styled.header`
   display: flex;
   flex-wrap: wrap;
@@ -692,20 +750,6 @@ const Bar = styled.header`
     padding-left: 20px;
     color: var(--on-hero-2);
     font-weight: 500;
-  }
-  .entry {
-    flex-basis: 100%;
-    max-width: 680px;
-    padding: 8px 0 4px;
-    margin-left: auto;
-  }
-  .foot {
-    margin-top: 8px;
-  }
-  .mode {
-    margin: 8px 0 0;
-    font-size: 13px;
-    color: var(--on-hero-2);
   }
   @media (max-width: 819px) {
     .row1 {
@@ -870,48 +914,6 @@ const Landing = styled.section`
     .or {
       display: none;
     }
-  }
-`;
-
-const DemoButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: var(--control-h, 52px);
-  padding: 0 24px 0 26px;
-  border: 0;
-  border-radius: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  cursor: pointer;
-  transition:
-    transform 160ms var(--ease),
-    box-shadow 160ms var(--ease);
-  svg {
-    transition: transform 160ms var(--ease);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    &:hover:not(:disabled) {
-      box-shadow: 6px 6px 0 var(--accent-ink);
-      transform: translate(-2px, -2px);
-    }
-    &:hover:not(:disabled) svg {
-      transform: translate(2px, -2px);
-    }
-  }
-  &:active:not(:disabled) {
-    transform: translate(1px, 1px);
-    box-shadow: none;
-    transition-duration: 80ms;
-  }
-  &:disabled {
-    cursor: progress;
-    opacity: 0.7;
   }
 `;
 
