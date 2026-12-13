@@ -299,7 +299,7 @@ export function App({ initialWallet, demo: demoParam }: { initialWallet: string;
   } else {
     body = (
       <TokenImages.Provider value={(state.kind === "done" && state.report.tokenImages) || NO_IMAGES}>
-        <ReportPage state={state} demo={demo} header={header} selectedLine={selectedLine} />
+        <ReportPage state={state} demo={demo} header={header} selectedLine={selectedLine} onExample={exploreDemo} />
       </TokenImages.Provider>
     );
   }
@@ -355,11 +355,14 @@ function ReportPage({
   demo,
   header,
   selectedLine,
+  onExample,
 }: {
   state: State;
   demo: boolean;
   header: ReactNode;
   selectedLine: ReactNode;
+  /** Opens the recorded launch-stage report. */
+  onExample: () => void;
 }) {
   const report = state.kind === "done" ? state.report : null;
   const filled = report !== null && report.totals.fills > 0 ? report : null;
@@ -405,6 +408,17 @@ function ReportPage({
             <Notice className="on-hero">
               <b>No swaps found.</b> CoinGecko has no DEX swaps for {short(report.wallet)} in the last 7 days. Check the
               address, or try a wallet that trades more often. <Attribution tone="hero" />
+              <a
+                className="example"
+                href={`/?demo=1&wallet=${EXPLORE.wallet}`}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  onExample();
+                }}
+              >
+                See a recorded example <span aria-hidden>→</span>
+              </a>
             </Notice>
           )}
           {filled && (
@@ -1066,6 +1080,13 @@ const Notice = styled.div`
   }
   &.on-hero b {
     color: var(--ink);
+  }
+  .example {
+    display: block;
+    width: fit-content;
+    margin-top: 10px;
+    color: var(--ink);
+    font-weight: 600;
   }
   &[role="alert"] {
     border-left: 3px solid var(--accent);
