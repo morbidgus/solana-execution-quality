@@ -95,8 +95,27 @@ crosses either threshold.
 ranked with at least 5 measured fills and $1,000 of measured volume (`RISK_MIN_FILLS`,
 `RISK_MIN_MEASURED_USD`); if none qualifies the line reads "not enough measured volume to rank".
 
-Limits: at most the 150 most recent legs, 4 pages per same-pool window, and 60 requests for the cross-pool tier
-per report. Notes in the report say when any limit was hit.
+**Venue cost in hindsight** (`src/lib/engine/venue.ts`): for the same token in the same minute, how much better
+another pool's price was than the pool the wallet used. It has its own line under the total ("not in total") and its
+own section, "Better venues".
+
+- **Definition.** The fill's own-pool reference (tier 1 or 2 above) against the best other pool's reference for the
+  same base token within ±60s: the lowest for buys, the highest for sells. Each other pool's reference is the median of
+  other traders' trades (≥ 3 per pool), converted into the fill's quote token with that token's median USD price in the
+  window, as in tier 3. If the own pool is best, venue cost is 0.
+- **Not evaluated** (counted and shown, never zero): unmeasured and set-aside fills, fills priced by tier 3, no other
+  pool with ≥ 3 trades, no price for the quote token, and fast markets (other pools' prices spread > 5 %, the same rule
+  as above).
+- **Cap.** At most 40 extra requests per report (`VENUE_MAX_REQUESTS`). Overlapping ±60s windows of a token are merged
+  and already loaded trades are reused. Fills whose full ±60s doesn't fit are not evaluated; very busy tokens (SOL trades
+  100+ times a second) never fit.
+- **Why it is separate.** Execution cost compares your price with your pool's market, while venue cost compares two
+  pools' markets and is only knowable in hindsight, so adding them would mix how a trade was filled with where it was sent.
+- **Not a quote.** Pool size isn't checked. A tiny pool, or one paired with a token CoinGecko misprices, can look best at
+  a price nobody could have traded at size (see `docs/data-notes.md`).
+
+Limits: at most the 150 most recent legs, 4 pages per same-pool window, 60 requests for the cross-pool tier and 40
+for venue cost per report. Notes in the report say when any limit was hit.
 
 ## Run locally
 
@@ -110,6 +129,7 @@ yarn typecheck
 ```
 
 `yarn capture <wallet> fixtures/<dir>` records a full live run, so it can be replayed in tests.
+`yarn tsx scripts/record-venue.ts fixtures/<dir>` adds the venue-cost responses to an existing recording.
 
 ### Offline demo
 
@@ -127,5 +147,5 @@ Project environment variables:
 - `CG_KEY`: CoinGecko Pro API key (Analyst plan or higher)
 - `ENABLE_EXPERIMENTAL_COREPACK=1`: otherwise Vercel installs with Yarn 1
 
-The API route sets `maxDuration = 60`. A live report usually takes 10–40 s (60–150 CoinGecko requests); the
+The API route sets `maxDuration = 60`. A live report usually takes 10–45 s (60–190 CoinGecko requests); the
 offline demo replays from disk in well under a second.

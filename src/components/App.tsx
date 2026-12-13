@@ -10,11 +10,12 @@ import type { ReportPayload } from "@/lib/tokens";
 import { Plates } from "./Art";
 import { FillPlot } from "./FillPlot";
 import { Loom } from "./loom/Loom";
-import { Methodology } from "./Methodology";
+import { Methodology, openMethodology } from "./Methodology";
 import { ResultHero, Statement } from "./Receipt";
 import { Attribution, Section, TokenImages, stamp } from "./shared";
 import { CostBreakdown, ExcludedFills, WorstFills } from "./Tables";
 import { GlobalStyle } from "./theme";
+import { BetterVenues } from "./Venues";
 import { ConnectButton, ConnectStatus } from "./wallet/WalletConnect";
 import { useWalletConnect } from "./wallet/useWalletConnect";
 
@@ -505,6 +506,20 @@ function ReportDetails({
             <p className="lede">The same measured net cost, grouped by token or trading venue.</p>
           </header>
           <CostBreakdown byToken={report.byToken} byDex={report.byDex} />
+        </Section>
+
+        <Section aria-labelledby="venues-title">
+          <header className="stack">
+            <h2 id="venues-title">Better venues</h2>
+            <p className="lede">
+              The best other pool&apos;s median price in the same minute, in hindsight. Not part of net cost, and not a
+              quote: it doesn&apos;t show whether that pool could have filled your size.{" "}
+              <a href="#methodology" onClick={() => openMethodology("venue")}>
+                How it works
+              </a>
+            </p>
+          </header>
+          <BetterVenues venue={report.venue} />
         </Section>
 
         {(unreliable.length > 0 || unmeasured.length > 0) && (

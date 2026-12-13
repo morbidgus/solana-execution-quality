@@ -1,4 +1,50 @@
-# Morning report: session 6 (2026-12-11)
+# Morning report: session 7 (2026-12-13)
+
+**Venue cost in hindsight** is built on branch **`venue-cost`**, committed, **not merged or pushed**. 104 tests pass (the 76
+existing ones unmodified, 28 new), types check, `next build` passes.
+
+## Decide before merging: the number is mostly noise under the current definition
+
+| Wallet | Net hidden cost (unchanged) | Venue cost | Evaluated | Another pool better | Requests |
+|---|---|---|---|---|---|
+| 6kD1 | $96.15 | **$7,154.80** | 54 of 82 | 52 | 35 |
+| 76xX | $239 | **$375.87** | 47 of 85 | 46 | 26 |
+| Ctd7 | $32.99 | **$20.82** | 35 of 150 | 35 | 35 |
+
+$7,126 of 6kD1's figure is STONK, mostly against one STONK / VCF pool whose trades are about $0.10–$1.50 each, in a token
+CoinGecko misprices by about 16 %. The code does what the definition says (an independent Python run gives the same three
+totals); the definition lets any pool with 3 trades be "best". The same data with a guard added (Python only, not built):
+
+| Guard on the other pool | 6kD1 | 76xX | Ctd7 |
+|---|---|---|---|
+| None (as specified, built) | $7,154.80 | $375.87 | $20.82 |
+| Quoted in SOL / USDC / USDT | $587.33 | $71.05 | $11.98 |
+| Window volume ≥ the fill's size | $131.40 | $14.79 | $17.31 |
+| Both | $128.15 | $8.57 | $6.03 |
+
+Recommended: both. It means a pool only counts if it traded at least the fill's size that minute, at a price we can
+convert. It leaves 34 / 35 / 34 fills evaluated.
+
+## What changed
+
+- `src/lib/engine/venue.ts` (pure), the paging step in `src/lib/analyze.ts`, `VENUE_MAX_REQUESTS = 40` in `reference.ts`.
+  Three filters of the cross-pool tier were pulled into shared helpers; results are the same.
+- Everything in the three replayed reports except the new `venue` field is byte-identical to `main`.
+- **One fill checked by hand** (76xX, STONK/SOL Meteora sell, $2,248, tx `2CvkJpRL…`): Python 26.7469 bps / $6.0421,
+  engine 26.7469 bps / $6.0421. It is a test now.
+- **Live timing, Ctd7 (150 legs):** 18.7 s with venue cost (28 extra requests), 14.2 s without it in the same session.
+- Fixtures: venue responses added with `scripts/record-venue.ts`.
+- UI: the line under Net hidden cost, the "Better venues" section, and a "Venue cost" methodology topic.
+
+## Good to know
+
+- SOL fills are never evaluated: ±60s of SOL is hundreds of pages. That is 11 fills on 6kD1 and 5 on 76xX.
+- `fixtures/*/report.snapshot.json` were already out of date on `main` (older engine) and nothing reads them, so they were
+  left alone.
+
+---
+
+# Earlier: session 6 (2026-12-11)
 
 All five items are done, and they're live. Commit `eb2d398` on **`ui-receipt-redesign`** was fast-forwarded into
 **`main`** and pushed. Vercel built it, and the production deploy is **Ready** at

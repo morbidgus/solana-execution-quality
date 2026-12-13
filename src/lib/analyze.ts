@@ -1,10 +1,11 @@
 import { SOLANA_ADDRESS } from "./address";
 import type { CgOhlcv, CgPage, CgPoolsMulti, CgTrade, CgWalletTrade } from "./cg/types";
 import { byDex, byToken, overTime, risk, totals } from "./engine/aggregate";
-import { minuteOf, WINDOW_SECONDS } from "./engine/reference";
+import { minuteOf, VENUE_MAX_REQUESTS, WINDOW_SECONDS } from "./engine/reference";
 import { toCandle, toFill, toMarketTrade, toTokenTrade } from "./engine/normalize";
 import { measure } from "./engine/slippage";
-import type { Candle, Fill, FillResult, Interval, MarketTrade, PoolInfo, Report, TokenMarket, TokenTrade } from "./engine/types";
+import { mergeIntervals, venueEligible, venueOf, venueReport, venueWindow } from "./engine/venue";
+import type { Candle, Fill, FillResult, Interval, MarketTrade, PoolInfo, Report, TokenMarket, TokenTrade, VenueReport } from "./engine/types";
 
 /** GET a Coingecko API path (starting with /onchain/...) and return parsed JSON. Throws on HTTP errors. */
 export type Fetcher = (path: string) => Promise<unknown>;
@@ -22,6 +23,8 @@ export interface AnalyzeOptions {
   concurrency?: number;
   /** Max requests spent on the cross-pool tier for one report. */
   maxCrossPoolRequests?: number;
+  /** Max extra requests spent on venue cost for one report. */
+  maxVenueRequests?: number;
 }
 
 const NET = "/onchain/networks/solana";
@@ -31,7 +34,7 @@ const OHLCV_LIMIT = 1000;
 
 export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeOptions): Promise<Report> {
   if (!SOLANA_ADDRESS.test(wallet)) throw new InputError("That doesn't look like a Solana wallet address.");
-  const o = { maxWalletPages: 3, maxFills: 150, maxWindowPages: 4, concurrency: 4, maxCrossPoolRequests: 60, ...opts };
+  const o = { maxWalletPages: 3, maxFills: 150, maxWindowPages: 4, concurrency: 4, maxCrossPoolRequests: 60, maxVenueRequests: VENUE_MAX_REQUESTS, ...opts };
   const notes: string[] = [];
   const run = limiter(o.concurrency);
 
@@ -171,6 +174,9 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
       : prev;
   });
 
+  // 8. Venue cost: additive, read-only on everything above.
+  const venue = await analyzeVenues(get, run, results, tokenMarkets, pools, o.now, o.maxVenueRequests);
+
   const ts = results.map((r) => r.ts);
   const dexBuckets = byDex(results);
   const tokenBuckets = byToken(results);
@@ -185,7 +191,139 @@ export async function analyzeWallet(wallet: string, get: Fetcher, opts: AnalyzeO
     overTime: overTime(results),
     fills: results.sort((a, b) => b.ts - a.ts),
     notes,
+    venue,
   };
+}
+
+/** One token's uninterrupted stretch of time to page through, newest trades first. */
+interface VenueWindow {
+  token: string;
+  seg: Interval;
+  notionalUsd: number; // of the eligible fills it serves
+  cursor?: string;
+  pages: number;
+  oldest: number;
+  done: boolean;
+  trades: Map<string, TokenTrade>;
+}
+
+/** Seconds of market each page of this window has gone through so far. */
+const secondsPerPage = (w: VenueWindow) => (w.seg.to - w.oldest) / w.pages;
+/** Pages still needed at that rate. */
+const pagesLeft = (w: VenueWindow) => Math.max(1, Math.ceil((w.oldest - w.seg.from) / secondsPerPage(w)));
+
+/**
+ * Venue cost for every eligible fill. Trades the cross-pool tier already loaded are reused; the rest of each token's
+ * merged ±60s windows is paged in, at most `maxRequests` requests in all (one is kept for naming the better pools).
+ * Every window gets its first page, then the ones closest to complete go first. When none is expected to fit, the
+ * closest one gets what is left: trading comes in bursts, so the estimate can be far off, and a part-loaded window
+ * still covers its newest fills. Tokens that fill a page in under a second (SOL) are dropped after the first page:
+ * ±60s of them can't fit in any budget. Requests are handed out in rounds, so the same data always gives the same
+ * requests (the recordings rely on it). A CoinGecko error ends this step only: it never fails the report.
+ */
+async function analyzeVenues(
+  get: Fetcher,
+  run: ReturnType<typeof limiter>,
+  results: FillResult[],
+  loaded: Map<string, TokenMarket>,
+  pools: Map<string, PoolInfo>,
+  now: number,
+  maxRequests: number,
+): Promise<VenueReport> {
+  const byToken = new Map<string, FillResult[]>();
+  for (const f of results) {
+    if (!venueEligible(f)) continue;
+    const l = byToken.get(f.pool.base.address);
+    if (l) l.push(f);
+    else byToken.set(f.pool.base.address, [f]);
+  }
+
+  const markets = new Map<string, TokenMarket>();
+  const windows: VenueWindow[] = [];
+  for (const [token, tf] of byToken) {
+    const covered = mergeIntervals(loaded.get(token)?.covered ?? []);
+    // Only trades inside the covered time: a cut-off window also holds part of its oldest second, fetched again below.
+    const trades = (loaded.get(token)?.trades ?? []).filter((t) => covered.some((c) => c.from <= t.ts && t.ts <= c.to));
+    markets.set(token, { trades, covered });
+    for (const need of mergeIntervals(tf.map((f) => venueWindow(f.ts, now))))
+      for (const seg of subtractIntervals(need, covered)) {
+        const notionalUsd = tf
+          .filter((f) => f.ts + WINDOW_SECONDS >= seg.from && f.ts - WINDOW_SECONDS <= seg.to)
+          .reduce((s, f) => s + f.notionalUsd, 0);
+        windows.push({ token, seg, notionalUsd, pages: 0, oldest: Infinity, done: false, trades: new Map() });
+      }
+  }
+
+  let requests = 0;
+  let failed = false;
+  const fetchPage = async (w: VenueWindow) => {
+    const { from, to } = w.seg;
+    // The API needs from < to.
+    const path =
+      `${NET}/tokens/${w.token}/trades/range?from=${Math.min(from, to - 1)}&to=${to}` +
+      (w.cursor ? `&cursor=${encodeURIComponent(w.cursor)}` : "");
+    const res = (await get(path)) as CgPage<CgWalletTrade>;
+    for (const t of res.data) {
+      const ts = toUnixSafe(t.attributes.block_timestamp);
+      w.oldest = Math.min(w.oldest, ts);
+      const tt = toTokenTrade(t.attributes, w.token);
+      if (tt && ts >= from && ts <= to) w.trades.set(t.id, tt);
+    }
+    w.pages++;
+    w.cursor = res.meta?.next_cursor;
+    w.done = !w.cursor || !Number.isFinite(w.oldest);
+  };
+
+  const pageBudget = maxRequests - 1; // the last one names the better pools
+  let round = windows.sort((a, b) => b.notionalUsd - a.notionalUsd).slice(0, Math.max(0, pageBudget));
+  while (round.length > 0 && !failed) {
+    requests += round.length;
+    const settled = await Promise.allSettled(round.map((w) => run(() => fetchPage(w))));
+    failed = settled.some((s) => s.status === "rejected");
+    round = [];
+    let left = pageBudget - requests;
+    if (left <= 0) break;
+    const open = windows
+      .filter((w) => w.pages > 0 && !w.done && secondsPerPage(w) >= 1)
+      .map((w) => ({ w, need: pagesLeft(w) }))
+      .sort((a, b) => a.need - b.need);
+    for (const { w, need } of open) {
+      if (need > left) break;
+      left -= need;
+      round.push(w);
+    }
+    if (round.length === 0 && open.length > 0) round.push(open[0]!.w);
+  }
+
+  for (const w of windows) {
+    if (w.pages === 0) continue;
+    const m = markets.get(w.token)!;
+    // Newest first: what an unfinished window does hold in full is everything after its oldest second.
+    const from = w.done ? w.seg.from : w.oldest + 1;
+    if (from > w.seg.to) continue;
+    m.covered.push({ from, to: w.seg.to });
+    m.trades.push(...[...w.trades.values()].filter((t) => t.ts >= from));
+  }
+
+  const venues = results.map((f) => venueOf(f, markets.get(f.pool.base.address), now, failed ? "fetch-failed" : "request-cap"));
+
+  // Names for the better pools the wallet never used itself.
+  const unnamed = new Map<string, number>();
+  for (const v of venues)
+    if (v.status === "evaluated" && v.better && !pools.has(v.best.pool))
+      unnamed.set(v.best.pool, (unnamed.get(v.best.pool) ?? 0) + v.costUsd);
+  const names = new Map(pools);
+  if (unnamed.size > 0 && !failed && requests < maxRequests) {
+    requests++;
+    const batch = [...unnamed].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, POOLS_PER_MULTI);
+    try {
+      const path = `${NET}/pools/multi/${batch.map(([a]) => a).join(",")}?include=base_token,quote_token,dex`;
+      for (const p of parsePools((await get(path)) as CgPoolsMulti)) names.set(p.address, p);
+    } catch {
+      // The pools are still shown, by address.
+    }
+  }
+  return venueReport(results, venues, names, requests, maxRequests);
 }
 
 export class InputError extends Error {}

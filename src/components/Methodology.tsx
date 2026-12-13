@@ -20,6 +20,7 @@ import {
   PEER_OUTLIER_MIN_PEERS,
   RISK_MIN_FILLS,
   RISK_MIN_MEASURED_USD,
+  VENUE_MAX_REQUESTS,
   VOLATILE_SPREAD,
   WINDOW_SECONDS,
 } from "@/lib/engine/reference";
@@ -35,12 +36,13 @@ import {
 
 /* ---------- topics and entry points ---------- */
 
-export type MethodTopic = "benchmark" | "cost" | "excluded" | "chart";
+export type MethodTopic = "benchmark" | "cost" | "excluded" | "venue" | "chart";
 
 const TOPICS: { key: MethodTopic; label: string; question: string }[] = [
   { key: "benchmark", label: "Benchmark selection", question: "How is the benchmark chosen?" },
   { key: "cost", label: "Cost & rankings", question: "What does a fill cost?" },
   { key: "excluded", label: "Excluded fills", question: "Which fills are left out of the total?" },
+  { key: "venue", label: "Venue cost", question: "Was another pool better?" },
   { key: "chart", label: "Chart guide", question: "How do I read the chart?" },
 ];
 
@@ -59,7 +61,7 @@ export function openMethodology(topic: MethodTopic = "benchmark") {
 const PEER_WINDOW = `±${WINDOW_SECONDS}s`;
 
 /**
- * How every number on the page is produced, in four topics: a topic list beside one panel on wide screens, the same
+ * How every number on the page is produced, in five topics: a topic list beside one panel on wide screens, the same
  * topics as single-open accordions on narrow ones. One active-topic state drives both, and each topic's content is
  * rendered once. Report-specific notes sit beneath, shared by every topic. Mirrors README "Methodology".
  */
@@ -133,6 +135,7 @@ export function Methodology({ report }: { report: Report }) {
     benchmark: <BenchmarkTopic />,
     cost: <CostTopic report={report} />,
     excluded: <ExcludedTopic report={report} />,
+    venue: <VenueTopic />,
     chart: <ChartTopic uid={uid} />,
   };
 
@@ -616,7 +619,71 @@ function ExcludedTopic({ report }: { report: Report }) {
   );
 }
 
-/* ---------- 4. Chart guide ---------- */
+/* ---------- 4. Venue cost ---------- */
+
+function VenueTopic() {
+  return (
+    <>
+      <p className="sub">
+        For the same token in the same minute, how much better another pool&apos;s price was than the pool you used.
+      </p>
+      <table className="rules sides">
+        <thead>
+          <tr>
+            <th className="name">Side</th>
+            <th>Best other pool</th>
+            <th>Venue cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" className="name">
+              Buy
+            </th>
+            <td className="rule">The lowest median price.</td>
+            <td className="rule">How far your pool&apos;s reference was above it.</td>
+          </tr>
+          <tr>
+            <th scope="row" className="name">
+              Sell
+            </th>
+            <td className="rule">The highest median price.</td>
+            <td className="rule">How far your pool&apos;s reference was below it.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="note">
+        It is kept apart from execution cost because it compares two pools&apos; prices, not your price with the market:
+        adding them would mix how well a trade was filled with where it was sent, which is only clear in hindsight.
+      </p>
+      <More title="Pool prices, exclusions and the request cap">
+        <ul>
+          <li>
+            <b>Your pool&apos;s price</b> is the reference its execution cost is measured against (same-pool peers or
+            candle). <b>Every other pool&apos;s price</b> is the median of other traders&apos; trades within{" "}
+            {PEER_WINDOW}, at least {MIN_REFERENCE_TRADES} per pool, converted into your pool&apos;s quote token with
+            that token&apos;s median USD price in the same window. If your pool was the best, venue cost is 0.
+          </li>
+          <li>
+            <b>Not evaluated</b>: unmeasured and set-aside fills, fills priced from other pools already, fills with no
+            other pool to compare or no price for the quote token, and fast markets, where the other pools&apos; prices
+            spread more than {pct(VOLATILE_SPREAD)}. They are counted under the table, never shown as zero.
+          </li>
+          <li>
+            <b>Request cap</b>: at most {VENUE_MAX_REQUESTS} extra CoinGecko requests per report. Very busy tokens such
+            as SOL don&apos;t fit, so those fills are not evaluated.
+          </li>
+          <li>
+            <b>Not a quote</b>: pool size isn&apos;t checked. A small pool with a few tiny trades, or one paired with a
+            token whose USD price is off, can look best at a price it couldn&apos;t have given you.
+          </li>
+        </ul>
+      </More>
+    </>
+  );
+}
+
+/* ---------- 5. Chart guide ---------- */
 
 const GW = 56;
 const GH = 32;

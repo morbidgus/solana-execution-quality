@@ -9,7 +9,7 @@ import { fetchTokenImages, type ReportPayload } from "@/lib/tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Live reports take 10–40 s (60–150 CoinGecko requests); the demo replays from disk in well under a second.
+// Live reports take 10–45 s (60–190 CoinGecko requests); the demo replays from disk in well under a second.
 export const maxDuration = 60;
 
 // One fetcher per server instance, so its memo cache and throttle are shared by all requests.

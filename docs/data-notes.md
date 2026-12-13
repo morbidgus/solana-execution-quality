@@ -72,6 +72,15 @@ as zero by construction. Instead the engine:
   in USDC pools neither side is 1.0), so the field doesn't reliably say which side's USD price is the anchor. We price
   the fill's quote token with the **median** of its USD price over many trades in the window instead.
 
+### Per-pool prices from this endpoint can be far off (checked 2026-12-13, venue cost)
+
+- **Dust pools.** Many pools' trades in a ±60s window are all $0.01–$1.50 (bots, routing dust). Three of them are enough
+  for a median, and the price says nothing about size.
+- **Exotic quote tokens.** The "both sides equal `volume_in_usd`" rule above doesn't hold for every pool. In STONK / VCF
+  (`86atKC…`) `volume_in_usd` follows VCF's USD price and gives STONK = $0.0572, while the same trades'
+  `price_to_in_usd` says $0.0679, the price in every liquid pool: a false 16 % discount.
+- **Density.** SOL fills a 100-trade page in under a second, so ±60s would take hundreds of pages. STONK: 5–90 s per page.
+
 ## Minute OHLCV: `/pools/{pool}/ohlcv/minute`
 
 - Params used: `aggregate=1`, `before_timestamp=<unix s>`, `limit=<n>` (docs say max 1000), `currency=usd|token`, `token=base|quote`.

@@ -1,4 +1,4 @@
-import type { Candle, Fill, Interval, MarketTrade, Reference, TokenMarket, UnmeasuredReason } from "./types";
+import type { Candle, Fill, Interval, MarketTrade, Reference, TokenMarket, TokenTrade, UnmeasuredReason } from "./types";
 
 export const WINDOW_SECONDS = 60;
 /** Fewer other trades than this in the window and we fall back to the candle. */
@@ -34,6 +34,12 @@ export const PEER_OUTLIER_MIN_BPS = 100;
  */
 export const RISK_MIN_FILLS = 5;
 export const RISK_MIN_MEASURED_USD = 1000;
+
+/**
+ * Venue cost (engine/venue.ts): at most this many extra CoinGecko requests per report, pool names included. Fills
+ * whose ±60s can't be fetched in full within it are "not evaluated".
+ */
+export const VENUE_MAX_REQUESTS = 40;
 
 /** Interquartile range divided by the median (linear-interpolated quartiles). 0 for fewer than 2 values. */
 export function relativeSpread(xs: number[]): number {
@@ -153,25 +159,39 @@ export function coveredHalfWidth(ts: number, covered: Interval[]): number {
   return Math.min(WINDOW_SECONDS, ts - hit.from, hit.to - ts);
 }
 
-/** Tier 3: other traders' trades of the same base token, in other pools. */
-export function crossPoolReference(fill: Fill, market: TokenMarket): ReferenceResult {
-  const d = coveredHalfWidth(fill.ts, market.covered);
-  if (d < 0) return { ok: false, reason: "no-market-data" };
-  const near = market.trades.filter(
+/** Other traders' trades of the fill's base token (any pool) within ±d seconds: the same exclusions as referenceTrades. */
+export function tokenTradesNear(fill: Fill, trades: TokenTrade[], d: number): TokenTrade[] {
+  return trades.filter(
     (t) =>
       Math.abs(t.ts - fill.ts) <= d &&
       t.txHash !== fill.txHash &&
       t.trader !== fill.wallet &&
       !t.anomalous,
   );
-  const peers = near.filter((t) => t.pool !== fill.pool.address && Number.isFinite(t.tokenUsd) && t.tokenUsd > 0);
-  if (peers.length < MIN_REFERENCE_TRADES) return { ok: false, reason: "no-market-data" };
+}
 
-  // The fill's quote token priced by the market (other trades in the window that have it on the other side),
-  // never by the fill itself, whose USD figures are worked out from its own (possibly bad) price.
-  const quoteObs = near
+/** Of those, the ones in pools other than the fill's, with a usable USD price. */
+export const otherPoolPeers = (fill: Fill, near: TokenTrade[]) =>
+  near.filter((t) => t.pool !== fill.pool.address && Number.isFinite(t.tokenUsd) && t.tokenUsd > 0);
+
+/**
+ * The fill's quote token priced by the market (other trades in the window that have it on the other side),
+ * never by the fill itself, whose USD figures are worked out from its own (possibly bad) price.
+ */
+export const quoteUsdPrices = (fill: Fill, near: TokenTrade[]) =>
+  near
     .filter((t) => t.otherAddress === fill.pool.quote.address && Number.isFinite(t.otherUsd) && t.otherUsd > 0)
     .map((t) => t.otherUsd);
+
+/** Tier 3: other traders' trades of the same base token, in other pools. */
+export function crossPoolReference(fill: Fill, market: TokenMarket): ReferenceResult {
+  const d = coveredHalfWidth(fill.ts, market.covered);
+  if (d < 0) return { ok: false, reason: "no-market-data" };
+  const near = tokenTradesNear(fill, market.trades, d);
+  const peers = otherPoolPeers(fill, near);
+  if (peers.length < MIN_REFERENCE_TRADES) return { ok: false, reason: "no-market-data" };
+
+  const quoteObs = quoteUsdPrices(fill, near);
   if (quoteObs.length < MIN_REFERENCE_TRADES) return { ok: false, reason: "no-quote-conversion" };
 
   const tokenUsd = median(peers.map((t) => t.tokenUsd));

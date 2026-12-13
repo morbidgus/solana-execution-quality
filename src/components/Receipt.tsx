@@ -158,36 +158,42 @@ export function Statement({ report }: { report: Report }) {
         </p>
       </header>
       <div className="cols">
-        <Lines>
-          <Line label="Swap legs" qty={`${t.fills} in ${plural(t.txs, "tx", "txs")}`} amount={usd(t.notionalUsd)} />
-          {u.fills > 0 && (
+        <div>
+          <Lines>
+            <Line label="Swap legs" qty={`${t.fills} in ${plural(t.txs, "tx", "txs")}`} amount={usd(t.notionalUsd)} />
+            {u.fills > 0 && (
+              <Line
+                label="Less set aside"
+                qty={plural(u.fills, "fill")}
+                amount={usd(u.notionalUsd)}
+                note="Unreliable benchmark: priced, not counted"
+                dim
+              />
+            )}
             <Line
-              label="Less set aside"
-              qty={plural(u.fills, "fill")}
-              amount={usd(u.notionalUsd)}
-              note="Unreliable benchmark: priced, not counted"
+              label="Less unmeasured"
+              qty={plural(t.unmeasured, "fill")}
+              amount={usd(t.unmeasuredNotionalUsd)}
+              note={t.unmeasured > 0 ? "No fair reference: left out, not counted as zero" : undefined}
               dim
             />
-          )}
-          <Line
-            label="Less unmeasured"
-            qty={plural(t.unmeasured, "fill")}
-            amount={usd(t.unmeasuredNotionalUsd)}
-            note={t.unmeasured > 0 ? "No fair reference: left out, not counted as zero" : undefined}
-            dim
-          />
-          <div className="rule" role="separator" />
-          <Line label="Measured volume" qty={plural(t.measured, "fill")} amount={usd(t.measuredNotionalUsd)} strong />
-          <Line label="Paid above market" amount={usd(t.grossCostUsd)} />
-          <Line label="Price improvement" amount={t.improvementUsd > 0.005 ? `−${usd(t.improvementUsd)}` : usd(0)} />
-          <div className="line sum">
-            <dt>
-              Net {v.improved ? "(improvement)" : "hidden cost"}
-              <span className="qty num">{t.avgBps !== null ? bps(t.avgBps) : "–"}</span>
-            </dt>
-            <dd className="num">{v.none ? "–" : usd(t.costUsd)}</dd>
-          </div>
-        </Lines>
+            <div className="rule" role="separator" />
+            <Line label="Measured volume" qty={plural(t.measured, "fill")} amount={usd(t.measuredNotionalUsd)} strong />
+            <Line label="Paid above market" amount={usd(t.grossCostUsd)} />
+            <Line label="Price improvement" amount={t.improvementUsd > 0.005 ? `−${usd(t.improvementUsd)}` : usd(0)} />
+            <div className="line sum">
+              <dt>
+                Net {v.improved ? "(improvement)" : "hidden cost"}
+                <span className="qty num">{t.avgBps !== null ? bps(t.avgBps) : "–"}</span>
+              </dt>
+              <dd className="num">{v.none ? "–" : usd(t.costUsd)}</dd>
+            </div>
+          </Lines>
+          <Apart className="num">
+            Venue cost (not in total): <b>{report.venue.evaluated > 0 ? usd(report.venue.costUsd) : "–"}</b> ·{" "}
+            {report.venue.evaluated} of {plural(report.venue.fills, "fill")} evaluated
+          </Apart>
+        </div>
 
         <div className="side">
           {(u.fills > 0 || t.worseThanAllPeers.fills > 0) && (
@@ -582,6 +588,19 @@ const Lines = styled.dl`
     font-family: var(--font-sans);
     font-weight: 500;
     letter-spacing: 0;
+  }
+`;
+
+/** Under the sum, outside the list that adds up to it. */
+const Apart = styled.p`
+  margin: 8px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+  b {
+    color: var(--ink-2);
+    font-weight: 600;
   }
 `;
 

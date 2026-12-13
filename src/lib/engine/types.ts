@@ -178,6 +178,74 @@ export interface UnreliableTotal {
   costUsd: number;
 }
 
+/** Why a fill has no venue comparison. The first three follow from how the fill itself was priced. */
+export type VenueSkipReason =
+  | "unmeasured"
+  | "set-aside" // unreliable benchmark
+  | "cross-pool-reference" // the fill's own pool has no reference of its own
+  | "request-cap" // ±60s of the token's trades didn't fit in VENUE_MAX_REQUESTS
+  | "fetch-failed" // CoinGecko failed while loading the venue data
+  | "no-other-pool" // no other pool with enough trades in the window
+  | "no-quote-conversion" // too few trades to price the fill's quote token in USD
+  | "fast-market"; // other pools' prices spread more than VOLATILE_SPREAD
+
+/** A pool as shown next to a venue result. Name and DEX are missing when its metadata couldn't be loaded. */
+export interface VenuePool {
+  address: string;
+  name?: string;
+  dexName?: string;
+}
+
+export type VenueResult = { fillId: string } & (
+  | { status: "not-evaluated"; reason: VenueSkipReason }
+  | {
+      status: "evaluated";
+      /** The fill's own pool reference (quote per base): the same number execution cost is measured against. */
+      ownPrice: number;
+      /** Best other pool for the fill's direction: its median price in the fill's quote, and trades behind it. */
+      best: { pool: string; price: number; trades: number };
+      /** Other pools with enough trades to compare. */
+      poolsCompared: number;
+      quoteUsd: number;
+      /** True when the other pool's price was better. When false, gapBps and costUsd are 0. */
+      better: boolean;
+      gapBps: number;
+      costUsd: number;
+    }
+);
+
+/** One token's evaluated fills. */
+export interface VenueTokenRow {
+  key: string; // mint
+  label: string;
+  evaluated: number;
+  /** Evaluated fills where another pool was better. */
+  better: number;
+  evaluatedNotionalUsd: number;
+  costUsd: number;
+  /** costUsd / evaluatedNotionalUsd in bps (fills in the best pool count as 0). */
+  avgBps: number | null;
+  /** The used pool → better pool pair with the most venue cost, and how many such pairs there were. null: own pool always best. */
+  top: { used: VenuePool; best: VenuePool; fills: number; costUsd: number } | null;
+  pairs: number;
+  /** The pool with the most evaluated volume, for rows without a better pool. */
+  mainPool: VenuePool;
+}
+
+export interface VenueReport {
+  costUsd: number;
+  fills: number; // all fills in the report
+  evaluated: number;
+  better: number;
+  evaluatedNotionalUsd: number;
+  skipped: Record<VenueSkipReason, { fills: number; notionalUsd: number }>;
+  /** Extra CoinGecko requests spent on this comparison, and the cap. */
+  requests: number;
+  maxRequests: number;
+  byToken: VenueTokenRow[];
+  results: VenueResult[];
+}
+
 export interface Report {
   wallet: string;
   generatedAt: number;
@@ -208,6 +276,8 @@ export interface Report {
   overTime: { granularity: "hour" | "day"; buckets: TimeBucket[] };
   fills: FillResult[];
   notes: string[];
+  /** Venue cost in hindsight. Separate from everything above: never part of totals, buckets or averages. */
+  venue: VenueReport;
   /** Set when the report was replayed from recorded API responses (offline demo). */
   source?: { kind: "recording"; recordedAt: number };
 }
